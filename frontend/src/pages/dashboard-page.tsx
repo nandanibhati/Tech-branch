@@ -1,0 +1,253 @@
+import {
+  AlertTriangle,
+  ArrowRight,
+  Boxes,
+  CheckCircle2,
+  Download,
+  Info,
+  ShieldAlert,
+  ShoppingBag,
+  ShoppingCart,
+  Truck,
+} from "lucide-react"
+
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { ScrollArea } from "@/components/ui/scroll-area"
+import { SalesOrdersChart } from "@/components/dashboard/sales-orders-chart"
+import { OrdersDonut } from "@/components/dashboard/orders-donut"
+import { StatTileRow, type StatTileData } from "@/components/stock/stat-tiles"
+import { formatGBP } from "@/lib/format"
+import { MOCK_DEVICES } from "@/data/mock-devices"
+import {
+  LOW_STOCK_ITEMS,
+  ORDERS_BY_CHANNEL,
+  RECENT_ALERTS,
+  RECENT_EBAY_ORDERS,
+  RECENT_PURCHASE_ORDERS,
+  TOTAL_SALES_THIS_WEEK,
+  WEEKLY_SALES_ORDERS,
+} from "@/data/mock-dashboard"
+
+const STATUS_BADGE: Record<string, "success" | "warning" | "info" | "danger" | "default"> = {
+  Paid: "success",
+  Delivered: "success",
+  Received: "success",
+  Shipped: "info",
+  "In Transit": "info",
+  Pending: "warning",
+  "Payment Pending": "warning",
+  Low: "warning",
+  Cancelled: "danger",
+  Critical: "danger",
+}
+
+function CardShell({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <div className={`rounded-xl border border-surface-200 bg-card p-4 shadow-soft ${className ?? ""}`}>{children}</div>
+  )
+}
+
+function CardHeader({ title, icon }: { title: string; icon?: React.ReactNode }) {
+  return (
+    <div className="mb-3 flex items-center justify-between">
+      <h3 className="flex items-center gap-1.5 text-sm font-semibold text-surface-900">
+        {icon}
+        {title}
+      </h3>
+      <button type="button" className="flex items-center gap-0.5 text-xs font-medium text-brand-600 hover:text-brand-700">
+        View All <ArrowRight className="size-3" />
+      </button>
+    </div>
+  )
+}
+
+const ALERT_ICON = {
+  warning: <AlertTriangle className="size-4 text-warning-600" />,
+  info: <ShoppingBag className="size-4 text-info-600" />,
+  success: <CheckCircle2 className="size-4 text-success-600" />,
+}
+
+export function DashboardPage() {
+  const totalDevices = MOCK_DEVICES.length
+  const ebayOrdersCount = MOCK_DEVICES.filter((d) => d.soldTo === "eBay").length
+  const totalPurchases = MOCK_DEVICES.reduce((s, d) => s + d.purchasePrice + d.additionalCost, 0)
+  const criticalLowStock = LOW_STOCK_ITEMS.filter((r) => r.status === "Critical").length
+
+  const salesTrend = WEEKLY_SALES_ORDERS[WEEKLY_SALES_ORDERS.length - 1].sales - WEEKLY_SALES_ORDERS[0].sales
+  const salesTrendPct = Math.round((salesTrend / WEEKLY_SALES_ORDERS[0].sales) * 100)
+
+  const tiles: StatTileData[] = [
+    {
+      label: "Total Sales (7 days)",
+      value: formatGBP(TOTAL_SALES_THIS_WEEK),
+      icon: Boxes,
+      tone: "blue",
+      trend: { value: `${Math.abs(salesTrendPct)}%`, up: salesTrendPct >= 0 },
+      sparkline: WEEKLY_SALES_ORDERS.map((d) => d.sales),
+    },
+    {
+      label: "eBay Orders",
+      value: String(ebayOrdersCount),
+      icon: ShoppingBag,
+      tone: "cyan",
+      sparkline: WEEKLY_SALES_ORDERS.map((d) => d.orders),
+    },
+    {
+      label: "Devices in Stock",
+      value: String(totalDevices),
+      icon: Boxes,
+      tone: "purple",
+    },
+    {
+      label: "Low Stock Alerts",
+      value: String(criticalLowStock),
+      icon: ShieldAlert,
+      tone: "orange",
+    },
+    {
+      label: "Total Purchases",
+      value: formatGBP(totalPurchases),
+      icon: Truck,
+      tone: "green",
+    },
+  ]
+
+  return (
+    <ScrollArea className="min-h-0 flex-1">
+      <div className="flex flex-col gap-5 p-6">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight text-surface-900">Welcome back, Admin! 👋</h1>
+            <p className="mt-0.5 text-sm text-muted-foreground">Here's what's happening with Tech Branch this week.</p>
+          </div>
+          <Button size="sm">
+            <Download className="size-4" /> Export Report
+          </Button>
+        </div>
+
+        <StatTileRow tiles={tiles} columns={5} />
+
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+          <CardShell className="xl:col-span-5">
+            <CardHeader title="Sales & Orders Overview" />
+            <SalesOrdersChart data={WEEKLY_SALES_ORDERS} />
+          </CardShell>
+
+          <CardShell className="xl:col-span-4">
+            <CardHeader title="Orders by Channel" />
+            <OrdersDonut slices={ORDERS_BY_CHANNEL} centerLabel="Total Sold" />
+          </CardShell>
+
+          <CardShell className="xl:col-span-3">
+            <CardHeader title="Recent Alerts" />
+            <div className="flex flex-col gap-3">
+              {RECENT_ALERTS.map((alert) => (
+                <div key={alert.id} className="flex items-start gap-2.5">
+                  <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-surface-100">
+                    {ALERT_ICON[alert.icon]}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="truncate text-[13px] font-medium text-surface-800">{alert.title}</div>
+                    <div className="truncate text-xs text-muted-foreground">{alert.subtitle}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardShell>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <CardShell>
+            <CardHeader title="Recent eBay Orders" icon={<ShoppingBag className="size-4 text-info-600" />} />
+            <table className="w-full text-left text-[13px]">
+              <thead>
+                <tr className="text-[10.5px] tracking-wide text-surface-400 uppercase">
+                  <th className="pb-2 font-medium">Buyer</th>
+                  <th className="pb-2 font-medium">Amount</th>
+                  <th className="pb-2 text-right font-medium">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {RECENT_EBAY_ORDERS.map((o) => (
+                  <tr key={o.orderId} className="border-t border-surface-100">
+                    <td className="py-2 text-surface-700">{o.buyer}</td>
+                    <td className="py-2 tabular-nums text-surface-700">{formatGBP(o.amount)}</td>
+                    <td className="py-2 text-right">
+                      <Badge variant={STATUS_BADGE[o.status] ?? "default"}>{o.status}</Badge>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </CardShell>
+
+          <CardShell>
+            <CardHeader title="Low Stock Items" icon={<ShieldAlert className="size-4 text-warning-600" />} />
+            <table className="w-full text-left text-[13px]">
+              <thead>
+                <tr className="text-[10.5px] tracking-wide text-surface-400 uppercase">
+                  <th className="pb-2 font-medium">Model</th>
+                  <th className="pb-2 font-medium">Stock</th>
+                  <th className="pb-2 text-right font-medium">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {LOW_STOCK_ITEMS.map((r) => (
+                  <tr key={r.sku} className="border-t border-surface-100">
+                    <td className="max-w-40 truncate py-2 text-surface-700">{r.productName}</td>
+                    <td className="py-2 tabular-nums text-surface-700">{r.stock}</td>
+                    <td className="py-2 text-right">
+                      <Badge variant={STATUS_BADGE[r.status] ?? "default"}>{r.status}</Badge>
+                    </td>
+                  </tr>
+                ))}
+                {LOW_STOCK_ITEMS.length === 0 && (
+                  <tr>
+                    <td colSpan={3} className="py-4 text-center text-muted-foreground">
+                      No low stock models right now.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </CardShell>
+
+          <CardShell>
+            <CardHeader title="Recent Purchase Orders" icon={<ShoppingCart className="size-4 text-success-600" />} />
+            <table className="w-full text-left text-[13px]">
+              <thead>
+                <tr className="text-[10.5px] tracking-wide text-surface-400 uppercase">
+                  <th className="pb-2 font-medium">Supplier</th>
+                  <th className="pb-2 font-medium">Amount</th>
+                  <th className="pb-2 text-right font-medium">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {RECENT_PURCHASE_ORDERS.map((po) => (
+                  <tr key={po.poId} className="border-t border-surface-100">
+                    <td className="max-w-32 truncate py-2 text-surface-700">{po.supplier}</td>
+                    <td className="py-2 tabular-nums text-surface-700">{formatGBP(po.amount)}</td>
+                    <td className="py-2 text-right">
+                      <Badge variant={STATUS_BADGE[po.status] ?? "default"}>{po.status}</Badge>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </CardShell>
+        </div>
+
+        <div className="flex items-center justify-between gap-4 rounded-xl bg-gradient-to-r from-brand-500 to-accent-blue-600 px-6 py-4 text-white shadow-medium">
+          <div className="flex items-center gap-3">
+            <Info className="size-5 shrink-0" />
+            <div className="text-sm font-medium">Scale your business with Tech Branch — real-time eBay sync, smarter inventory control.</div>
+          </div>
+          <Button variant="secondary" size="sm" className="shrink-0 border-0 bg-white text-brand-700 hover:bg-white/90">
+            View Detailed Analytics <ArrowRight className="size-3.5" />
+          </Button>
+        </div>
+      </div>
+    </ScrollArea>
+  )
+}
