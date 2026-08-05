@@ -17,7 +17,14 @@ import {
 } from "@/components/ui/sheet"
 import { TONE_CLASSES, type Tone } from "@/components/stock/stat-tiles"
 import { DEVICE_STATUS_META, type Device } from "@/types/device"
-import { computeTileValue, describeMetric, type TileConfig, type TileIconKey, type TileMetric } from "@/types/tiles"
+import {
+  computeTileValue,
+  describeMetric,
+  formatTileValue,
+  type TileConfig,
+  type TileIconKey,
+  type TileMetric,
+} from "@/types/tiles"
 
 const TONES: Tone[] = ["blue", "purple", "orange", "green", "cyan"]
 
@@ -28,6 +35,8 @@ const METRIC_TYPE_OPTIONS: { value: TileMetric["type"]; label: string }[] = [
   { value: "warranty", label: "Warranty" },
   { value: "dataWipe", label: "Data Wipe" },
   { value: "grade", label: "Grade" },
+  { value: "soldTo", label: "Sold To Channel" },
+  { value: "totalPurchaseCost", label: "Total Purchase Cost (£)" },
 ]
 
 function optionsForType(type: TileMetric["type"]): { value: string; label: string }[] {
@@ -51,13 +60,23 @@ function optionsForType(type: TileMetric["type"]): { value: string; label: strin
       ]
     case "grade":
       return ["A", "B", "C", "D"].map((g) => ({ value: g, label: `Grade ${g}` }))
+    case "soldTo":
+      return ["eBay", "Back Market", "Facebook Marketplace", "Trade Shopkeeper", "Private Customer"].map((c) => ({
+        value: c,
+        label: c,
+      }))
     case "total":
+    case "totalPurchaseCost":
       return []
   }
 }
 
+function metricNeedsValue(type: TileMetric["type"]): boolean {
+  return type !== "total" && type !== "totalPurchaseCost"
+}
+
 function buildMetric(type: TileMetric["type"], value: string): TileMetric {
-  if (type === "total") return { type: "total" }
+  if (!metricNeedsValue(type)) return { type } as TileMetric
   return { type, value } as TileMetric
 }
 
@@ -83,7 +102,7 @@ function formFromTile(tile: TileConfig): FormState {
     icon: tile.icon,
     tone: tile.tone,
     metricType: tile.metric.type,
-    metricValue: tile.metric.type === "total" ? "" : tile.metric.value,
+    metricValue: "value" in tile.metric ? tile.metric.value : "",
   }
 }
 
@@ -136,7 +155,7 @@ export function TileManagerSheet({
   const handleSave = () => {
     const label = form.label.trim()
     if (!label) return
-    if (form.metricType !== "total" && !form.metricValue) return
+    if (metricNeedsValue(form.metricType) && !form.metricValue) return
 
     const metric = buildMetric(form.metricType, form.metricValue)
     const id = editingId ?? `tile-${Date.now()}`
@@ -146,9 +165,11 @@ export function TileManagerSheet({
     setMode("list")
   }
 
-  const previewValue = form.metricType === "total" || form.metricValue
-    ? computeTileValue(devices, buildMetric(form.metricType, form.metricValue))
-    : 0
+  const previewMetric = buildMetric(form.metricType, form.metricValue)
+  const previewValue =
+    !metricNeedsValue(form.metricType) || form.metricValue
+      ? formatTileValue(previewMetric, computeTileValue(devices, previewMetric))
+      : "—"
 
   return (
     <Sheet open={open} onOpenChange={handleOpenChange}>
@@ -181,7 +202,9 @@ export function TileManagerSheet({
                       <div className="truncate text-sm font-medium text-surface-800">{tile.label}</div>
                       <div className="truncate text-xs text-surface-400">{describeMetric(tile.metric)}</div>
                     </div>
-                    <div className="text-sm font-semibold tabular-nums text-surface-700">{value}</div>
+                    <div className="text-sm font-semibold tabular-nums text-surface-700">
+                      {formatTileValue(tile.metric, value)}
+                    </div>
                     <div className="flex items-center gap-1">
                       <Button variant="ghost" size="icon" className="size-8" onClick={() => startEdit(tile)}>
                         <Pencil className="size-3.5" />
@@ -241,7 +264,7 @@ export function TileManagerSheet({
                 </Select>
               </div>
 
-              {form.metricType !== "total" && (
+              {metricNeedsValue(form.metricType) && (
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="tile-metric-value">Where value equals</Label>
                   <Select value={form.metricValue} onValueChange={(v) => setForm((prev) => ({ ...prev, metricValue: v }))}>
@@ -327,7 +350,7 @@ export function TileManagerSheet({
               <Button variant="secondary" onClick={() => setMode("list")}>
                 Cancel
               </Button>
-              <Button onClick={handleSave} disabled={!form.label.trim() || (form.metricType !== "total" && !form.metricValue)}>
+              <Button onClick={handleSave} disabled={!form.label.trim() || (metricNeedsValue(form.metricType) && !form.metricValue)}>
                 Save Tile
               </Button>
             </SheetFooter>

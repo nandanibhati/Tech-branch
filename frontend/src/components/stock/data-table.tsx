@@ -41,6 +41,7 @@ export type Density = "comfortable" | "compact"
 interface DataTableProps {
   data: Device[]
   onOpenDevice: (device: Device, tab?: string) => void
+  onUpdateDevice: (id: string, patch: Partial<Device>) => void
   rowSelection: RowSelectionState
   onRowSelectionChange: OnChangeFn<RowSelectionState>
   columnVisibility: VisibilityState
@@ -81,12 +82,13 @@ export function ColumnVisibilityMenu({
 export function useStockTable({
   data,
   onOpenDevice,
+  onUpdateDevice,
   rowSelection,
   onRowSelectionChange,
   columnVisibility,
   onColumnVisibilityChange,
 }: DataTableProps) {
-  const columns = useMemo(() => buildColumns(onOpenDevice), [onOpenDevice])
+  const columns = useMemo(() => buildColumns(onOpenDevice, onUpdateDevice), [onOpenDevice, onUpdateDevice])
   const [sorting, setSorting] = useState<SortingState>([])
   const [columnSizing, setColumnSizing] = useState<ColumnSizingState>({})
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 25 })

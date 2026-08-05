@@ -18,7 +18,9 @@ import { loadTileConfigs, saveTileConfigs } from "@/lib/tile-store"
 import { TECHNICIAN_NAMES } from "@/data/mock-devices"
 import type { Device } from "@/types/device"
 import { EMPTY_FILTERS, type StockFilters } from "@/types/filters"
-import { computeTileValue, type TileConfig } from "@/types/tiles"
+import { computeTileValue, formatTileValue, STOCK_DEFAULT_TILE_CONFIGS, type TileConfig } from "@/types/tiles"
+
+const STOCK_TILES_STORAGE_KEY = "techbranch:stock-stat-tiles"
 
 function matchesFilters(device: Device, search: string, filters: StockFilters): boolean {
   if (search) {
@@ -57,16 +59,23 @@ export function StockListPage() {
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
   const [toast, setToast] = useState<ToastState | null>(null)
-  const [tileConfigs, setTileConfigs] = useState<TileConfig[]>(() => loadTileConfigs())
+  const [tileConfigs, setTileConfigs] = useState<TileConfig[]>(() =>
+    loadTileConfigs(STOCK_TILES_STORAGE_KEY, STOCK_DEFAULT_TILE_CONFIGS)
+  )
   const [tileManagerOpen, setTileManagerOpen] = useState(false)
 
   useEffect(() => {
-    saveTileConfigs(tileConfigs)
+    saveTileConfigs(STOCK_TILES_STORAGE_KEY, tileConfigs)
   }, [tileConfigs])
 
-  const [drawerDevice, setDrawerDevice] = useState<Device | null>(null)
+  const [drawerDeviceId, setDrawerDeviceId] = useState<string | null>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [drawerTab, setDrawerTab] = useState("device")
+
+  const drawerDevice = useMemo(
+    () => devices.find((d) => d.id === drawerDeviceId) ?? null,
+    [devices, drawerDeviceId]
+  )
 
   const notify = useCallback((message: string, variant: ToastState["variant"] = "success") => {
     setToast({ id: Date.now(), message, variant })
@@ -105,7 +114,7 @@ export function StockListPage() {
     () =>
       tileConfigs.map((t) => ({
         label: t.label,
-        value: String(computeTileValue(devices, t.metric)),
+        value: formatTileValue(t.metric, computeTileValue(devices, t.metric)),
         icon: TILE_ICONS[t.icon],
         tone: t.tone,
       })),
@@ -113,10 +122,17 @@ export function StockListPage() {
   )
 
   const openDevice = useCallback((device: Device, tab = "device") => {
-    setDrawerDevice(device)
+    setDrawerDeviceId(device.id)
     setDrawerTab(tab)
     setDrawerOpen(true)
   }, [])
+
+  const handleUpdateDevice = useCallback(
+    (id: string, patch: Partial<Device>) => {
+      setDevices((prev) => prev.map((d) => (d.id === id ? { ...d, ...patch } : d)))
+    },
+    [setDevices]
+  )
 
   const handleAddDevice = useCallback(() => {
     navigate("/stock/new")
@@ -220,6 +236,7 @@ export function StockListPage() {
         <DataTable
           data={filteredDevices}
           onOpenDevice={openDevice}
+          onUpdateDevice={handleUpdateDevice}
           rowSelection={rowSelection}
           onRowSelectionChange={setRowSelection}
           columnVisibility={columnVisibility}
@@ -228,7 +245,13 @@ export function StockListPage() {
         />
       </div>
 
-      <DeviceDrawer device={drawerDevice} open={drawerOpen} onOpenChange={setDrawerOpen} initialTab={drawerTab} />
+      <DeviceDrawer
+        device={drawerDevice}
+        open={drawerOpen}
+        onOpenChange={setDrawerOpen}
+        initialTab={drawerTab}
+        onUpdateDevice={handleUpdateDevice}
+      />
 
       <TileManagerSheet
         open={tileManagerOpen}

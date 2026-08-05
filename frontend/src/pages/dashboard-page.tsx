@@ -1,14 +1,14 @@
+import { useEffect, useMemo, useState } from "react"
 import {
   AlertTriangle,
   ArrowRight,
-  Boxes,
   CheckCircle2,
   Download,
   Info,
+  Settings2,
   ShieldAlert,
   ShoppingBag,
   ShoppingCart,
-  Truck,
 } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
@@ -17,17 +17,22 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { SalesOrdersChart } from "@/components/dashboard/sales-orders-chart"
 import { OrdersDonut } from "@/components/dashboard/orders-donut"
 import { StatTileRow, type StatTileData } from "@/components/stock/stat-tiles"
+import { TileManagerSheet } from "@/components/stock/tile-manager"
 import { formatGBP } from "@/lib/format"
-import { MOCK_DEVICES } from "@/data/mock-devices"
+import { useDeviceStore } from "@/lib/device-store"
+import { TILE_ICONS } from "@/lib/tile-icons"
+import { loadTileConfigs, saveTileConfigs } from "@/lib/tile-store"
 import {
   LOW_STOCK_ITEMS,
   ORDERS_BY_CHANNEL,
   RECENT_ALERTS,
   RECENT_EBAY_ORDERS,
   RECENT_PURCHASE_ORDERS,
-  TOTAL_SALES_THIS_WEEK,
   WEEKLY_SALES_ORDERS,
 } from "@/data/mock-dashboard"
+import { computeTileValue, DASHBOARD_DEFAULT_TILE_CONFIGS, formatTileValue, type TileConfig } from "@/types/tiles"
+
+const DASHBOARD_TILES_STORAGE_KEY = "techbranch:dashboard-stat-tiles"
 
 const STATUS_BADGE: Record<string, "success" | "warning" | "info" | "danger" | "default"> = {
   Paid: "success",
@@ -69,49 +74,26 @@ const ALERT_ICON = {
 }
 
 export function DashboardPage() {
-  const totalDevices = MOCK_DEVICES.length
-  const ebayOrdersCount = MOCK_DEVICES.filter((d) => d.soldTo === "eBay").length
-  const totalPurchases = MOCK_DEVICES.reduce((s, d) => s + d.purchasePrice + d.additionalCost, 0)
-  const criticalLowStock = LOW_STOCK_ITEMS.filter((r) => r.status === "Critical").length
+  const { devices } = useDeviceStore()
+  const [tileConfigs, setTileConfigs] = useState<TileConfig[]>(() =>
+    loadTileConfigs(DASHBOARD_TILES_STORAGE_KEY, DASHBOARD_DEFAULT_TILE_CONFIGS)
+  )
+  const [tileManagerOpen, setTileManagerOpen] = useState(false)
 
-  const salesTrend = WEEKLY_SALES_ORDERS[WEEKLY_SALES_ORDERS.length - 1].sales - WEEKLY_SALES_ORDERS[0].sales
-  const salesTrendPct = Math.round((salesTrend / WEEKLY_SALES_ORDERS[0].sales) * 100)
+  useEffect(() => {
+    saveTileConfigs(DASHBOARD_TILES_STORAGE_KEY, tileConfigs)
+  }, [tileConfigs])
 
-  const tiles: StatTileData[] = [
-    {
-      label: "Total Sales (7 days)",
-      value: formatGBP(TOTAL_SALES_THIS_WEEK),
-      icon: Boxes,
-      tone: "blue",
-      trend: { value: `${Math.abs(salesTrendPct)}%`, up: salesTrendPct >= 0 },
-      sparkline: WEEKLY_SALES_ORDERS.map((d) => d.sales),
-    },
-    {
-      label: "eBay Orders",
-      value: String(ebayOrdersCount),
-      icon: ShoppingBag,
-      tone: "cyan",
-      sparkline: WEEKLY_SALES_ORDERS.map((d) => d.orders),
-    },
-    {
-      label: "Devices in Stock",
-      value: String(totalDevices),
-      icon: Boxes,
-      tone: "purple",
-    },
-    {
-      label: "Low Stock Alerts",
-      value: String(criticalLowStock),
-      icon: ShieldAlert,
-      tone: "orange",
-    },
-    {
-      label: "Total Purchases",
-      value: formatGBP(totalPurchases),
-      icon: Truck,
-      tone: "green",
-    },
-  ]
+  const tiles: StatTileData[] = useMemo(
+    () =>
+      tileConfigs.map((t) => ({
+        label: t.label,
+        value: formatTileValue(t.metric, computeTileValue(devices, t.metric)),
+        icon: TILE_ICONS[t.icon],
+        tone: t.tone,
+      })),
+    [tileConfigs, devices]
+  )
 
   return (
     <ScrollArea className="min-h-0 flex-1">
@@ -121,9 +103,14 @@ export function DashboardPage() {
             <h1 className="text-2xl font-semibold tracking-tight text-surface-900">Welcome back, Admin! 👋</h1>
             <p className="mt-0.5 text-sm text-muted-foreground">Here's what's happening with Tech Branch this week.</p>
           </div>
-          <Button size="sm">
-            <Download className="size-4" /> Export Report
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="secondary" size="sm" onClick={() => setTileManagerOpen(true)}>
+              <Settings2 className="size-4" /> Customize Tiles
+            </Button>
+            <Button size="sm">
+              <Download className="size-4" /> Export Report
+            </Button>
+          </div>
         </div>
 
         <StatTileRow tiles={tiles} columns={5} />
@@ -248,6 +235,14 @@ export function DashboardPage() {
           </Button>
         </div>
       </div>
+
+      <TileManagerSheet
+        open={tileManagerOpen}
+        onOpenChange={setTileManagerOpen}
+        tiles={tileConfigs}
+        onChange={setTileConfigs}
+        devices={devices}
+      />
     </ScrollArea>
   )
 }

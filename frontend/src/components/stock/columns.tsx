@@ -1,11 +1,12 @@
 import { createColumnHelper } from "@tanstack/react-table"
 
+import { cn } from "@/lib/utils"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Badge } from "@/components/ui/badge"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { formatGBP, formatDate } from "@/lib/format"
-import type { Device } from "@/types/device"
+import type { DataWipeStatus, Device } from "@/types/device"
 import {
-  DataWipeBadge,
   GradeBadge,
   ICloudBadge,
   StatusChip,
@@ -27,7 +28,10 @@ function BatteryHealthCell({ value }: { value: number }) {
   )
 }
 
-export function buildColumns(onOpenDevice: (device: Device) => void) {
+export function buildColumns(
+  onOpenDevice: (device: Device) => void,
+  onUpdateDevice: (id: string, patch: Partial<Device>) => void
+) {
   return [
     columnHelper.display({
       id: "select",
@@ -71,7 +75,30 @@ export function buildColumns(onOpenDevice: (device: Device) => void) {
     columnHelper.accessor("dataWipeStatus", {
       header: "DWP/DWF",
       size: 100,
-      cell: (info) => <DataWipeBadge status={info.getValue()} />,
+      cell: ({ row }) => (
+        <div onClick={(e) => e.stopPropagation()}>
+          <Select
+            value={row.original.dataWipeStatus}
+            onValueChange={(v) => onUpdateDevice(row.original.id, { dataWipeStatus: v as DataWipeStatus })}
+          >
+            <SelectTrigger
+              size="sm"
+              className={cn(
+                "h-6 w-[74px] gap-1 rounded-full border-none px-2 text-[11px] font-mono font-semibold shadow-none",
+                row.original.dataWipeStatus === "DWP"
+                  ? "bg-success-50 text-success-700"
+                  : "bg-warning-50 text-warning-700"
+              )}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="DWP">DWP</SelectItem>
+              <SelectItem value="DWF">DWF</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      ),
     }),
     columnHelper.accessor("manufacturer", {
       header: "Manufacturer",

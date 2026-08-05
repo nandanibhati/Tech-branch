@@ -6,8 +6,10 @@ import {
   Lock,
   LockOpen,
   PackageCheck,
+  ShieldAlert,
   ShieldCheck,
   ShieldOff,
+  ShoppingBag,
   Smartphone,
   Tag,
   Truck,
@@ -35,6 +37,8 @@ export const TILE_ICONS: Record<TileIconKey, LucideIcon> = {
   CheckCircle2,
   Clock,
   Wallet,
+  ShoppingBag,
+  ShieldAlert,
 }
 
 export const TILE_ICON_KEYS = Object.keys(TILE_ICONS) as TileIconKey[]

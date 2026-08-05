@@ -1,5 +1,14 @@
-import type { DataWipeStatus, Device, DeviceStatus, GradeLetter, ICloudStatus, WarrantyStatus } from "@/types/device"
+import type {
+  DataWipeStatus,
+  Device,
+  DeviceStatus,
+  GradeLetter,
+  ICloudStatus,
+  SoldToChannel,
+  WarrantyStatus,
+} from "@/types/device"
 import { DEVICE_STATUS_META } from "@/types/device"
+import { formatGBP } from "@/lib/format"
 
 export type TileTone = "blue" | "purple" | "orange" | "green" | "cyan"
 
@@ -19,6 +28,8 @@ export type TileIconKey =
   | "CheckCircle2"
   | "Clock"
   | "Wallet"
+  | "ShoppingBag"
+  | "ShieldAlert"
 
 export type TileMetric =
   | { type: "total" }
@@ -27,6 +38,8 @@ export type TileMetric =
   | { type: "warranty"; value: WarrantyStatus }
   | { type: "dataWipe"; value: DataWipeStatus }
   | { type: "grade"; value: GradeLetter }
+  | { type: "soldTo"; value: SoldToChannel }
+  | { type: "totalPurchaseCost" }
 
 export interface TileConfig {
   id: string
@@ -50,7 +63,19 @@ export function computeTileValue(devices: Device[], metric: TileMetric): number 
       return devices.filter((d) => d.dataWipeStatus === metric.value).length
     case "grade":
       return devices.filter((d) => d.grade.screen === metric.value || d.grade.body === metric.value).length
+    case "soldTo":
+      return devices.filter((d) => d.soldTo === metric.value).length
+    case "totalPurchaseCost":
+      return devices.reduce((sum, d) => sum + d.purchasePrice + d.additionalCost, 0)
   }
+}
+
+export function isCurrencyMetric(metric: TileMetric): boolean {
+  return metric.type === "totalPurchaseCost"
+}
+
+export function formatTileValue(metric: TileMetric, value: number): string {
+  return isCurrencyMetric(metric) ? formatGBP(value) : String(value)
 }
 
 export function describeMetric(metric: TileMetric): string {
@@ -67,12 +92,24 @@ export function describeMetric(metric: TileMetric): string {
       return `Data Wipe = ${metric.value}`
     case "grade":
       return `Grade = ${metric.value} (screen or body)`
+    case "soldTo":
+      return `Sold To = ${metric.value}`
+    case "totalPurchaseCost":
+      return "Sum of purchase + additional cost"
   }
 }
 
-export const DEFAULT_TILE_CONFIGS: TileConfig[] = [
+export const STOCK_DEFAULT_TILE_CONFIGS: TileConfig[] = [
   { id: "tile-in-stock", label: "Devices in Stock", icon: "Boxes", tone: "blue", metric: { type: "total" } },
   { id: "tile-in-repair", label: "In Repair", icon: "Wrench", tone: "purple", metric: { type: "status", value: "in_repair" } },
   { id: "tile-listed", label: "Items Listed", icon: "Tag", tone: "orange", metric: { type: "status", value: "listed" } },
   { id: "tile-sold", label: "Sold", icon: "PackageCheck", tone: "green", metric: { type: "status", value: "sold" } },
+]
+
+export const DASHBOARD_DEFAULT_TILE_CONFIGS: TileConfig[] = [
+  { id: "tile-dash-in-stock", label: "Devices in Stock", icon: "Boxes", tone: "blue", metric: { type: "total" } },
+  { id: "tile-dash-ebay", label: "eBay Orders", icon: "ShoppingBag", tone: "cyan", metric: { type: "soldTo", value: "eBay" } },
+  { id: "tile-dash-in-repair", label: "In Repair", icon: "Wrench", tone: "purple", metric: { type: "status", value: "in_repair" } },
+  { id: "tile-dash-sold", label: "Sold", icon: "PackageCheck", tone: "green", metric: { type: "status", value: "sold" } },
+  { id: "tile-dash-purchases", label: "Total Purchases", icon: "Wallet", tone: "orange", metric: { type: "totalPurchaseCost" } },
 ]

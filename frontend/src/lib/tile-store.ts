@@ -1,10 +1,8 @@
-import { DEFAULT_TILE_CONFIGS, type TileConfig } from "@/types/tiles"
+import type { TileConfig } from "@/types/tiles"
 
-const STORAGE_KEY = "techbranch:stock-stat-tiles"
-
-export function loadTileConfigs(): TileConfig[] {
+export function loadTileConfigs(storageKey: string, defaults: TileConfig[]): TileConfig[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    const raw = localStorage.getItem(storageKey)
     if (raw) {
       const parsed = JSON.parse(raw)
       if (Array.isArray(parsed) && parsed.length > 0) return parsed
@@ -12,9 +10,9 @@ export function loadTileConfigs(): TileConfig[] {
   } catch {
     // fall through to defaults
   }
-  return DEFAULT_TILE_CONFIGS
+  return defaults
 }
 
-export function saveTileConfigs(tiles: TileConfig[]) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(tiles))
+export function saveTileConfigs(storageKey: string, tiles: TileConfig[]) {
+  localStorage.setItem(storageKey, JSON.stringify(tiles))
 }
