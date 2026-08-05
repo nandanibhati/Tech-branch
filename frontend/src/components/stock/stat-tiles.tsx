@@ -1,29 +1,40 @@
 import { ArrowDownRight, ArrowUpRight, type LucideIcon } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { Sparkline } from "@/components/dashboard/sparkline"
 
-type Tone = "blue" | "purple" | "orange" | "green"
+type Tone = "blue" | "purple" | "orange" | "green" | "cyan"
 
-const TONE_CLASSES: Record<Tone, { bg: string; chip: string; text: string }> = {
+const TONE_CLASSES: Record<Tone, { bg: string; chip: string; text: string; line: string }> = {
   blue: {
     bg: "from-tile-blue-from to-tile-blue-to",
     chip: "from-tile-blue-chip-from to-tile-blue-chip-to",
     text: "text-accent-blue-600",
+    line: "#4f6cff",
   },
   purple: {
     bg: "from-tile-purple-from to-tile-purple-to",
     chip: "from-tile-purple-chip-from to-tile-purple-chip-to",
     text: "text-brand-700",
+    line: "#7c3aed",
   },
   orange: {
     bg: "from-tile-orange-from to-tile-orange-to",
     chip: "from-tile-orange-chip-from to-tile-orange-chip-to",
     text: "text-warning-700",
+    line: "#f2750f",
   },
   green: {
     bg: "from-tile-green-from to-tile-green-to",
     chip: "from-tile-green-chip-from to-tile-green-chip-to",
     text: "text-success-700",
+    line: "#0d9c6c",
+  },
+  cyan: {
+    bg: "from-tile-cyan-from to-tile-cyan-to",
+    chip: "from-tile-cyan-chip-from to-tile-cyan-chip-to",
+    text: "text-cyan-700",
+    line: "#1c93b4",
   },
 }
 
@@ -33,9 +44,10 @@ export interface StatTileData {
   trend?: { value: string; up: boolean }
   icon: LucideIcon
   tone: Tone
+  sparkline?: number[]
 }
 
-export function StatTile({ label, value, trend, icon: Icon, tone }: StatTileData) {
+export function StatTile({ label, value, trend, icon: Icon, tone, sparkline }: StatTileData) {
   const c = TONE_CLASSES[tone]
   return (
     <div
@@ -62,13 +74,18 @@ export function StatTile({ label, value, trend, icon: Icon, tone }: StatTileData
       </div>
       <div className="mt-3 text-2xl font-semibold text-surface-900">{value}</div>
       <div className={cn("mt-0.5 text-[13px] font-medium", c.text)}>{label}</div>
+      {sparkline && sparkline.length > 1 && (
+        <div className="mt-2 -mb-1 -ml-1 opacity-90">
+          <Sparkline data={sparkline} color={c.line} width={110} height={28} />
+        </div>
+      )}
     </div>
   )
 }
 
-export function StatTileRow({ tiles }: { tiles: StatTileData[] }) {
+export function StatTileRow({ tiles, columns = 4 }: { tiles: StatTileData[]; columns?: 4 | 5 }) {
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div className={cn("grid grid-cols-2 gap-3", columns === 5 ? "lg:grid-cols-5" : "lg:grid-cols-4")}>
       {tiles.map((t) => (
         <StatTile key={t.label} {...t} />
       ))}

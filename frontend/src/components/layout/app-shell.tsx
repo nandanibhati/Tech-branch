@@ -1,4 +1,5 @@
 import { type ReactNode, useState } from "react"
+import { Link, useLocation } from "react-router-dom"
 import {
   Bell,
   Boxes,
@@ -26,7 +27,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 interface NavItem {
   label: string
   icon: React.ComponentType<{ className?: string }>
-  active?: boolean
+  path?: string
   count?: number
 }
 
@@ -38,12 +39,12 @@ interface NavSection {
 const NAV_SECTIONS: NavSection[] = [
   {
     label: "",
-    items: [{ label: "Dashboard", icon: LayoutDashboard }],
+    items: [{ label: "Dashboard", icon: LayoutDashboard, path: "/" }],
   },
   {
     label: "Inventory",
     items: [
-      { label: "Stock List", icon: Boxes, active: true },
+      { label: "Stock List", icon: Boxes, path: "/stock" },
       { label: "Batch Intake", icon: PackageSearch },
       { label: "Low Stock Alerts", icon: ShieldCheck },
     ],
@@ -80,6 +81,8 @@ const NAV_SECTIONS: NavSection[] = [
 ]
 
 function Sidebar({ collapsed }: { collapsed: boolean }) {
+  const location = useLocation()
+
   return (
     <aside
       className={cn(
@@ -108,33 +111,48 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
               </div>
             )}
             <div className="flex flex-col gap-0.5">
-              {section.items.map((item) => (
-                <button
-                  key={item.label}
-                  type="button"
-                  className={cn(
-                    "group flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] font-medium transition-colors",
-                    item.active
-                      ? "bg-sidebar-active text-white"
-                      : "text-sidebar-muted hover:bg-sidebar-elevated hover:text-sidebar-foreground",
-                    collapsed && "justify-center"
-                  )}
-                  title={collapsed ? item.label : undefined}
-                >
-                  <item.icon
-                    className={cn(
-                      "size-[18px] shrink-0",
-                      item.active ? "text-sidebar-accent" : "text-sidebar-muted group-hover:text-sidebar-foreground"
+              {section.items.map((item) => {
+                const active = item.path !== undefined && location.pathname === item.path
+                const itemClassName = cn(
+                  "group flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] font-medium transition-colors",
+                  active
+                    ? "bg-sidebar-active text-white"
+                    : item.path
+                      ? "text-sidebar-muted hover:bg-sidebar-elevated hover:text-sidebar-foreground"
+                      : "cursor-default text-sidebar-muted/50",
+                  collapsed && "justify-center"
+                )
+                const iconClassName = cn(
+                  "size-[18px] shrink-0",
+                  active ? "text-sidebar-accent" : "text-sidebar-muted/70 group-hover:text-sidebar-foreground"
+                )
+                const content = (
+                  <>
+                    <item.icon className={iconClassName} />
+                    {!collapsed && <span className="truncate">{item.label}</span>}
+                    {!collapsed && item.count !== undefined && (
+                      <span className="ml-auto rounded-full bg-tile-orange-chip-to/90 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                        {item.count}
+                      </span>
                     )}
-                  />
-                  {!collapsed && <span className="truncate">{item.label}</span>}
-                  {!collapsed && item.count !== undefined && (
-                    <span className="ml-auto rounded-full bg-tile-orange-chip-to/90 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                      {item.count}
-                    </span>
-                  )}
-                </button>
-              ))}
+                  </>
+                )
+                return item.path ? (
+                  <Link key={item.label} to={item.path} className={itemClassName} title={collapsed ? item.label : undefined}>
+                    {content}
+                  </Link>
+                ) : (
+                  <button
+                    key={item.label}
+                    type="button"
+                    disabled
+                    className={itemClassName}
+                    title={collapsed ? `${item.label} — coming soon` : undefined}
+                  >
+                    {content}
+                  </button>
+                )
+              })}
             </div>
           </div>
         ))}

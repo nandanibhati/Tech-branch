@@ -1,28 +1,29 @@
 # Tech-branch
 
-Monorepo: React (Vite + TypeScript) frontend, Spring Boot (Java 21) backend, PostgreSQL database.
+Monorepo: React (Vite + TypeScript) frontend, Node.js (Express) backend, MongoDB database.
 
 ## Structure
 
 - `frontend/` — React + TypeScript app (Vite)
-- `backend/` — Spring Boot API (Maven, uses the bundled `mvnw` wrapper)
-- `docker-compose.yml` — local PostgreSQL instance
+- `backend/` — Express API (Mongoose/MongoDB)
+- `docker-compose.yml` — local MongoDB instance
 
 ## Prerequisites
 
-- Node.js (already installed)
+- Node.js 20+ (already installed)
 - Docker (already installed)
-- JDK 21 — not currently installed on this machine. Install it (e.g. via [Adoptium Temurin](https://adoptium.net/)) before running the backend; the Maven wrapper (`mvnw`) will handle Maven itself.
 
 ## Running locally
 
-1. Start Postgres:
+1. Start MongoDB:
    ```
    docker compose up -d
    ```
 2. Start the backend (from `backend/`):
    ```
-   ./mvnw spring-boot:run
+   npm install
+   cp .env.example .env
+   npm run dev
    ```
 3. Start the frontend (from `frontend/`):
    ```
@@ -32,4 +33,9 @@ Monorepo: React (Vite + TypeScript) frontend, Spring Boot (Java 21) backend, Pos
 
 Backend runs on `http://localhost:8080`, frontend on `http://localhost:5173`.
 
-Database credentials (local dev only, see `docker-compose.yml` and `backend/src/main/resources/application.properties`): db `techbranch`, user `techbranch`, password `techbranch`.
+Database credentials (local dev only, see `docker-compose.yml` and `backend/.env.example`): db `techbranch`, user `techbranch`, password `techbranch`.
+
+## Deploying
+
+- **Frontend**: Vercel, root directory `frontend`.
+- **Backend**: Render, root directory `backend`, runtime Node (no Dockerfile needed — Render's native Node buildpack picks up `package.json`). Set env vars `MONGODB_URI` (from a MongoDB Atlas cluster or Render-hosted Mongo) and `PORT` is provided automatically by Render.

@@ -1,16 +1,16 @@
 services:
-  postgres:
-    image: postgres:16-alpine
-    container_name: techbranch-postgres
+  mongo:
+    image: mongo:7
+    container_name: techbranch-mongo
     restart: unless-stopped
     environment:
-      POSTGRES_DB: techbranch
-      POSTGRES_USER: techbranch
-      POSTGRES_PASSWORD: techbranch
+      MONGO_INITDB_ROOT_USERNAME: techbranch
+      MONGO_INITDB_ROOT_PASSWORD: techbranch
+      MONGO_INITDB_DATABASE: techbranch
     ports:
-      - "5432:5432"
+      - "27017:27017"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - mongo_data:/data/db
 
 volumes:
-  postgres_data:
+  mongo_data:
