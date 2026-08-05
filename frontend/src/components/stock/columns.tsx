@@ -3,15 +3,20 @@ import { createColumnHelper } from "@tanstack/react-table"
 import { cn } from "@/lib/utils"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Badge } from "@/components/ui/badge"
+import { Label } from "@/components/ui/label"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { formatGBP, formatDate } from "@/lib/format"
-import type { DataWipeStatus, Device } from "@/types/device"
 import {
-  GradeBadge,
-  ICloudBadge,
-  StatusChip,
-  WarrantyBadge,
-} from "@/components/stock/device-badges"
+  DEVICE_STATUS_META,
+  type DataWipeStatus,
+  type Device,
+  type DeviceStatus,
+  type GradeLetter,
+  type ICloudStatus,
+  type WarrantyStatus,
+} from "@/types/device"
+import { GradeBadge } from "@/components/stock/device-badges"
 import { RowActionsMenu } from "@/components/stock/row-actions"
 
 const columnHelper = createColumnHelper<Device>()
@@ -24,6 +29,109 @@ function BatteryHealthCell({ value }: { value: number }) {
         <div className={`h-full ${tone}`} style={{ width: `${value}%` }} />
       </div>
       <span className="tabular-nums text-surface-700">{value}%</span>
+    </div>
+  )
+}
+
+function InlineSelectCell<T extends string>({
+  value,
+  onChange,
+  options,
+  colorClass,
+  width = "w-fit",
+}: {
+  value: T
+  onChange: (v: T) => void
+  options: { value: T; label: string }[]
+  colorClass: string
+  width?: string
+}) {
+  return (
+    <div onClick={(e) => e.stopPropagation()}>
+      <Select value={value} onValueChange={(v) => onChange(v as T)}>
+        <SelectTrigger
+          size="sm"
+          className={cn(
+            "h-6 gap-1 rounded-full border-none px-2 text-[11px] font-semibold shadow-none",
+            width,
+            colorClass
+          )}
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((o) => (
+            <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  )
+}
+
+const STATUS_TONE_CLASS: Record<string, string> = {
+  neutral: "bg-surface-100 text-surface-700",
+  info: "bg-info-50 text-info-600",
+  warning: "bg-warning-50 text-warning-700",
+  success: "bg-success-50 text-success-700",
+  danger: "bg-danger-50 text-danger-700",
+  brand: "bg-brand-50 text-brand-700",
+}
+
+const GRADE_LETTERS: GradeLetter[] = ["A", "B", "C", "D"]
+
+function GradeCell({
+  device,
+  onUpdateDevice,
+}: {
+  device: Device
+  onUpdateDevice: (id: string, patch: Partial<Device>) => void
+}) {
+  return (
+    <div onClick={(e) => e.stopPropagation()}>
+      <Popover>
+        <PopoverTrigger asChild>
+          <button type="button" className="rounded-md transition-opacity hover:opacity-80">
+            <GradeBadge grade={device.grade} />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent className="w-56" onClick={(e) => e.stopPropagation()}>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1.5">
+              <Label className="text-[11px] font-medium tracking-wide text-surface-400 uppercase">Screen</Label>
+              <Select
+                value={device.grade.screen}
+                onValueChange={(v) =>
+                  onUpdateDevice(device.id, { grade: { ...device.grade, screen: v as GradeLetter } })
+                }
+              >
+                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {GRADE_LETTERS.map((g) => (
+                    <SelectItem key={g} value={g}>Grade {g}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label className="text-[11px] font-medium tracking-wide text-surface-400 uppercase">Body</Label>
+              <Select
+                value={device.grade.body}
+                onValueChange={(v) =>
+                  onUpdateDevice(device.id, { grade: { ...device.grade, body: v as GradeLetter } })
+                }
+              >
+                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {GRADE_LETTERS.map((g) => (
+                    <SelectItem key={g} value={g}>Grade {g}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </PopoverContent>
+      </Popover>
     </div>
   )
 }
@@ -76,28 +184,18 @@ export function buildColumns(
       header: "DWP/DWF",
       size: 100,
       cell: ({ row }) => (
-        <div onClick={(e) => e.stopPropagation()}>
-          <Select
-            value={row.original.dataWipeStatus}
-            onValueChange={(v) => onUpdateDevice(row.original.id, { dataWipeStatus: v as DataWipeStatus })}
-          >
-            <SelectTrigger
-              size="sm"
-              className={cn(
-                "h-6 w-[74px] gap-1 rounded-full border-none px-2 text-[11px] font-mono font-semibold shadow-none",
-                row.original.dataWipeStatus === "DWP"
-                  ? "bg-success-50 text-success-700"
-                  : "bg-warning-50 text-warning-700"
-              )}
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="DWP">DWP</SelectItem>
-              <SelectItem value="DWF">DWF</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+        <InlineSelectCell<DataWipeStatus>
+          value={row.original.dataWipeStatus}
+          onChange={(v) => onUpdateDevice(row.original.id, { dataWipeStatus: v })}
+          options={[
+            { value: "DWP", label: "DWP" },
+            { value: "DWF", label: "DWF" },
+          ]}
+          width="w-[74px]"
+          colorClass={
+            row.original.dataWipeStatus === "DWP" ? "bg-success-50 text-success-700" : "bg-warning-50 text-warning-700"
+          }
+        />
       ),
     }),
     columnHelper.accessor("manufacturer", {
@@ -162,7 +260,7 @@ export function buildColumns(
       header: "Grade",
       size: 90,
       enableSorting: false,
-      cell: (info) => <GradeBadge grade={info.getValue()} />,
+      cell: ({ row }) => <GradeCell device={row.original} onUpdateDevice={onUpdateDevice} />,
     }),
     columnHelper.accessor("additionalCost", {
       header: "Additional Cost",
@@ -171,18 +269,52 @@ export function buildColumns(
     }),
     columnHelper.accessor("icloudStatus", {
       header: "iCloud Status",
-      size: 130,
-      cell: (info) => <ICloudBadge status={info.getValue()} />,
+      size: 140,
+      cell: ({ row }) => (
+        <InlineSelectCell<ICloudStatus>
+          value={row.original.icloudStatus}
+          onChange={(v) => onUpdateDevice(row.original.id, { icloudStatus: v })}
+          options={[
+            { value: "LOCKED", label: "Locked" },
+            { value: "UNLOCKED", label: "Unlocked" },
+          ]}
+          width="w-[100px]"
+          colorClass={
+            row.original.icloudStatus === "LOCKED" ? "bg-danger-50 text-danger-700" : "bg-success-50 text-success-700"
+          }
+        />
+      ),
     }),
     columnHelper.accessor("status", {
       header: "Current Status",
-      size: 170,
-      cell: (info) => <StatusChip status={info.getValue()} />,
+      size: 190,
+      cell: ({ row }) => (
+        <InlineSelectCell<DeviceStatus>
+          value={row.original.status}
+          onChange={(v) => onUpdateDevice(row.original.id, { status: v })}
+          options={Object.entries(DEVICE_STATUS_META).map(([value, meta]) => ({ value: value as DeviceStatus, label: meta.label }))}
+          width="w-[160px]"
+          colorClass={STATUS_TONE_CLASS[DEVICE_STATUS_META[row.original.status].tone]}
+        />
+      ),
     }),
     columnHelper.accessor("warranty", {
       header: "Warranty",
-      size: 150,
-      cell: (info) => <WarrantyBadge status={info.getValue()} />,
+      size: 160,
+      cell: ({ row }) => (
+        <InlineSelectCell<WarrantyStatus>
+          value={row.original.warranty}
+          onChange={(v) => onUpdateDevice(row.original.id, { warranty: v })}
+          options={[
+            { value: "In Warranty", label: "In Warranty" },
+            { value: "Out of Warranty", label: "Out of Warranty" },
+          ]}
+          width="w-[130px]"
+          colorClass={
+            row.original.warranty === "In Warranty" ? "bg-brand-50 text-brand-700" : "bg-surface-100 text-surface-600"
+          }
+        />
+      ),
     }),
     columnHelper.accessor("dateSold", {
       header: "Date Sold",
