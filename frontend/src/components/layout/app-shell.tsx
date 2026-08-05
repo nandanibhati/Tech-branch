@@ -97,7 +97,7 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
           src={logo}
           alt="Tech Branch"
           style={{ objectPosition: "50% 15%" }}
-          className="size-10 shrink-0 rounded-lg object-cover"
+          className="size-14 shrink-0 rounded-lg object-cover"
         />
         {!collapsed && (
           <div className="min-w-0">
