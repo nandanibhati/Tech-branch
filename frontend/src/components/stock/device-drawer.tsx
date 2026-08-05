@@ -1,15 +1,12 @@
 import { useEffect, useState } from "react"
 import {
   Calendar,
-  CheckCircle2,
   Circle,
   ExternalLink,
-  MinusCircle,
   Package,
   Pencil,
   Truck,
   Wrench,
-  XCircle,
 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
@@ -37,11 +34,23 @@ import {
   type DataWipeStatus,
   type Device,
   type DeviceStatus,
+  type GradeLetter,
   type ICloudStatus,
+  type QcChecklistItem,
+  type SoldToChannel,
   type WarrantyStatus,
 } from "@/types/device"
 
-interface EditableOverview {
+const SOLD_TO_CHANNELS: SoldToChannel[] = [
+  "eBay",
+  "Back Market",
+  "Facebook Marketplace",
+  "Trade Shopkeeper",
+  "Private Customer",
+]
+
+interface EditableFields {
+  // Overview
   manufacturer: string
   model: string
   capacity: string
@@ -57,9 +66,26 @@ interface EditableOverview {
   status: DeviceStatus
   icloudStatus: ICloudStatus
   warranty: WarrantyStatus
+  // Repair
+  assignedTechnician: string
+  repairPartsCost: string
+  repairLabourCost: string
+  partsUsed: string
+  // QC
+  gradeScreen: GradeLetter
+  gradeBody: GradeLetter
+  qcResult: "Pass" | "Fail" | "Pending"
+  qcChecklist: QcChecklistItem[]
+  // Sales
+  ebayListingId: string
+  dateSold: string
+  salePrice: string
+  soldTo: SoldToChannel | ""
+  trackingNumber: string
+  returnDetails: string
 }
 
-function formFromDevice(device: Device): EditableOverview {
+function formFromDevice(device: Device): EditableFields {
   return {
     manufacturer: device.manufacturer,
     model: device.model,
@@ -76,6 +102,20 @@ function formFromDevice(device: Device): EditableOverview {
     status: device.status,
     icloudStatus: device.icloudStatus,
     warranty: device.warranty,
+    assignedTechnician: device.assignedTechnician ?? "",
+    repairPartsCost: String(device.repairPartsCost),
+    repairLabourCost: String(device.repairLabourCost),
+    partsUsed: device.partsUsed.join("\n"),
+    gradeScreen: device.grade.screen,
+    gradeBody: device.grade.body,
+    qcResult: device.qcResult,
+    qcChecklist: device.qcChecklist,
+    ebayListingId: device.ebayListingId ?? "",
+    dateSold: device.dateSold ?? "",
+    salePrice: device.salePrice !== undefined ? String(device.salePrice) : "",
+    soldTo: device.soldTo ?? "",
+    trackingNumber: device.trackingNumber ?? "",
+    returnDetails: device.returnDetails ?? "",
   }
 }
 
@@ -116,6 +156,8 @@ function SectionHeading({ title }: { title: string }) {
   )
 }
 
+type FormChange = <K extends keyof EditableFields>(key: K, value: EditableFields[K]) => void
+
 function OverviewTab({
   device,
   editMode,
@@ -124,8 +166,8 @@ function OverviewTab({
 }: {
   device: Device
   editMode: boolean
-  form: EditableOverview | null
-  onFormChange: <K extends keyof EditableOverview>(key: K, value: EditableOverview[K]) => void
+  form: EditableFields | null
+  onFormChange: FormChange
 }) {
   if (editMode && form) {
     return (
@@ -306,61 +348,210 @@ function OverviewTab({
   )
 }
 
-function RepairTab({ device }: { device: Device }) {
-  const totalCost = device.repairPartsCost + device.repairLabourCost
+function RepairTab({
+  device,
+  editMode,
+  form,
+  onFormChange,
+}: {
+  device: Device
+  editMode: boolean
+  form: EditableFields | null
+  onFormChange: FormChange
+}) {
   return (
     <div className="flex flex-col gap-6 px-6 py-5">
       <div>
         <SectionHeading title="Repair" />
-        <div className="grid grid-cols-2 gap-x-4 gap-y-3">
-          <Field label="Assigned Technician">{device.assignedTechnician || "Unassigned"}</Field>
-          <Field label="Repair Cost">{totalCost ? formatGBP(totalCost) : "—"}</Field>
-          <div className="col-span-2">
-            <Field label="Parts Used">
-              {device.partsUsed.length ? (
-                <div className="flex flex-wrap gap-1.5">
-                  {device.partsUsed.map((p) => (
-                    <Badge key={p} variant="outline">
-                      {p}
-                    </Badge>
-                  ))}
-                </div>
-              ) : (
-                "—"
-              )}
-            </Field>
+        {editMode && form ? (
+          <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+            <EditField label="Assigned Technician" htmlFor="edit-technician">
+              <Input
+                id="edit-technician"
+                value={form.assignedTechnician}
+                onChange={(e) => onFormChange("assignedTechnician", e.target.value)}
+                placeholder="Leave blank for Internal Repair"
+              />
+            </EditField>
+            <div />
+            <EditField label="Parts Cost" htmlFor="edit-parts-cost">
+              <Input
+                id="edit-parts-cost"
+                type="number"
+                min={0}
+                step="0.01"
+                value={form.repairPartsCost}
+                onChange={(e) => onFormChange("repairPartsCost", e.target.value)}
+              />
+            </EditField>
+            <EditField label="Labour Cost" htmlFor="edit-labour-cost">
+              <Input
+                id="edit-labour-cost"
+                type="number"
+                min={0}
+                step="0.01"
+                value={form.repairLabourCost}
+                onChange={(e) => onFormChange("repairLabourCost", e.target.value)}
+              />
+            </EditField>
+            <div className="col-span-2">
+              <EditField label="Parts Used (one per line)" htmlFor="edit-parts-used">
+                <Textarea
+                  id="edit-parts-used"
+                  value={form.partsUsed}
+                  onChange={(e) => onFormChange("partsUsed", e.target.value)}
+                  placeholder="e.g. LCD Screen"
+                />
+              </EditField>
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+            <Field label="Assigned Technician">{device.assignedTechnician || "Unassigned"}</Field>
+            <Field label="Repair Cost">
+              {device.repairPartsCost + device.repairLabourCost
+                ? formatGBP(device.repairPartsCost + device.repairLabourCost)
+                : "—"}
+            </Field>
+            <div className="col-span-2">
+              <Field label="Parts Used">
+                {device.partsUsed.length ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {device.partsUsed.map((p) => (
+                      <Badge key={p} variant="outline">
+                        {p}
+                      </Badge>
+                    ))}
+                  </div>
+                ) : (
+                  "—"
+                )}
+              </Field>
+            </div>
+          </div>
+        )}
       </div>
 
       <div>
         <SectionHeading title="Timeline" />
-        <ol className="flex flex-col gap-4">
-          {device.repairTimeline.map((event, i) => (
-            <li key={event.id} className="flex gap-3">
-              <div className="flex flex-col items-center">
-                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-700">
-                  <Wrench className="size-3.5" />
-                </span>
-                {i < device.repairTimeline.length - 1 && <span className="mt-1 w-px flex-1 bg-surface-200" />}
-              </div>
-              <div className="pb-1">
-                <div className="text-sm font-medium text-surface-800">{event.label}</div>
-                <div className="text-xs text-surface-400">{formatDate(event.date)}</div>
-                {event.note && <div className="mt-0.5 text-xs text-surface-500">{event.note}</div>}
-                {event.cost !== undefined && (
-                  <div className="mt-0.5 text-xs text-surface-500">Cost: {formatGBP(event.cost)}</div>
-                )}
-              </div>
-            </li>
-          ))}
-        </ol>
+        {device.repairTimeline.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No repair activity logged yet.</p>
+        ) : (
+          <ol className="flex flex-col gap-4">
+            {device.repairTimeline.map((event, i) => (
+              <li key={event.id} className="flex gap-3">
+                <div className="flex flex-col items-center">
+                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-700">
+                    <Wrench className="size-3.5" />
+                  </span>
+                  {i < device.repairTimeline.length - 1 && <span className="mt-1 w-px flex-1 bg-surface-200" />}
+                </div>
+                <div className="pb-1">
+                  <div className="text-sm font-medium text-surface-800">{event.label}</div>
+                  <div className="text-xs text-surface-400">{formatDate(event.date)}</div>
+                  {event.note && <div className="mt-0.5 text-xs text-surface-500">{event.note}</div>}
+                  {event.cost !== undefined && (
+                    <div className="mt-0.5 text-xs text-surface-500">Cost: {formatGBP(event.cost)}</div>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
       </div>
     </div>
   )
 }
 
-function QcTab({ device }: { device: Device }) {
+const QC_RESULT_OPTIONS: EditableFields["qcResult"][] = ["Pending", "Pass", "Fail"]
+const GRADE_LETTERS: GradeLetter[] = ["A", "B", "C", "D"]
+
+function QcTab({
+  device,
+  editMode,
+  form,
+  onFormChange,
+}: {
+  device: Device
+  editMode: boolean
+  form: EditableFields | null
+  onFormChange: FormChange
+}) {
+  if (editMode && form) {
+    const setChecklistItem = (id: string, passed: boolean | null) => {
+      onFormChange(
+        "qcChecklist",
+        form.qcChecklist.map((item) => (item.id === id ? { ...item, passed } : item))
+      )
+    }
+
+    return (
+      <div className="flex flex-col gap-6 px-6 py-5">
+        <div>
+          <SectionHeading title="Quality Check" />
+          <div className="grid grid-cols-3 gap-3">
+            <EditField label="Screen Grade" htmlFor="edit-grade-screen">
+              <Select value={form.gradeScreen} onValueChange={(v) => onFormChange("gradeScreen", v as GradeLetter)}>
+                <SelectTrigger id="edit-grade-screen" className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {GRADE_LETTERS.map((g) => (
+                    <SelectItem key={g} value={g}>Grade {g}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </EditField>
+            <EditField label="Body Grade" htmlFor="edit-grade-body">
+              <Select value={form.gradeBody} onValueChange={(v) => onFormChange("gradeBody", v as GradeLetter)}>
+                <SelectTrigger id="edit-grade-body" className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {GRADE_LETTERS.map((g) => (
+                    <SelectItem key={g} value={g}>Grade {g}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </EditField>
+            <EditField label="QC Result" htmlFor="edit-qc-result">
+              <Select value={form.qcResult} onValueChange={(v) => onFormChange("qcResult", v as EditableFields["qcResult"])}>
+                <SelectTrigger id="edit-qc-result" className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {QC_RESULT_OPTIONS.map((r) => (
+                    <SelectItem key={r} value={r}>{r}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </EditField>
+          </div>
+        </div>
+
+        <div>
+          <SectionHeading title="Checklist" />
+          {form.qcChecklist.length === 0 ? (
+            <p className="text-sm text-muted-foreground">QC has not started for this device yet.</p>
+          ) : (
+            <ul className="flex flex-col gap-2.5">
+              {form.qcChecklist.map((item) => (
+                <li key={item.id} className="flex items-center justify-between gap-3 text-sm">
+                  <span className={cn(item.passed === false && "text-danger-600")}>{item.label}</span>
+                  <Select
+                    value={item.passed === true ? "pass" : item.passed === false ? "fail" : "pending"}
+                    onValueChange={(v) => setChecklistItem(item.id, v === "pass" ? true : v === "fail" ? false : null)}
+                  >
+                    <SelectTrigger size="sm" className="w-28"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="pass">Pass</SelectItem>
+                      <SelectItem value="fail">Fail</SelectItem>
+                      <SelectItem value="pending">Pending</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="flex flex-col gap-6 px-6 py-5">
       <div>
@@ -388,9 +579,9 @@ function QcTab({ device }: { device: Device }) {
           <ul className="flex flex-col gap-2">
             {device.qcChecklist.map((item) => (
               <li key={item.id} className="flex items-center gap-2.5 text-sm">
-                {item.passed === true && <CheckCircle2 className="size-4 shrink-0 text-success-500" />}
-                {item.passed === false && <XCircle className="size-4 shrink-0 text-danger-500" />}
-                {item.passed === null && <MinusCircle className="size-4 shrink-0 text-surface-300" />}
+                <Badge variant={item.passed === true ? "success" : item.passed === false ? "danger" : "outline"}>
+                  {item.passed === true ? "Pass" : item.passed === false ? "Fail" : "Pending"}
+                </Badge>
                 <span className={cn(item.passed === false && "text-danger-600")}>{item.label}</span>
               </li>
             ))}
@@ -401,7 +592,84 @@ function QcTab({ device }: { device: Device }) {
   )
 }
 
-function SalesTab({ device }: { device: Device }) {
+function SalesTab({
+  device,
+  editMode,
+  form,
+  onFormChange,
+}: {
+  device: Device
+  editMode: boolean
+  form: EditableFields | null
+  onFormChange: FormChange
+}) {
+  if (editMode && form) {
+    return (
+      <div className="flex flex-col gap-6 px-6 py-5">
+        <SectionHeading title="Sales" />
+        <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+          <EditField label="eBay Listing ID" htmlFor="edit-ebay-id">
+            <Input
+              id="edit-ebay-id"
+              value={form.ebayListingId}
+              onChange={(e) => onFormChange("ebayListingId", e.target.value)}
+            />
+          </EditField>
+          <EditField label="Date Sold" htmlFor="edit-date-sold">
+            <Input
+              id="edit-date-sold"
+              type="date"
+              value={form.dateSold}
+              onChange={(e) => onFormChange("dateSold", e.target.value)}
+            />
+          </EditField>
+          <EditField label="Sold To" htmlFor="edit-sold-to">
+            <Select
+              value={form.soldTo || undefined}
+              onValueChange={(v) => onFormChange("soldTo", v as SoldToChannel)}
+            >
+              <SelectTrigger id="edit-sold-to" className="w-full"><SelectValue placeholder="Not sold" /></SelectTrigger>
+              <SelectContent>
+                {SOLD_TO_CHANNELS.map((c) => (
+                  <SelectItem key={c} value={c}>{c}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </EditField>
+          <EditField label="Sale Price" htmlFor="edit-sale-price">
+            <Input
+              id="edit-sale-price"
+              type="number"
+              min={0}
+              step="0.01"
+              value={form.salePrice}
+              onChange={(e) => onFormChange("salePrice", e.target.value)}
+            />
+          </EditField>
+          <EditField label="Tracking Number" htmlFor="edit-tracking">
+            <Input
+              id="edit-tracking"
+              value={form.trackingNumber}
+              onChange={(e) => onFormChange("trackingNumber", e.target.value)}
+            />
+          </EditField>
+          <Field label="Warranty">
+            <WarrantyBadge status={form.warranty} />
+          </Field>
+          <div className="col-span-2">
+            <EditField label="Return Details" htmlFor="edit-return-details">
+              <Textarea
+                id="edit-return-details"
+                value={form.returnDetails}
+                onChange={(e) => onFormChange("returnDetails", e.target.value)}
+              />
+            </EditField>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="flex flex-col gap-6 px-6 py-5">
       <SectionHeading title="Sales" />
@@ -455,7 +723,7 @@ export function DeviceDrawer({
 }) {
   const [tab, setTab] = useState(initialTab)
   const [editMode, setEditMode] = useState(false)
-  const [form, setForm] = useState<EditableOverview | null>(null)
+  const [form, setForm] = useState<EditableFields | null>(null)
 
   useEffect(() => {
     if (open) {
@@ -471,7 +739,7 @@ export function DeviceDrawer({
     setEditMode(true)
   }
 
-  const handleFormChange = <K extends keyof EditableOverview>(key: K, value: EditableOverview[K]) => {
+  const handleFormChange: FormChange = (key, value) => {
     setForm((prev) => (prev ? { ...prev, [key]: value } : prev))
   }
 
@@ -493,6 +761,22 @@ export function DeviceDrawer({
       status: form.status,
       icloudStatus: form.icloudStatus,
       warranty: form.warranty,
+      assignedTechnician: form.assignedTechnician.trim() || undefined,
+      repairPartsCost: Number(form.repairPartsCost) || 0,
+      repairLabourCost: Number(form.repairLabourCost) || 0,
+      partsUsed: form.partsUsed
+        .split("\n")
+        .map((p) => p.trim())
+        .filter(Boolean),
+      grade: { screen: form.gradeScreen, body: form.gradeBody },
+      qcResult: form.qcResult,
+      qcChecklist: form.qcChecklist,
+      ebayListingId: form.ebayListingId.trim() || undefined,
+      dateSold: form.dateSold || undefined,
+      salePrice: form.salePrice ? Number(form.salePrice) : undefined,
+      soldTo: form.soldTo || undefined,
+      trackingNumber: form.trackingNumber.trim() || undefined,
+      returnDetails: form.returnDetails.trim() || undefined,
     })
     setEditMode(false)
   }
@@ -529,7 +813,7 @@ export function DeviceDrawer({
                   </Button>
                 </>
               ) : (
-                <Button variant="secondary" size="sm" onClick={startEdit} disabled={tab !== "device"}>
+                <Button variant="secondary" size="sm" onClick={startEdit}>
                   <Pencil className="size-3.5" /> Edit
                 </Button>
               )}
@@ -549,13 +833,13 @@ export function DeviceDrawer({
                   <OverviewTab device={device} editMode={editMode} form={form} onFormChange={handleFormChange} />
                 </TabsContent>
                 <TabsContent value="repair" className="m-0">
-                  <RepairTab device={device} />
+                  <RepairTab device={device} editMode={editMode} form={form} onFormChange={handleFormChange} />
                 </TabsContent>
                 <TabsContent value="qc" className="m-0">
-                  <QcTab device={device} />
+                  <QcTab device={device} editMode={editMode} form={form} onFormChange={handleFormChange} />
                 </TabsContent>
                 <TabsContent value="sales" className="m-0">
-                  <SalesTab device={device} />
+                  <SalesTab device={device} editMode={editMode} form={form} onFormChange={handleFormChange} />
                 </TabsContent>
               </ScrollArea>
             </Tabs>
