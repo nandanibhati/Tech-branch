@@ -20,7 +20,7 @@ import {
   Wrench,
 } from "lucide-react"
 
-import logo from "@/assets/the-phone-shop-logo.png"
+import logo from "@/assets/tech-branch-logo.jpeg"
 import { cn } from "@/lib/utils"
 import { Input } from "@/components/ui/input"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -92,12 +92,19 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
         collapsed ? "w-[76px]" : "w-64"
       )}
     >
-      <div className="flex h-16 items-center justify-center border-b border-sidebar-border px-4">
+      <div className="flex h-16 items-center gap-2.5 border-b border-sidebar-border px-4">
         <img
           src={logo}
-          alt="The Phone Shop"
-          className={cn("w-auto object-contain transition-all", collapsed ? "h-8" : "h-10")}
+          alt="Tech Branch"
+          style={{ objectPosition: "50% 15%" }}
+          className="size-10 shrink-0 rounded-lg object-cover"
         />
+        {!collapsed && (
+          <div className="min-w-0">
+            <div className="truncate text-[15px] font-semibold text-sidebar-foreground">Tech Branch</div>
+            <div className="truncate text-[11px] text-sidebar-muted">Sustainable solution for Tech</div>
+          </div>
+        )}
       </div>
 
       <nav className="thin-scrollbar flex-1 overflow-y-auto px-3 py-4">
