@@ -5,6 +5,7 @@ import { DeviceStoreProvider } from "@/lib/device-store"
 import { DashboardPage } from "@/pages/dashboard-page"
 import { ManualEntryPage } from "@/pages/manual-entry-page"
 import { StockListPage } from "@/pages/stock-list-page"
+import { StockOverviewPage } from "@/pages/stock-overview-page"
 
 function App() {
   return (
@@ -14,6 +15,7 @@ function App() {
           <Route path="/" element={<DashboardPage />} />
           <Route path="/stock" element={<StockListPage />} />
           <Route path="/stock/new" element={<ManualEntryPage />} />
+          <Route path="/stock/overview" element={<StockOverviewPage />} />
         </Routes>
       </AppShell>
     </DeviceStoreProvider>

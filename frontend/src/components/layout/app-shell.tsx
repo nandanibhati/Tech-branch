@@ -47,6 +47,7 @@ const NAV_ITEMS: NavItem[] = [
     children: [
       { label: "All Devices", path: "/stock" },
       { label: "Manual Entry", path: "/stock/new" },
+      { label: "Stock Overview", path: "/stock/overview" },
       { label: "IMEI Lookup" },
     ],
   },

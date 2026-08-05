@@ -28,9 +28,11 @@ export type DeviceStatus =
   | "ready_to_list"
   | "ready_to_restock"
   | "listed"
+  | "reserved"
   | "sold"
   | "returned"
   | "parts_only"
+  | "scrap"
 
 export type GradeLetter = "A" | "B" | "C" | "D"
 
@@ -120,7 +122,9 @@ export const DEVICE_STATUS_META: Record<
   ready_to_list: { label: "Ready to List", tone: "brand" },
   ready_to_restock: { label: "Ready to Restock", tone: "brand" },
   listed: { label: "Listed", tone: "info" },
+  reserved: { label: "Reserved", tone: "warning" },
   sold: { label: "Sold", tone: "success" },
   returned: { label: "Returned", tone: "danger" },
   parts_only: { label: "Parts Only", tone: "neutral" },
+  scrap: { label: "Scrap", tone: "danger" },
 }

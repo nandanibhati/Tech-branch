@@ -190,12 +190,16 @@ function actionForStatus(status: DeviceStatus, tech?: string) {
       return "Ready to Restock"
     case "listed":
       return "Listed (With date listed)"
+    case "reserved":
+      return "Reserved for Buyer"
     case "sold":
       return "Sold"
     case "returned":
       return "Customer Return Open"
     case "parts_only":
       return "Selling Parts Only"
+    case "scrap":
+      return "Scrapped - No Resale Value"
   }
 }
 
