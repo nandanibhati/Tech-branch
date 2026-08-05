@@ -1,0 +1,168 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  /* Enterprise blue/purple brand ramp */
+  --color-brand-50: #f4f5ff;
+  --color-brand-100: #eae8ff;
+  --color-brand-200: #d4d0ff;
+  --color-brand-300: #b3abff;
+  --color-brand-400: #8f7eff;
+  --color-brand-500: #6d54f7;
+  --color-brand-600: #5b3ce0;
+  --color-brand-700: #4b2fbb;
+  --color-brand-800: #3d2896;
+  --color-brand-900: #332278;
+
+  --color-accent-blue-50: #eef6ff;
+  --color-accent-blue-500: #2f7bf6;
+  --color-accent-blue-600: #1d63dd;
+
+  /* Neutral surface scale */
+  --color-surface-0: #ffffff;
+  --color-surface-50: #f8f8fb;
+  --color-surface-100: #f1f1f7;
+  --color-surface-200: #e6e6f0;
+  --color-surface-300: #d6d5e3;
+  --color-surface-400: #aeadc4;
+  --color-surface-500: #8b899f;
+  --color-surface-600: #6a6880;
+  --color-surface-700: #4d4b63;
+  --color-surface-800: #322f47;
+  --color-surface-900: #1c1a2b;
+
+  /* Semantic status colors */
+  --color-success-50: #ecfdf5;
+  --color-success-500: #10b981;
+  --color-success-600: #059669;
+  --color-success-700: #047857;
+
+  --color-warning-50: #fffbeb;
+  --color-warning-500: #f59e0b;
+  --color-warning-600: #d97706;
+  --color-warning-700: #b45309;
+
+  --color-danger-50: #fef2f2;
+  --color-danger-500: #ef4444;
+  --color-danger-600: #dc2626;
+  --color-danger-700: #b91c1c;
+
+  --color-info-50: #eff6ff;
+  --color-info-500: #3b82f6;
+  --color-info-600: #2563eb;
+
+  /* Dark navy/indigo app-shell sidebar */
+  --color-sidebar: #15132c;
+  --color-sidebar-elevated: #1c1a3a;
+  --color-sidebar-border: #2a2752;
+  --color-sidebar-foreground: #e8e6f7;
+  --color-sidebar-muted: #918dbd;
+  --color-sidebar-active: #2a2760;
+  --color-sidebar-accent: #8b7bff;
+
+  /* Soft pastel gradient tiles (stat cards) */
+  --color-tile-blue-from: #dde9ff;
+  --color-tile-blue-to: #b7cdfb;
+  --color-tile-blue-chip-from: #6f9bff;
+  --color-tile-blue-chip-to: #4f6cff;
+
+  --color-tile-purple-from: #f1e4ff;
+  --color-tile-purple-to: #ddc2fb;
+  --color-tile-purple-chip-from: #b366f7;
+  --color-tile-purple-chip-to: #7c3aed;
+
+  --color-tile-orange-from: #ffead9;
+  --color-tile-orange-to: #ffd0ae;
+  --color-tile-orange-chip-from: #fb923c;
+  --color-tile-orange-chip-to: #f2750f;
+
+  --color-tile-green-from: #d8f5e3;
+  --color-tile-green-to: #b1ecca;
+  --color-tile-green-chip-from: #34d399;
+  --color-tile-green-chip-to: #0d9c6c;
+
+  /* shadcn-style semantic tokens (light theme only) */
+  --color-background: var(--color-surface-50);
+  --color-foreground: var(--color-surface-900);
+  --color-card: var(--color-surface-0);
+  --color-card-foreground: var(--color-surface-900);
+  --color-popover: var(--color-surface-0);
+  --color-popover-foreground: var(--color-surface-900);
+  --color-primary: var(--color-brand-600);
+  --color-primary-foreground: #ffffff;
+  --color-secondary: var(--color-surface-100);
+  --color-secondary-foreground: var(--color-surface-800);
+  --color-muted: var(--color-surface-100);
+  --color-muted-foreground: var(--color-surface-500);
+  --color-accent: var(--color-brand-50);
+  --color-accent-foreground: var(--color-brand-700);
+  --color-destructive: var(--color-danger-600);
+  --color-destructive-foreground: #ffffff;
+  --color-border: var(--color-surface-200);
+  --color-input: var(--color-surface-200);
+  --color-ring: var(--color-brand-400);
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+
+  --shadow-soft: 0 1px 2px 0 rgb(28 26 43 / 0.04), 0 1px 6px -1px rgb(28 26 43 / 0.06);
+  --shadow-medium: 0 4px 12px -2px rgb(28 26 43 / 0.08), 0 2px 4px -2px rgb(28 26 43 / 0.06);
+  --shadow-elevated: 0 12px 32px -8px rgb(28 26 43 / 0.16), 0 4px 8px -4px rgb(28 26 43 / 0.08);
+
+  --animate-fade-in: fade-in 150ms ease-out;
+  --animate-scale-in: scale-in 120ms ease-out;
+  --animate-slide-in-right: slide-in-right 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-slide-in-top: slide-in-top 150ms ease-out;
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes scale-in {
+    from { opacity: 0; transform: scale(0.96); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  @keyframes slide-in-right {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+  }
+  @keyframes slide-in-top {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+  html, body, #root {
+    height: 100%;
+  }
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+/* Slim, unobtrusive scrollbars for the data grid and drawer */
+.thin-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-surface-300) transparent;
+}
+.thin-scrollbar::-webkit-scrollbar {
+  height: 8px;
+  width: 8px;
+}
+.thin-scrollbar::-webkit-scrollbar-thumb {
+  background-color: var(--color-surface-300);
+  border-radius: 9999px;
+}
+.thin-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}

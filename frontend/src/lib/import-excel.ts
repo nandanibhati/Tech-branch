@@ -1,0 +1,200 @@
+import * as XLSX from "xlsx"
+
+import type { Device, DeviceStatus, GradeLetter } from "@/types/device"
+
+export interface ImportResult {
+  devices: Device[]
+  skippedRows: number
+  sheetsRead: string[]
+}
+
+function normalizeHeader(h: unknown) {
+  return String(h ?? "").trim().toLowerCase()
+}
+
+/** Client's "Action" column is a workflow-stage label; derive our clean Status enum from it. */
+function statusFromAction(action: string): DeviceStatus {
+  const a = action.toLowerCase()
+  if (a.includes("send to") || a.includes("internal repair")) return "in_repair"
+  if (a.includes("ready for data wipe") || a.includes("fixed ready")) return "ready_for_data_wipe"
+  if (a.includes("ready to restock")) return "ready_to_restock"
+  if (a.includes("ready to list")) return "ready_to_list"
+  if (a.includes("listed")) return "listed"
+  if (a.includes("selling parts")) return "parts_only"
+  if (a.includes("sold")) return "sold"
+  if (a.includes("return")) return "returned"
+  return "testing"
+}
+
+function parseGrade(raw: string): { screen: GradeLetter; body: GradeLetter } {
+  const m = raw.match(/([A-D])\s*\/\s*([A-D])/i)
+  if (m) return { screen: m[1].toUpperCase() as GradeLetter, body: m[2].toUpperCase() as GradeLetter }
+  const single = raw.match(/([A-D])/i)
+  if (single) return { screen: single[1].toUpperCase() as GradeLetter, body: single[1].toUpperCase() as GradeLetter }
+  return { screen: "B", body: "B" }
+}
+
+function parseCapacity(raw: string, model: string): string {
+  const source = raw || model
+  const m = source.match(/(\d+)\s*(gb|tb)/i)
+  return m ? `${m[1]}${m[2].toLowerCase()}` : "unspecified"
+}
+
+function parseNumber(raw: string): number | undefined {
+  const cleaned = raw.replace(/[^0-9.]/g, "")
+  if (!cleaned) return undefined
+  const n = Number(cleaned)
+  return Number.isFinite(n) ? n : undefined
+}
+
+/** Builds a column-name -> [indices] lookup so duplicate headers (e.g. two "FaultNo" columns) are both reachable. */
+function buildHeaderIndex(headerRow: unknown[]) {
+  const index = new Map<string, number[]>()
+  headerRow.forEach((cell, i) => {
+    const key = normalizeHeader(cell)
+    if (!key) return
+    if (!index.has(key)) index.set(key, [])
+    index.get(key)!.push(i)
+  })
+  return index
+}
+
+function cellAt(row: unknown[], index: Map<string, number[]>, names: string[], occurrence = 0): string {
+  for (const name of names) {
+    const positions = index.get(name)
+    if (positions && positions[occurrence] !== undefined) {
+      const v = row[positions[occurrence]]
+      if (v !== undefined && v !== null && String(v).trim() !== "") return String(v).trim()
+    }
+  }
+  return ""
+}
+
+function looksLikeImei(value: string) {
+  return /^\d{14,16}$/.test(value.replace(/\s/g, ""))
+}
+
+function rowToDevice(row: unknown[], index: Map<string, number[]>, fallbackBatch: string, seq: number): Device | null {
+  const imei = cellAt(row, index, ["imei"])
+  if (!looksLikeImei(imei)) return null
+
+  const dwpRaw = cellAt(row, index, ["dwp/dwf"])
+  const dataWipeStatus = /dwf/i.test(dwpRaw) ? "DWF" : "DWP"
+
+  const manufacturer = cellAt(row, index, ["manufacturer"]).toUpperCase() || "UNKNOWN"
+  const model = cellAt(row, index, ["model"])
+  const capacity = parseCapacity(cellAt(row, index, ["capacity"]), model)
+  const colour = cellAt(row, index, ["colour", "color"]) || "Unspecified"
+  const batteryHealth = parseNumber(cellAt(row, index, ["battery health"])) ?? 85
+
+  const sku = cellAt(row, index, ["sku", "sku no"]) || `${fallbackBatch}-${String(seq).padStart(3, "0")}`
+  const batchNo = cellAt(row, index, ["boxid", "batch no"]) || fallbackBatch
+
+  const faultMentioned = cellAt(row, index, ["fault mentioned"]) || cellAt(row, index, ["faultno"], 0)
+  const faultIdentified = cellAt(row, index, ["fault identified"]) || cellAt(row, index, ["faultno"], 1)
+
+  const packaging = cellAt(row, index, ["packaging"])
+  const furtherNotes = [cellAt(row, index, ["further notes"]), packaging ? `Packaging: ${packaging}` : ""]
+    .filter(Boolean)
+    .join(" — ")
+
+  const action = cellAt(row, index, ["action"]) || "Awaiting Triage"
+  const status = index.has("action") ? statusFromAction(action) : "intake"
+
+  const grade = parseGrade(cellAt(row, index, ["grade"]))
+
+  const quantity = Number(parseNumber(cellAt(row, index, ["qty:", "qty", "quantity"])) ?? 1)
+  const purchasePrice = parseNumber(cellAt(row, index, ["price", "purchase price"])) ?? 0
+  const additionalCost = parseNumber(cellAt(row, index, ["additional cost"])) ?? 0
+
+  const icloudRaw = cellAt(row, index, ["icloud", "icloud status"])
+  const icloudStatus = icloudRaw
+    ? icloudRaw.toUpperCase() === "ON"
+      ? "LOCKED"
+      : "UNLOCKED"
+    : dataWipeStatus === "DWP"
+      ? "UNLOCKED"
+      : "LOCKED"
+
+  const warrantyRaw = cellAt(row, index, ["warranty"])
+  const warranty = warrantyRaw.toLowerCase().includes("in warranty") ? "In Warranty" : "Out of Warranty"
+
+  const dateSold = cellAt(row, index, ["date sold"]) || undefined
+  const salePrice = parseNumber(cellAt(row, index, ["sale price"]))
+  const soldToRaw = cellAt(row, index, ["sold to"])
+  const returnDetails = cellAt(row, index, ["return details"]) || undefined
+
+  return {
+    id: imei,
+    sku,
+    imei,
+    batchNo,
+    dataWipeStatus,
+    manufacturer,
+    model: model || "Unknown Model",
+    capacity,
+    colour,
+    batteryHealth,
+    quantity: Number.isFinite(quantity) && quantity > 0 ? quantity : 1,
+    purchasePrice,
+    additionalCost,
+    supplier: "Imported",
+    purchaseDate: new Date().toISOString().slice(0, 10),
+    faultMentioned,
+    faultIdentified,
+    furtherNotes,
+    action,
+    grade,
+    status,
+    icloudStatus,
+    warranty,
+    repairPartsCost: 0,
+    repairLabourCost: 0,
+    partsUsed: [],
+    repairTimeline: [
+      { id: "ev-import", date: new Date().toISOString().slice(0, 10), label: "Imported from spreadsheet" },
+    ],
+    qcChecklist: [],
+    qcResult: "Pending",
+    dateSold,
+    salePrice,
+    soldTo: (soldToRaw as Device["soldTo"]) || undefined,
+    trackingNumber: undefined,
+    returnDetails,
+  }
+}
+
+export async function importDevicesFromWorkbook(file: File): Promise<ImportResult> {
+  const buffer = await file.arrayBuffer()
+  const workbook = XLSX.read(buffer, { type: "array" })
+
+  const devices: Device[] = []
+  const sheetsRead: string[] = []
+  let skippedRows = 0
+  let seq = 1
+
+  for (const sheetName of workbook.SheetNames) {
+    const sheet = workbook.Sheets[sheetName]
+    const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: false, defval: "" })
+    if (rows.length === 0) continue
+
+    const headerRowIdx = rows.findIndex((r) => r.some((c) => normalizeHeader(c) === "imei"))
+    if (headerRowIdx === -1) continue // sheet has no IMEI column, e.g. a "Repair" log sheet — not stock data
+
+    const index = buildHeaderIndex(rows[headerRowIdx])
+    const fallbackBatch = sheetName.replace(/\s+/g, "").slice(0, 4).toUpperCase() || "IMP"
+    sheetsRead.push(sheetName)
+
+    for (let r = headerRowIdx + 1; r < rows.length; r++) {
+      const device = rowToDevice(rows[r], index, fallbackBatch, seq)
+      if (device) {
+        devices.push(device)
+        seq++
+      } else if (rows[r].some((c) => String(c).trim() !== "")) {
+        skippedRows++
+      }
+    }
+  }
+
+  return { devices, skippedRows, sheetsRead }
+}

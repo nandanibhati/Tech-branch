@@ -1,0 +1,312 @@
+import { useMemo, useState } from "react"
+import {
+  type ColumnSizingState,
+  type OnChangeFn,
+  type RowSelectionState,
+  type SortingState,
+  type VisibilityState,
+  flexRender,
+  getCoreRowModel,
+  getPaginationRowModel,
+  getSortedRowModel,
+  useReactTable,
+} from "@tanstack/react-table"
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Columns3 } from "lucide-react"
+
+import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { buildColumns } from "@/components/stock/columns"
+import type { Device } from "@/types/device"
+
+const PINNED_LEFT = ["select", "sku", "imei"]
+
+export type Density = "comfortable" | "compact"
+
+interface DataTableProps {
+  data: Device[]
+  onOpenDevice: (device: Device, tab?: string) => void
+  rowSelection: RowSelectionState
+  onRowSelectionChange: OnChangeFn<RowSelectionState>
+  columnVisibility: VisibilityState
+  onColumnVisibilityChange: OnChangeFn<VisibilityState>
+  density: Density
+}
+
+export function ColumnVisibilityMenu({
+  columns,
+}: {
+  columns: { id: string; label: string; visible: boolean; toggle: () => void }[]
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="secondary" size="sm">
+          <Columns3 className="size-4" /> Columns
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="max-h-80 overflow-y-auto thin-scrollbar">
+        <DropdownMenuLabel>Toggle columns</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        {columns.map((c) => (
+          <DropdownMenuCheckboxItem
+            key={c.id}
+            checked={c.visible}
+            onCheckedChange={() => c.toggle()}
+            onSelect={(e) => e.preventDefault()}
+          >
+            {c.label}
+          </DropdownMenuCheckboxItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+export function useStockTable({
+  data,
+  onOpenDevice,
+  rowSelection,
+  onRowSelectionChange,
+  columnVisibility,
+  onColumnVisibilityChange,
+}: DataTableProps) {
+  const columns = useMemo(() => buildColumns(onOpenDevice), [onOpenDevice])
+  const [sorting, setSorting] = useState<SortingState>([])
+  const [columnSizing, setColumnSizing] = useState<ColumnSizingState>({})
+  const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 25 })
+
+  const table = useReactTable({
+    data,
+    columns,
+    state: {
+      sorting,
+      rowSelection,
+      columnVisibility,
+      columnSizing,
+      columnPinning: { left: PINNED_LEFT },
+      pagination,
+    },
+    getRowId: (row) => row.id,
+    onSortingChange: setSorting,
+    onRowSelectionChange,
+    onColumnVisibilityChange,
+    onColumnSizingChange: setColumnSizing,
+    onPaginationChange: setPagination,
+    columnResizeMode: "onChange",
+    enableColumnResizing: true,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+  })
+
+  return table
+}
+
+export function DataTable(props: DataTableProps) {
+  const table = useStockTable(props)
+  const { density, onOpenDevice } = props
+
+  const cellPad = density === "compact" ? "py-1.5" : "py-2.5"
+  const headPad = density === "compact" ? "h-8" : "h-10"
+
+  const toggleableColumns = table
+    .getAllLeafColumns()
+    .filter((c) => c.id !== "select" && c.id !== "actions")
+    .map((c) => ({
+      id: c.id,
+      label: typeof c.columnDef.header === "string" ? c.columnDef.header : c.id,
+      visible: c.getIsVisible(),
+      toggle: () => c.toggleVisibility(),
+    }))
+
+  return (
+    <div className="flex flex-1 flex-col overflow-hidden rounded-xl border border-surface-200 bg-card shadow-soft">
+      <div className="flex items-center justify-end border-b border-surface-200 px-3 py-2">
+        <ColumnVisibilityMenu columns={toggleableColumns} />
+      </div>
+      <div className="thin-scrollbar flex-1 overflow-auto">
+        <Table style={{ width: table.getTotalSize() }}>
+          <TableHeader>
+            {table.getHeaderGroups().map((headerGroup) => (
+              <TableRow key={headerGroup.id} className="hover:bg-transparent">
+                {headerGroup.headers.map((header) => {
+                  const pinned = header.column.getIsPinned()
+                  const canSort = header.column.getCanSort()
+                  const sortDir = header.column.getIsSorted()
+                  return (
+                    <TableHead
+                      key={header.id}
+                      className={cn(
+                        headPad,
+                        "relative select-none",
+                        pinned && "sticky z-30 bg-surface-50",
+                        pinned === "left" &&
+                          header.column.id === "imei" &&
+                          "shadow-[2px_0_0_0_rgba(28,26,43,0.06)]"
+                      )}
+                      style={{
+                        width: header.getSize(),
+                        left: pinned === "left" ? header.column.getStart("left") : undefined,
+                      }}
+                    >
+                      {header.isPlaceholder ? null : canSort ? (
+                        <button
+                          type="button"
+                          onClick={header.column.getToggleSortingHandler()}
+                          className="flex cursor-pointer items-center gap-1 hover:text-surface-700"
+                        >
+                          {flexRender(header.column.columnDef.header, header.getContext())}
+                          {sortDir === "asc" ? (
+                            <ArrowUp className="size-3" />
+                          ) : sortDir === "desc" ? (
+                            <ArrowDown className="size-3" />
+                          ) : (
+                            <ArrowUpDown className="size-3 opacity-30" />
+                          )}
+                        </button>
+                      ) : (
+                        <div className="flex items-center gap-1">
+                          {flexRender(header.column.columnDef.header, header.getContext())}
+                        </div>
+                      )}
+                      {header.column.getCanResize() && (
+                        <div
+                          onMouseDown={header.getResizeHandler()}
+                          onTouchStart={header.getResizeHandler()}
+                          className="absolute top-0 right-0 h-full w-1.5 cursor-col-resize touch-none select-none hover:bg-brand-300 active:bg-brand-500"
+                        />
+                      )}
+                    </TableHead>
+                  )
+                })}
+              </TableRow>
+            ))}
+          </TableHeader>
+          <TableBody>
+            {table.getRowModel().rows.length === 0 && (
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={table.getAllLeafColumns().length} className="py-16 text-center text-muted-foreground">
+                  No devices match your filters.
+                </TableCell>
+              </TableRow>
+            )}
+            {table.getRowModel().rows.map((row) => {
+              const selected = row.getIsSelected()
+              return (
+                <TableRow
+                  key={row.id}
+                  data-state={selected ? "selected" : undefined}
+                  className="group/row cursor-pointer"
+                  onClick={() => onOpenDevice(row.original, "device")}
+                >
+                  {row.getVisibleCells().map((cell) => {
+                    const pinned = cell.column.getIsPinned()
+                    return (
+                      <TableCell
+                        key={cell.id}
+                        className={cn(
+                          cellPad,
+                          pinned &&
+                            cn(
+                              "sticky z-10",
+                              selected ? "bg-brand-50" : "bg-card group-hover/row:bg-brand-50/40"
+                            ),
+                          pinned === "left" &&
+                            cell.column.id === "imei" &&
+                            "shadow-[2px_0_0_0_rgba(28,26,43,0.06)]"
+                        )}
+                        style={{
+                          width: cell.column.getSize(),
+                          left: pinned === "left" ? cell.column.getStart("left") : undefined,
+                        }}
+                      >
+                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      </TableCell>
+                    )
+                  })}
+                </TableRow>
+              )
+            })}
+          </TableBody>
+        </Table>
+      </div>
+
+      <PaginationBar table={table} />
+    </div>
+  )
+}
+
+function PaginationBar({ table }: { table: ReturnType<typeof useStockTable> }) {
+  const { pageIndex, pageSize } = table.getState().pagination
+  const total = table.getFilteredRowModel().rows.length
+  const from = total === 0 ? 0 : pageIndex * pageSize + 1
+  const to = Math.min(total, (pageIndex + 1) * pageSize)
+
+  return (
+    <div className="flex items-center justify-between border-t border-surface-200 bg-surface-50/60 px-4 py-2.5 text-sm text-muted-foreground">
+      <span>
+        Showing <span className="font-medium text-foreground">{from}–{to}</span> of{" "}
+        <span className="font-medium text-foreground">{total}</span> devices
+      </span>
+      <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2">
+          <span className="text-xs">Rows per page</span>
+          <Select
+            value={String(pageSize)}
+            onValueChange={(v) => table.setPageSize(Number(v))}
+          >
+            <SelectTrigger size="sm" className="h-7 w-16">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {[10, 25, 50, 100].map((n) => (
+                <SelectItem key={n} value={String(n)}>
+                  {n}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-7"
+            disabled={!table.getCanPreviousPage()}
+            onClick={() => table.previousPage()}
+          >
+            <ChevronLeft className="size-4" />
+          </Button>
+          <span className="min-w-16 text-center text-xs">
+            Page {pageIndex + 1} of {Math.max(1, table.getPageCount())}
+          </span>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-7"
+            disabled={!table.getCanNextPage()}
+            onClick={() => table.nextPage()}
+          >
+            <ChevronRight className="size-4" />
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}
