@@ -1,6 +1,7 @@
-import { useCallback, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
+import { useLocation, useNavigate } from "react-router-dom"
 import type { RowSelectionState, VisibilityState } from "@tanstack/react-table"
-import { Boxes, Lock, PackageCheck, Wrench } from "lucide-react"
+import { Boxes, PackageCheck, Tag, Wrench } from "lucide-react"
 
 import { DataTable, type Density } from "@/components/stock/data-table"
 import { DeviceDrawer } from "@/components/stock/device-drawer"
@@ -8,8 +9,9 @@ import { StatTileRow, type StatTileData } from "@/components/stock/stat-tiles"
 import { StockToolbar } from "@/components/stock/stock-toolbar"
 import { Toast, type ToastState } from "@/components/ui/toast"
 import { exportDevicesToCsv } from "@/lib/csv"
+import { useDeviceStore } from "@/lib/device-store"
 import { importDevicesFromWorkbook } from "@/lib/import-excel"
-import { MOCK_DEVICES, TECHNICIAN_NAMES } from "@/data/mock-devices"
+import { TECHNICIAN_NAMES } from "@/data/mock-devices"
 import type { Device } from "@/types/device"
 import { EMPTY_FILTERS, type StockFilters } from "@/types/filters"
 
@@ -31,6 +33,7 @@ function matchesFilters(device: Device, search: string, filters: StockFilters): 
   if (filters.technician.length && !(device.assignedTechnician && filters.technician.includes(device.assignedTechnician)))
     return false
   if (filters.warranty.length && !filters.warranty.includes(device.warranty)) return false
+  if (filters.dataWipeStatus.length && !filters.dataWipeStatus.includes(device.dataWipeStatus)) return false
   if (device.batteryHealth < filters.batteryHealth[0] || device.batteryHealth > filters.batteryHealth[1]) return false
   if (filters.purchaseDateFrom && device.purchaseDate < filters.purchaseDateFrom) return false
   if (filters.purchaseDateTo && device.purchaseDate > filters.purchaseDateTo) return false
@@ -39,10 +42,10 @@ function matchesFilters(device: Device, search: string, filters: StockFilters): 
   return true
 }
 
-let draftCounter = 1
-
 export function StockListPage() {
-  const [devices, setDevices] = useState<Device[]>(MOCK_DEVICES)
+  const navigate = useNavigate()
+  const location = useLocation()
+  const { devices, setDevices } = useDeviceStore()
   const [search, setSearch] = useState("")
   const [filters, setFilters] = useState<StockFilters>(EMPTY_FILTERS)
   const [density, setDensity] = useState<Density>("comfortable")
@@ -97,9 +100,9 @@ export function StockListPage() {
         tone: "purple",
       },
       {
-        label: "iCloud Locked",
-        value: String(devices.filter((d) => d.icloudStatus === "LOCKED").length),
-        icon: Lock,
+        label: "Items Listed",
+        value: String(devices.filter((d) => d.status === "listed").length),
+        icon: Tag,
         tone: "orange",
       },
       {
@@ -119,42 +122,16 @@ export function StockListPage() {
   }, [])
 
   const handleAddDevice = useCallback(() => {
-    const seq = draftCounter++
-    const draft: Device = {
-      id: `DRAFT-${Date.now()}-${seq}`,
-      sku: `NEW-${String(seq).padStart(3, "0")}`,
-      imei: "Pending scan",
-      batchNo: "—",
-      dataWipeStatus: "DWP",
-      manufacturer: "Unspecified",
-      model: "New Device — edit details",
-      capacity: "unspecified",
-      colour: "Unspecified",
-      batteryHealth: 100,
-      quantity: 1,
-      purchasePrice: 0,
-      additionalCost: 0,
-      supplier: "",
-      purchaseDate: new Date().toISOString().slice(0, 10),
-      faultMentioned: "",
-      faultIdentified: "",
-      furtherNotes: "",
-      action: "Awaiting Triage",
-      grade: { screen: "B", body: "B" },
-      status: "intake",
-      icloudStatus: "UNLOCKED",
-      warranty: "Out of Warranty",
-      repairPartsCost: 0,
-      repairLabourCost: 0,
-      partsUsed: [],
-      repairTimeline: [{ id: "ev-new", date: new Date().toISOString().slice(0, 10), label: "Added to stock" }],
-      qcChecklist: [],
-      qcResult: "Pending",
+    navigate("/stock/new")
+  }, [navigate])
+
+  useEffect(() => {
+    const state = location.state as { addedDeviceLabel?: string } | null
+    if (state?.addedDeviceLabel) {
+      notify(`${state.addedDeviceLabel} added to stock.`)
+      navigate(location.pathname, { replace: true, state: null })
     }
-    setDevices((prev) => [draft, ...prev])
-    openDevice(draft, "device")
-    notify("Draft device added — fill in details from the drawer.", "info")
-  }, [notify, openDevice])
+  }, [location, navigate, notify])
 
   const handleImportFile = useCallback(
     async (file: File) => {
@@ -199,7 +176,7 @@ export function StockListPage() {
   }, [selectedDevices, notify])
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+    <div className="min-h-0 flex-1 overflow-y-auto">
       <StockToolbar
         search={search}
         onSearchChange={setSearch}
@@ -214,7 +191,7 @@ export function StockListPage() {
         onBulkDelete={handleBulkDelete}
       />
 
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden p-6">
+      <div className="flex flex-col gap-4 p-6">
         <StatTileRow tiles={tiles} />
 
         <div className="flex items-center justify-between">

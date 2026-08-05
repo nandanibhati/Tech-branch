@@ -138,6 +138,15 @@ export function StockToolbar({
           onChange={(v) => set("grade", v as GradeLetter[])}
         />
         <FilterPopover
+          label="Data Wipe"
+          options={[
+            { value: "DWP", label: "DWP" },
+            { value: "DWF", label: "DWF" },
+          ]}
+          selected={filters.dataWipeStatus}
+          onChange={(v) => set("dataWipeStatus", v as StockFilters["dataWipeStatus"])}
+        />
+        <FilterPopover
           label="Manufacturer"
           options={options.manufacturers.map((m) => ({ value: m, label: m }))}
           selected={filters.manufacturer}

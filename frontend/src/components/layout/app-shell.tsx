@@ -5,6 +5,7 @@ import {
   Boxes,
   ChevronDown,
   ClipboardCheck,
+  FilePlus2,
   LayoutDashboard,
   Menu,
   PackageSearch,
@@ -45,6 +46,7 @@ const NAV_SECTIONS: NavSection[] = [
     label: "Inventory",
     items: [
       { label: "Stock List", icon: Boxes, path: "/stock" },
+      { label: "Manual Entry", icon: FilePlus2, path: "/stock/new" },
       { label: "Batch Intake", icon: PackageSearch },
       { label: "Low Stock Alerts", icon: ShieldCheck },
     ],
@@ -116,7 +118,7 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
                 const itemClassName = cn(
                   "group flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] font-medium transition-colors",
                   active
-                    ? "bg-sidebar-active text-white"
+                    ? "bg-sidebar-active text-white shadow-[0_4px_14px_-4px_rgba(91,60,224,0.5)]"
                     : item.path
                       ? "text-sidebar-muted hover:bg-sidebar-elevated hover:text-sidebar-foreground"
                       : "cursor-default text-sidebar-muted/50",
