@@ -15,7 +15,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { SalesOrdersChart } from "@/components/dashboard/sales-orders-chart"
-import { OrdersDonut } from "@/components/dashboard/orders-donut"
+import { OrdersDonut, type DonutSlice } from "@/components/dashboard/orders-donut"
 import { StatTileRow, type StatTileData } from "@/components/stock/stat-tiles"
 import { TileManagerSheet } from "@/components/stock/tile-manager"
 import { formatGBP } from "@/lib/format"
@@ -31,8 +31,14 @@ import {
   WEEKLY_SALES_ORDERS,
 } from "@/data/mock-dashboard"
 import { computeTileValue, DASHBOARD_DEFAULT_TILE_CONFIGS, formatTileValue, type TileConfig } from "@/types/tiles"
+import type { GradeLetter } from "@/types/device"
 
 const DASHBOARD_TILES_STORAGE_KEY = "techbranch:dashboard-stat-tiles"
+
+// Same fixed categorical order already used for Orders by Channel, reused for Brand Distribution.
+const CATEGORY_COLORS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#4a3aa7"]
+const FALLBACK_COLOR = "#8b899f"
+const GRADE_COLORS: Record<GradeLetter, string> = { A: "#10b981", B: "#2f7bf6", C: "#f59e0b", D: "#ef4444" }
 
 const STATUS_BADGE: Record<string, "success" | "warning" | "info" | "danger" | "default"> = {
   Paid: "success",
@@ -95,6 +101,22 @@ export function DashboardPage() {
     [tileConfigs, devices]
   )
 
+  const brandSlices: DonutSlice[] = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const d of devices) counts.set(d.manufacturer, (counts.get(d.manufacturer) ?? 0) + 1)
+    return [...counts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([label, value], i) => ({ label, value, color: CATEGORY_COLORS[i] ?? FALLBACK_COLOR }))
+  }, [devices])
+
+  const gradeSlices: DonutSlice[] = useMemo(() => {
+    const counts = new Map<GradeLetter, number>()
+    for (const d of devices) counts.set(d.grade.screen, (counts.get(d.grade.screen) ?? 0) + 1)
+    return (["A", "B", "C", "D"] as GradeLetter[])
+      .filter((g) => counts.has(g))
+      .map((g) => ({ label: `Grade ${g}`, value: counts.get(g)!, color: GRADE_COLORS[g] }))
+  }, [devices])
+
   return (
     <ScrollArea className="min-h-0 flex-1">
       <div className="flex flex-col gap-5 p-6">
@@ -141,6 +163,26 @@ export function DashboardPage() {
                 </div>
               ))}
             </div>
+          </CardShell>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <CardShell>
+            <h3 className="mb-3 text-sm font-semibold text-surface-900">Brand Distribution</h3>
+            {brandSlices.length ? (
+              <OrdersDonut slices={brandSlices} centerLabel="Devices" />
+            ) : (
+              <p className="text-sm text-muted-foreground">No devices in stock yet.</p>
+            )}
+          </CardShell>
+
+          <CardShell>
+            <h3 className="mb-3 text-sm font-semibold text-surface-900">Grade Distribution</h3>
+            {gradeSlices.length ? (
+              <OrdersDonut slices={gradeSlices} centerLabel="Devices" />
+            ) : (
+              <p className="text-sm text-muted-foreground">No devices in stock yet.</p>
+            )}
           </CardShell>
         </div>
 
