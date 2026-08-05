@@ -1,21 +1,23 @@
 import { type ReactNode, useState } from "react"
 import { Link, useLocation } from "react-router-dom"
 import {
+  Award,
   Bell,
   Boxes,
   ChevronDown,
+  ChevronRight,
   ClipboardCheck,
-  FilePlus2,
+  FileText,
   LayoutDashboard,
   Menu,
+  MessageCircle,
   PackageSearch,
+  Plus,
   Receipt,
   Search,
   Settings,
-  ShieldCheck,
   ShoppingBag,
   ShoppingCart,
-  Truck,
   Users,
   Wrench,
 } from "lucide-react"
@@ -25,65 +27,54 @@ import { cn } from "@/lib/utils"
 import { Input } from "@/components/ui/input"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 
+interface SubNavItem {
+  label: string
+  path?: string
+}
+
 interface NavItem {
   label: string
   icon: React.ComponentType<{ className?: string }>
   path?: string
-  count?: number
+  children?: SubNavItem[]
 }
 
-interface NavSection {
-  label: string
-  items: NavItem[]
-}
-
-const NAV_SECTIONS: NavSection[] = [
-  {
-    label: "",
-    items: [{ label: "Dashboard", icon: LayoutDashboard, path: "/" }],
-  },
+const NAV_ITEMS: NavItem[] = [
+  { label: "Dashboard", icon: LayoutDashboard, path: "/" },
   {
     label: "Inventory",
-    items: [
-      { label: "Stock List", icon: Boxes, path: "/stock" },
-      { label: "Manual Entry", icon: FilePlus2, path: "/stock/new" },
-      { label: "Batch Intake", icon: PackageSearch },
-      { label: "Low Stock Alerts", icon: ShieldCheck },
+    icon: Boxes,
+    children: [
+      { label: "All Devices", path: "/stock" },
+      { label: "Manual Entry", path: "/stock/new" },
+      { label: "Stock Overview" },
+      { label: "IMEI Lookup" },
     ],
   },
-  {
-    label: "Repairs",
-    items: [
-      { label: "Repair Queue", icon: Wrench, count: 14 },
-      { label: "Technicians", icon: Users },
-      { label: "Quality Control", icon: ClipboardCheck },
-    ],
-  },
-  {
-    label: "Sales Channels",
-    items: [
-      { label: "eBay Orders", icon: ShoppingBag, count: 128 },
-      { label: "All Orders", icon: ShoppingCart },
-    ],
-  },
-  {
-    label: "Finance",
-    items: [
-      { label: "Purchases", icon: Truck },
-      { label: "Reports", icon: Receipt },
-    ],
-  },
-  {
-    label: "Admin",
-    items: [
-      { label: "Users & Roles", icon: Users },
-      { label: "Settings", icon: Settings },
-    ],
-  },
+  { label: "Purchase", icon: ShoppingCart },
+  { label: "Grading", icon: Award },
+  { label: "Repair", icon: Wrench },
+  { label: "Parts Inventory", icon: PackageSearch },
+  { label: "Quality Check", icon: ClipboardCheck },
+  { label: "eBay Integration", icon: ShoppingBag },
+  { label: "Sales & Orders", icon: Receipt },
+  { label: "Reports", icon: FileText },
+  { label: "Employees", icon: Users },
+  { label: "Settings", icon: Settings },
 ]
 
 function Sidebar({ collapsed }: { collapsed: boolean }) {
   const location = useLocation()
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set(["Inventory"]))
+
+  const toggleExpanded = (label: string) => {
+    setExpanded((prev) => {
+      const next = new Set(prev)
+      if (next.has(label)) next.delete(label)
+      else next.add(label)
+      return next
+    })
+  }
 
   return (
     <aside
@@ -102,66 +93,132 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
         {!collapsed && (
           <div className="min-w-0">
             <div className="truncate text-[15px] font-semibold text-sidebar-foreground">Tech Branch</div>
-            <div className="truncate text-[11px] text-sidebar-muted">Sustainable solution for Tech</div>
+            <div className="truncate text-[11px] text-sidebar-muted">Phone Refurbishment System</div>
           </div>
         )}
       </div>
 
       <nav className="thin-scrollbar flex-1 overflow-y-auto px-3 py-4">
-        {NAV_SECTIONS.map((section, i) => (
-          <div key={i} className={cn(i > 0 && "mt-5")}>
-            {section.label && !collapsed && (
-              <div className="mb-1.5 px-2.5 text-[10.5px] font-semibold tracking-wider text-sidebar-muted uppercase">
-                {section.label}
-              </div>
-            )}
-            <div className="flex flex-col gap-0.5">
-              {section.items.map((item) => {
-                const active = item.path !== undefined && location.pathname === item.path
-                const itemClassName = cn(
-                  "group flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] font-medium transition-colors",
-                  active
-                    ? "bg-sidebar-active text-white shadow-[0_4px_14px_-4px_rgba(91,60,224,0.5)]"
-                    : item.path
-                      ? "text-sidebar-muted hover:bg-sidebar-elevated hover:text-sidebar-foreground"
-                      : "cursor-default text-sidebar-muted/50",
-                  collapsed && "justify-center"
-                )
-                const iconClassName = cn(
-                  "size-[18px] shrink-0",
-                  active ? "text-sidebar-accent" : "text-sidebar-muted/70 group-hover:text-sidebar-foreground"
-                )
-                const content = (
-                  <>
-                    <item.icon className={iconClassName} />
-                    {!collapsed && <span className="truncate">{item.label}</span>}
-                    {!collapsed && item.count !== undefined && (
-                      <span className="ml-auto rounded-full bg-tile-orange-chip-to/90 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                        {item.count}
-                      </span>
-                    )}
-                  </>
-                )
-                return item.path ? (
-                  <Link key={item.label} to={item.path} className={itemClassName} title={collapsed ? item.label : undefined}>
-                    {content}
+        <div className="flex flex-col gap-0.5">
+          {NAV_ITEMS.map((item) => {
+            const hasChildren = !!item.children?.length
+            const childActive = item.children?.some((c) => c.path !== undefined && location.pathname === c.path)
+            const directActive = item.path !== undefined && location.pathname === item.path
+            const active = directActive || childActive
+            const isOpen = expanded.has(item.label)
+
+            const itemClassName = cn(
+              "group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] font-medium transition-colors",
+              active && !hasChildren
+                ? "bg-sidebar-active text-white shadow-[0_4px_14px_-4px_rgba(91,60,224,0.5)]"
+                : active && hasChildren
+                  ? "bg-sidebar-active/90 text-white"
+                  : item.path
+                    ? "text-sidebar-muted hover:bg-sidebar-elevated hover:text-sidebar-foreground"
+                    : "cursor-pointer text-sidebar-muted/70 hover:bg-sidebar-elevated hover:text-sidebar-foreground",
+              collapsed && "justify-center"
+            )
+            const iconClassName = cn(
+              "size-[18px] shrink-0",
+              active ? "text-sidebar-accent" : "text-sidebar-muted/70 group-hover:text-sidebar-foreground"
+            )
+
+            const rowContent = (
+              <>
+                <item.icon className={iconClassName} />
+                {!collapsed && <span className="truncate">{item.label}</span>}
+                {!collapsed && hasChildren && (
+                  <ChevronDown className={cn("ml-auto size-3.5 shrink-0 transition-transform", isOpen && "rotate-180")} />
+                )}
+              </>
+            )
+
+            return (
+              <div key={item.label}>
+                {item.path && !hasChildren ? (
+                  <Link to={item.path} className={itemClassName} title={collapsed ? item.label : undefined}>
+                    {rowContent}
                   </Link>
                 ) : (
                   <button
-                    key={item.label}
                     type="button"
-                    disabled
+                    onClick={() => hasChildren && toggleExpanded(item.label)}
                     className={itemClassName}
-                    title={collapsed ? `${item.label} — coming soon` : undefined}
+                    title={collapsed ? item.label : undefined}
                   >
-                    {content}
+                    {rowContent}
                   </button>
-                )
-              })}
-            </div>
-          </div>
-        ))}
+                )}
+
+                {!collapsed && hasChildren && isOpen && (
+                  <div className="mt-0.5 mb-1 ml-[27px] flex flex-col gap-0.5 border-l border-sidebar-border pl-3.5">
+                    {item.children!.map((child) => {
+                      const childIsActive = child.path !== undefined && location.pathname === child.path
+                      const childClassName = cn(
+                        "flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] transition-colors",
+                        childIsActive
+                          ? "font-medium text-sidebar-accent"
+                          : child.path
+                            ? "text-sidebar-muted hover:text-sidebar-foreground"
+                            : "cursor-default text-sidebar-muted/50"
+                      )
+                      const dot = (
+                        <ChevronRight
+                          className={cn(
+                            "size-3 shrink-0",
+                            childIsActive ? "text-sidebar-accent" : "text-sidebar-muted/50"
+                          )}
+                        />
+                      )
+                      return child.path ? (
+                        <Link key={child.label} to={child.path} className={childClassName}>
+                          {dot}
+                          <span className="truncate">{child.label}</span>
+                        </Link>
+                      ) : (
+                        <button key={child.label} type="button" disabled className={childClassName}>
+                          {dot}
+                          <span className="truncate">{child.label}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+            )
+          })}
+        </div>
       </nav>
+
+      <div className="border-t border-sidebar-border p-3">
+        <div className={cn("flex items-center gap-2.5 rounded-lg px-1.5 py-1.5", collapsed && "justify-center")}>
+          <Avatar className="size-9 shrink-0">
+            <AvatarFallback>A</AvatarFallback>
+          </Avatar>
+          {!collapsed && (
+            <>
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[13px] font-medium text-sidebar-foreground">Admin User</div>
+                <div className="truncate text-[11px] text-sidebar-muted">Admin</div>
+              </div>
+              <button
+                type="button"
+                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sidebar-elevated text-sidebar-muted hover:text-sidebar-foreground"
+                title="Messages"
+              >
+                <MessageCircle className="size-[15px]" />
+              </button>
+              <button
+                type="button"
+                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sidebar-elevated text-sidebar-muted hover:text-sidebar-foreground"
+                title="Quick add"
+              >
+                <Plus className="size-[15px]" />
+              </button>
+            </>
+          )}
+        </div>
+      </div>
     </aside>
   )
 }
