@@ -1,0 +1,40 @@
+import {
+  AlertTriangle,
+  Boxes,
+  CheckCircle2,
+  Clock,
+  Lock,
+  LockOpen,
+  PackageCheck,
+  ShieldCheck,
+  ShieldOff,
+  Smartphone,
+  Tag,
+  Truck,
+  Users,
+  Wallet,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react"
+
+import type { TileIconKey } from "@/types/tiles"
+
+export const TILE_ICONS: Record<TileIconKey, LucideIcon> = {
+  Boxes,
+  Wrench,
+  Tag,
+  PackageCheck,
+  Lock,
+  LockOpen,
+  ShieldCheck,
+  ShieldOff,
+  Smartphone,
+  Truck,
+  Users,
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
+  Wallet,
+}
+
+export const TILE_ICON_KEYS = Object.keys(TILE_ICONS) as TileIconKey[]

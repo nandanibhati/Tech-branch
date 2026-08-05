@@ -1,19 +1,24 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
 import type { RowSelectionState, VisibilityState } from "@tanstack/react-table"
-import { Boxes, PackageCheck, Tag, Wrench } from "lucide-react"
+import { Settings2 } from "lucide-react"
 
 import { DataTable, type Density } from "@/components/stock/data-table"
 import { DeviceDrawer } from "@/components/stock/device-drawer"
 import { StatTileRow, type StatTileData } from "@/components/stock/stat-tiles"
 import { StockToolbar } from "@/components/stock/stock-toolbar"
+import { TileManagerSheet } from "@/components/stock/tile-manager"
+import { Button } from "@/components/ui/button"
 import { Toast, type ToastState } from "@/components/ui/toast"
 import { exportDevicesToCsv } from "@/lib/csv"
 import { useDeviceStore } from "@/lib/device-store"
 import { importDevicesFromWorkbook } from "@/lib/import-excel"
+import { TILE_ICONS } from "@/lib/tile-icons"
+import { loadTileConfigs, saveTileConfigs } from "@/lib/tile-store"
 import { TECHNICIAN_NAMES } from "@/data/mock-devices"
 import type { Device } from "@/types/device"
 import { EMPTY_FILTERS, type StockFilters } from "@/types/filters"
+import { computeTileValue, type TileConfig } from "@/types/tiles"
 
 function matchesFilters(device: Device, search: string, filters: StockFilters): boolean {
   if (search) {
@@ -52,6 +57,12 @@ export function StockListPage() {
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
   const [toast, setToast] = useState<ToastState | null>(null)
+  const [tileConfigs, setTileConfigs] = useState<TileConfig[]>(() => loadTileConfigs())
+  const [tileManagerOpen, setTileManagerOpen] = useState(false)
+
+  useEffect(() => {
+    saveTileConfigs(tileConfigs)
+  }, [tileConfigs])
 
   const [drawerDevice, setDrawerDevice] = useState<Device | null>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -91,28 +102,14 @@ export function StockListPage() {
   )
 
   const tiles: StatTileData[] = useMemo(
-    () => [
-      { label: "Devices in Stock", value: String(devices.length), icon: Boxes, tone: "blue" },
-      {
-        label: "In Repair",
-        value: String(devices.filter((d) => d.status === "in_repair" || d.status === "awaiting_repair").length),
-        icon: Wrench,
-        tone: "purple",
-      },
-      {
-        label: "Items Listed",
-        value: String(devices.filter((d) => d.status === "listed").length),
-        icon: Tag,
-        tone: "orange",
-      },
-      {
-        label: "Sold",
-        value: String(devices.filter((d) => d.status === "sold").length),
-        icon: PackageCheck,
-        tone: "green",
-      },
-    ],
-    [devices]
+    () =>
+      tileConfigs.map((t) => ({
+        label: t.label,
+        value: String(computeTileValue(devices, t.metric)),
+        icon: TILE_ICONS[t.icon],
+        tone: t.tone,
+      })),
+    [tileConfigs, devices]
   )
 
   const openDevice = useCallback((device: Device, tab = "device") => {
@@ -192,6 +189,11 @@ export function StockListPage() {
       />
 
       <div className="flex flex-col gap-4 p-6">
+        <div className="flex items-center justify-end">
+          <Button variant="ghost" size="sm" onClick={() => setTileManagerOpen(true)}>
+            <Settings2 className="size-3.5" /> Customize Tiles
+          </Button>
+        </div>
         <StatTileRow tiles={tiles} />
 
         <div className="flex items-center justify-between">
@@ -227,6 +229,14 @@ export function StockListPage() {
       </div>
 
       <DeviceDrawer device={drawerDevice} open={drawerOpen} onOpenChange={setDrawerOpen} initialTab={drawerTab} />
+
+      <TileManagerSheet
+        open={tileManagerOpen}
+        onOpenChange={setTileManagerOpen}
+        tiles={tileConfigs}
+        onChange={setTileConfigs}
+        devices={devices}
+      />
 
       {toast && <Toast toast={toast} onDismiss={() => setToast(null)} />}
     </div>

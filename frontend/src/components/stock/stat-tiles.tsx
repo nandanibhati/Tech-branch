@@ -2,10 +2,11 @@ import { ArrowDownRight, ArrowUpRight, type LucideIcon } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { Sparkline } from "@/components/dashboard/sparkline"
+import type { TileTone } from "@/types/tiles"
 
-type Tone = "blue" | "purple" | "orange" | "green" | "cyan"
+export type Tone = TileTone
 
-const TONE_CLASSES: Record<Tone, { bg: string; chip: string; text: string; line: string }> = {
+export const TONE_CLASSES: Record<Tone, { bg: string; chip: string; text: string; line: string }> = {
   blue: {
     bg: "from-tile-blue-from to-tile-blue-to",
     chip: "from-tile-blue-chip-from to-tile-blue-chip-to",

@@ -1,0 +1,78 @@
+import type { DataWipeStatus, Device, DeviceStatus, GradeLetter, ICloudStatus, WarrantyStatus } from "@/types/device"
+import { DEVICE_STATUS_META } from "@/types/device"
+
+export type TileTone = "blue" | "purple" | "orange" | "green" | "cyan"
+
+export type TileIconKey =
+  | "Boxes"
+  | "Wrench"
+  | "Tag"
+  | "PackageCheck"
+  | "Lock"
+  | "LockOpen"
+  | "ShieldCheck"
+  | "ShieldOff"
+  | "Smartphone"
+  | "Truck"
+  | "Users"
+  | "AlertTriangle"
+  | "CheckCircle2"
+  | "Clock"
+  | "Wallet"
+
+export type TileMetric =
+  | { type: "total" }
+  | { type: "status"; value: DeviceStatus }
+  | { type: "icloud"; value: ICloudStatus }
+  | { type: "warranty"; value: WarrantyStatus }
+  | { type: "dataWipe"; value: DataWipeStatus }
+  | { type: "grade"; value: GradeLetter }
+
+export interface TileConfig {
+  id: string
+  label: string
+  icon: TileIconKey
+  tone: TileTone
+  metric: TileMetric
+}
+
+export function computeTileValue(devices: Device[], metric: TileMetric): number {
+  switch (metric.type) {
+    case "total":
+      return devices.length
+    case "status":
+      return devices.filter((d) => d.status === metric.value).length
+    case "icloud":
+      return devices.filter((d) => d.icloudStatus === metric.value).length
+    case "warranty":
+      return devices.filter((d) => d.warranty === metric.value).length
+    case "dataWipe":
+      return devices.filter((d) => d.dataWipeStatus === metric.value).length
+    case "grade":
+      return devices.filter((d) => d.grade.screen === metric.value || d.grade.body === metric.value).length
+  }
+}
+
+export function describeMetric(metric: TileMetric): string {
+  switch (metric.type) {
+    case "total":
+      return "All devices"
+    case "status":
+      return `Status = ${DEVICE_STATUS_META[metric.value].label}`
+    case "icloud":
+      return `iCloud = ${metric.value === "LOCKED" ? "Locked" : "Unlocked"}`
+    case "warranty":
+      return `Warranty = ${metric.value}`
+    case "dataWipe":
+      return `Data Wipe = ${metric.value}`
+    case "grade":
+      return `Grade = ${metric.value} (screen or body)`
+  }
+}
+
+export const DEFAULT_TILE_CONFIGS: TileConfig[] = [
+  { id: "tile-in-stock", label: "Devices in Stock", icon: "Boxes", tone: "blue", metric: { type: "total" } },
+  { id: "tile-in-repair", label: "In Repair", icon: "Wrench", tone: "purple", metric: { type: "status", value: "in_repair" } },
+  { id: "tile-listed", label: "Items Listed", icon: "Tag", tone: "orange", metric: { type: "status", value: "listed" } },
+  { id: "tile-sold", label: "Sold", icon: "PackageCheck", tone: "green", metric: { type: "status", value: "sold" } },
+]
