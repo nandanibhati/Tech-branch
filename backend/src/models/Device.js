@@ -38,6 +38,7 @@ const DeviceSchema = new Schema(
     imei: { type: String, required: true, unique: true, index: true },
     batchNo: String,
     purchaseOrderId: { type: String, index: true },
+    enteredBy: String,
     dataWipeStatus: { type: String, enum: ["DWP", "DWF"], required: true },
 
     manufacturer: { type: String, required: true },

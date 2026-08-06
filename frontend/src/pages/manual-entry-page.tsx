@@ -64,6 +64,7 @@ const TONE_CHIP: Record<Tone, string> = {
 interface FormState {
   batchNo: string
   purchaseDate: string
+  enteredBy: string
   sku: string
   imei: string
   dataWipeStatus: DataWipeStatus
@@ -102,6 +103,7 @@ interface FormState {
 const INITIAL_FORM: FormState = {
   batchNo: "",
   purchaseDate: new Date().toISOString().slice(0, 10),
+  enteredBy: "",
   sku: "",
   imei: "",
   dataWipeStatus: "DWP",
@@ -233,9 +235,10 @@ export function ManualEntryPage() {
     const imei = form.imei.trim()
     const manufacturer = form.manufacturer.trim()
     const model = form.model.trim()
+    const enteredBy = form.enteredBy.trim()
 
-    if (!sku || !imei || !manufacturer || !model) {
-      setError("SKU, IMEI, Manufacturer and Model are required.")
+    if (!sku || !imei || !manufacturer || !model || !enteredBy) {
+      setError("SKU, IMEI, Manufacturer, Model and Entered By are required.")
       return
     }
     if (devices.some((d) => d.imei === imei)) {
@@ -273,6 +276,7 @@ export function ManualEntryPage() {
       imei,
       batchNo: form.batchNo.trim() || "—",
       purchaseOrderId: fromPurchaseOrder?.id,
+      enteredBy,
       dataWipeStatus: form.dataWipeStatus,
       manufacturer: manufacturer.toUpperCase(),
       model,
@@ -405,6 +409,15 @@ export function ManualEntryPage() {
                   type="date"
                   value={form.purchaseDate}
                   onChange={(e) => set("purchaseDate", e.target.value)}
+                />
+              </FormRow>
+              <FormRow label="Entered By" htmlFor="enteredBy" required>
+                <Input
+                  id="enteredBy"
+                  value={form.enteredBy}
+                  onChange={(e) => set("enteredBy", e.target.value)}
+                  placeholder="Your name"
+                  required
                 />
               </FormRow>
               <FormRow label="SKU No" htmlFor="sku" required>

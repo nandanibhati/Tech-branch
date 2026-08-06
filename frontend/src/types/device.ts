@@ -62,6 +62,7 @@ export interface Device {
   imei: string
   batchNo: string
   purchaseOrderId?: string
+  enteredBy?: string
   dataWipeStatus: DataWipeStatus
 
   manufacturer: string

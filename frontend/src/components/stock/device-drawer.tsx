@@ -59,6 +59,7 @@ interface EditableFields {
   purchasePrice: string
   supplier: string
   purchaseDate: string
+  enteredBy: string
   faultMentioned: string
   faultIdentified: string
   furtherNotes: string
@@ -96,6 +97,7 @@ function formFromDevice(device: Device): EditableFields {
     purchasePrice: String(device.purchasePrice),
     supplier: device.supplier,
     purchaseDate: device.purchaseDate,
+    enteredBy: device.enteredBy ?? "",
     faultMentioned: device.faultMentioned,
     faultIdentified: device.faultIdentified,
     furtherNotes: device.furtherNotes,
@@ -230,6 +232,13 @@ function OverviewTab({
                   onChange={(e) => onFormChange("purchaseDate", e.target.value)}
                 />
               </EditField>
+              <EditField label="Entered By" htmlFor="edit-entered-by">
+                <Input
+                  id="edit-entered-by"
+                  value={form.enteredBy}
+                  onChange={(e) => onFormChange("enteredBy", e.target.value)}
+                />
+              </EditField>
             </div>
           </div>
         </div>
@@ -325,6 +334,7 @@ function OverviewTab({
             <Field label="Purchase Price">{formatGBP(device.purchasePrice)}</Field>
             <Field label="Supplier">{device.supplier}</Field>
             <Field label="Purchase Date">{formatDate(device.purchaseDate)}</Field>
+            <Field label="Entered By">{device.enteredBy || "—"}</Field>
           </div>
         </div>
       </div>
@@ -765,6 +775,7 @@ export function DeviceDrawer({
       purchasePrice: Number(form.purchasePrice) || 0,
       supplier: form.supplier.trim(),
       purchaseDate: form.purchaseDate,
+      enteredBy: form.enteredBy.trim() || undefined,
       faultMentioned: form.faultMentioned.trim(),
       faultIdentified: form.faultIdentified.trim(),
       furtherNotes: form.furtherNotes.trim(),
