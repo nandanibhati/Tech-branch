@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
+import { useNavigate } from "react-router-dom"
 import {
   AlertTriangle,
   ArrowRight,
@@ -80,6 +81,7 @@ const ALERT_ICON = {
 }
 
 export function DashboardPage() {
+  const navigate = useNavigate()
   const { devices } = useDeviceStore()
   const [tileConfigs, setTileConfigs] = useState<TileConfig[]>(() =>
     loadTileConfigs(DASHBOARD_TILES_STORAGE_KEY, DASHBOARD_DEFAULT_TILE_CONFIGS)
@@ -138,7 +140,7 @@ export function DashboardPage() {
             <Button variant="secondary" size="sm" onClick={() => setTileManagerOpen(true)}>
               <Settings2 className="size-4" /> Customize Tiles
             </Button>
-            <Button size="sm">
+            <Button size="sm" onClick={() => navigate("/reports")}>
               <Download className="size-4" /> Export Report
             </Button>
           </div>

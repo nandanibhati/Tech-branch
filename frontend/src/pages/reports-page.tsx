@@ -1,0 +1,414 @@
+import { useMemo, useState } from "react"
+import {
+  Award,
+  Boxes,
+  Download,
+  PackageCheck,
+  PiggyBank,
+  ShoppingBag,
+  TrendingUp,
+  Wallet,
+  Wrench,
+} from "lucide-react"
+
+import { Button } from "@/components/ui/button"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { StatTileRow, type StatTileData } from "@/components/stock/stat-tiles"
+import { DateRangePopover } from "@/components/stock/filter-popover"
+import { useDeviceStore } from "@/lib/device-store"
+import { exportRowsToCsv } from "@/lib/csv"
+import { formatDate, formatGBP } from "@/lib/format"
+import {
+  computeInventorySummary,
+  computeProfitLoss,
+  computeRepairPerformance,
+  computeSalesReport,
+  type DateRange,
+} from "@/lib/report-metrics"
+
+function ReportCard({ children }: { children: React.ReactNode }) {
+  return <div className="rounded-xl border border-surface-200 bg-card p-4 shadow-soft">{children}</div>
+}
+
+function CardTitle({ children }: { children: React.ReactNode }) {
+  return <h3 className="mb-3 text-sm font-semibold text-surface-900">{children}</h3>
+}
+
+function SalesTab({ devices, range }: { devices: ReturnType<typeof useDeviceStore>["devices"]; range: DateRange }) {
+  const report = useMemo(() => computeSalesReport(devices, range), [devices, range])
+
+  const tiles: StatTileData[] = [
+    { label: "Total Revenue", value: formatGBP(report.totalRevenue), icon: Wallet, tone: "green" },
+    { label: "Units Sold", value: String(report.unitsSold), icon: ShoppingBag, tone: "blue" },
+    { label: "Avg Sale Price", value: formatGBP(report.avgSalePrice), icon: TrendingUp, tone: "purple" },
+    { label: "Channels", value: String(report.byChannel.length), icon: Boxes, tone: "orange" },
+  ]
+
+  const exportCsv = () => {
+    exportRowsToCsv(
+      ["Date Sold", "SKU", "Model", "Channel", "Sale Price"],
+      report.rows.map((r) => [formatDate(r.date), r.sku, r.model, r.channel, r.price.toFixed(2)]),
+      "sales-report.csv"
+    )
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <StatTileRow tiles={tiles} />
+      <ReportCard>
+        <CardTitle>Revenue by Channel</CardTitle>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Channel</TableHead>
+              <TableHead>Units</TableHead>
+              <TableHead>Revenue</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {report.byChannel.map((c) => (
+              <TableRow key={c.channel}>
+                <TableCell>{c.channel}</TableCell>
+                <TableCell>{c.units}</TableCell>
+                <TableCell>{formatGBP(c.revenue)}</TableCell>
+              </TableRow>
+            ))}
+            {report.byChannel.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={3} className="py-6 text-center text-muted-foreground">
+                  No sales in this range.
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </ReportCard>
+      <ReportCard>
+        <div className="mb-3 flex items-center justify-between">
+          <CardTitle>Sales Detail</CardTitle>
+          <Button variant="secondary" size="sm" onClick={exportCsv}>
+            <Download className="size-4" /> Export CSV
+          </Button>
+        </div>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Date</TableHead>
+              <TableHead>SKU</TableHead>
+              <TableHead>Model</TableHead>
+              <TableHead>Channel</TableHead>
+              <TableHead>Price</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {report.rows.map((r) => (
+              <TableRow key={r.sku}>
+                <TableCell>{formatDate(r.date)}</TableCell>
+                <TableCell>{r.sku}</TableCell>
+                <TableCell>{r.model}</TableCell>
+                <TableCell>{r.channel}</TableCell>
+                <TableCell>{formatGBP(r.price)}</TableCell>
+              </TableRow>
+            ))}
+            {report.rows.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={5} className="py-6 text-center text-muted-foreground">
+                  No sales in this range.
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </ReportCard>
+    </div>
+  )
+}
+
+function InventoryTab({ devices }: { devices: ReturnType<typeof useDeviceStore>["devices"] }) {
+  const report = useMemo(() => computeInventorySummary(devices), [devices])
+
+  const tiles: StatTileData[] = [
+    { label: "Devices in Stock", value: String(report.totalUnits), icon: Boxes, tone: "blue" },
+    { label: "Stock Value", value: formatGBP(report.totalValue), icon: PiggyBank, tone: "green" },
+    { label: "Avg Battery Health", value: `${report.avgBatteryHealth.toFixed(0)}%`, icon: PackageCheck, tone: "cyan" },
+    { label: "Manufacturers", value: String(report.byManufacturer.length), icon: Award, tone: "purple" },
+  ]
+
+  const exportCsv = () => {
+    exportRowsToCsv(
+      ["SKU", "Model", "Purchase Date", "Days in Stock", "Status"],
+      report.agingRows.map((r) => [r.sku, r.model, formatDate(r.purchaseDate), r.daysInStock, r.status]),
+      "inventory-summary.csv"
+    )
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <StatTileRow tiles={tiles} />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <ReportCard>
+          <CardTitle>By Status</CardTitle>
+          <div className="flex flex-col gap-2 text-sm">
+            {report.byStatus.map((s) => (
+              <div key={s.label} className="flex items-center justify-between">
+                <span className="text-surface-600">{s.label.replaceAll("_", " ")}</span>
+                <span className="font-medium text-surface-900">{s.count}</span>
+              </div>
+            ))}
+          </div>
+        </ReportCard>
+        <ReportCard>
+          <CardTitle>By Manufacturer</CardTitle>
+          <div className="flex flex-col gap-2 text-sm">
+            {report.byManufacturer.map((s) => (
+              <div key={s.label} className="flex items-center justify-between">
+                <span className="text-surface-600">{s.label}</span>
+                <span className="font-medium text-surface-900">{s.count}</span>
+              </div>
+            ))}
+          </div>
+        </ReportCard>
+        <ReportCard>
+          <CardTitle>By Grade</CardTitle>
+          <div className="flex flex-col gap-2 text-sm">
+            {report.byGrade.map((s) => (
+              <div key={s.label} className="flex items-center justify-between">
+                <span className="text-surface-600">Grade {s.label}</span>
+                <span className="font-medium text-surface-900">{s.count}</span>
+              </div>
+            ))}
+          </div>
+        </ReportCard>
+      </div>
+      <ReportCard>
+        <div className="mb-3 flex items-center justify-between">
+          <CardTitle>Oldest Stock (Aging)</CardTitle>
+          <Button variant="secondary" size="sm" onClick={exportCsv}>
+            <Download className="size-4" /> Export CSV
+          </Button>
+        </div>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>SKU</TableHead>
+              <TableHead>Model</TableHead>
+              <TableHead>Purchase Date</TableHead>
+              <TableHead>Days in Stock</TableHead>
+              <TableHead>Status</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {report.agingRows.map((r) => (
+              <TableRow key={r.sku}>
+                <TableCell>{r.sku}</TableCell>
+                <TableCell>{r.model}</TableCell>
+                <TableCell>{formatDate(r.purchaseDate)}</TableCell>
+                <TableCell>{r.daysInStock}</TableCell>
+                <TableCell>{r.status.replaceAll("_", " ")}</TableCell>
+              </TableRow>
+            ))}
+            {report.agingRows.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={5} className="py-6 text-center text-muted-foreground">
+                  No devices in stock.
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </ReportCard>
+    </div>
+  )
+}
+
+function ProfitLossTab({ devices, range }: { devices: ReturnType<typeof useDeviceStore>["devices"]; range: DateRange }) {
+  const report = useMemo(() => computeProfitLoss(devices, range), [devices, range])
+
+  const tiles: StatTileData[] = [
+    { label: "Revenue", value: formatGBP(report.totalRevenue), icon: Wallet, tone: "green" },
+    { label: "Cost", value: formatGBP(report.totalCost), icon: Boxes, tone: "orange" },
+    { label: "Profit", value: formatGBP(report.totalProfit), icon: TrendingUp, tone: "blue" },
+    { label: "Margin", value: `${report.marginPct.toFixed(1)}%`, icon: PiggyBank, tone: "purple" },
+  ]
+
+  const exportCsv = () => {
+    exportRowsToCsv(
+      ["SKU", "Model", "Date Sold", "Revenue", "Cost", "Profit"],
+      report.rows.map((r) => [
+        r.sku,
+        r.model,
+        formatDate(r.dateSold),
+        r.revenue.toFixed(2),
+        r.cost.toFixed(2),
+        r.profit.toFixed(2),
+      ]),
+      "profit-loss-report.csv"
+    )
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <StatTileRow tiles={tiles} />
+      <ReportCard>
+        <div className="mb-3 flex items-center justify-between">
+          <CardTitle>Profit by Device</CardTitle>
+          <Button variant="secondary" size="sm" onClick={exportCsv}>
+            <Download className="size-4" /> Export CSV
+          </Button>
+        </div>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>SKU</TableHead>
+              <TableHead>Model</TableHead>
+              <TableHead>Date Sold</TableHead>
+              <TableHead>Revenue</TableHead>
+              <TableHead>Cost</TableHead>
+              <TableHead>Profit</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {report.rows.map((r) => (
+              <TableRow key={r.sku}>
+                <TableCell>{r.sku}</TableCell>
+                <TableCell>{r.model}</TableCell>
+                <TableCell>{formatDate(r.dateSold)}</TableCell>
+                <TableCell>{formatGBP(r.revenue)}</TableCell>
+                <TableCell>{formatGBP(r.cost)}</TableCell>
+                <TableCell className={r.profit < 0 ? "text-danger-600" : "text-success-700"}>
+                  {formatGBP(r.profit)}
+                </TableCell>
+              </TableRow>
+            ))}
+            {report.rows.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={6} className="py-6 text-center text-muted-foreground">
+                  No sales in this range.
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </ReportCard>
+    </div>
+  )
+}
+
+function RepairPerformanceTab({ devices }: { devices: ReturnType<typeof useDeviceStore>["devices"] }) {
+  const rows = useMemo(() => computeRepairPerformance(devices), [devices])
+
+  const tiles: StatTileData[] = [
+    { label: "Technicians", value: String(rows.length), icon: Wrench, tone: "purple" },
+    { label: "Devices Repaired", value: String(rows.reduce((s, r) => s + r.devicesHandled, 0)), icon: Boxes, tone: "blue" },
+  ]
+
+  const exportCsv = () => {
+    exportRowsToCsv(
+      ["Technician", "Devices Handled", "Avg Repair Cost", "QC Pass", "QC Fail", "QC Pass Rate"],
+      rows.map((r) => [
+        r.technician,
+        r.devicesHandled,
+        r.avgRepairCost.toFixed(2),
+        r.qcPass,
+        r.qcFail,
+        `${r.qcPassRate.toFixed(1)}%`,
+      ]),
+      "repair-performance.csv"
+    )
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <StatTileRow tiles={tiles} columns={4} />
+      <ReportCard>
+        <div className="mb-3 flex items-center justify-between">
+          <CardTitle>Technician Performance</CardTitle>
+          <Button variant="secondary" size="sm" onClick={exportCsv}>
+            <Download className="size-4" /> Export CSV
+          </Button>
+        </div>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Technician</TableHead>
+              <TableHead>Devices Handled</TableHead>
+              <TableHead>Avg Repair Cost</TableHead>
+              <TableHead>QC Pass</TableHead>
+              <TableHead>QC Fail</TableHead>
+              <TableHead>QC Pass Rate</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((r) => (
+              <TableRow key={r.technician}>
+                <TableCell>{r.technician}</TableCell>
+                <TableCell>{r.devicesHandled}</TableCell>
+                <TableCell>{formatGBP(r.avgRepairCost)}</TableCell>
+                <TableCell>{r.qcPass}</TableCell>
+                <TableCell>{r.qcFail}</TableCell>
+                <TableCell>{r.qcPassRate.toFixed(1)}%</TableCell>
+              </TableRow>
+            ))}
+            {rows.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={6} className="py-6 text-center text-muted-foreground">
+                  No repairs logged yet.
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </ReportCard>
+    </div>
+  )
+}
+
+export function ReportsPage() {
+  const { devices } = useDeviceStore()
+  const [tab, setTab] = useState("sales")
+  const [dateFrom, setDateFrom] = useState<string | undefined>(undefined)
+  const [dateTo, setDateTo] = useState<string | undefined>(undefined)
+  const range: DateRange = useMemo(() => ({ from: dateFrom, to: dateTo }), [dateFrom, dateTo])
+  const dateFilterApplies = tab === "sales" || tab === "profit-loss"
+
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="flex flex-col gap-5 p-6">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight text-surface-900">Reports</h1>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              Sales, inventory, profitability, and repair performance — generated from live stock data.
+            </p>
+          </div>
+          {dateFilterApplies && (
+            <DateRangePopover label="Date Sold" from={dateFrom} to={dateTo} onChange={(f, t) => { setDateFrom(f); setDateTo(t) }} />
+          )}
+        </div>
+
+        <Tabs value={tab} onValueChange={setTab}>
+          <TabsList>
+            <TabsTrigger value="sales">Sales & Revenue</TabsTrigger>
+            <TabsTrigger value="inventory">Inventory Summary</TabsTrigger>
+            <TabsTrigger value="profit-loss">Profit & Loss</TabsTrigger>
+            <TabsTrigger value="repair">Repair Performance</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="sales" className="mt-4">
+            <SalesTab devices={devices} range={range} />
+          </TabsContent>
+          <TabsContent value="inventory" className="mt-4">
+            <InventoryTab devices={devices} />
+          </TabsContent>
+          <TabsContent value="profit-loss" className="mt-4">
+            <ProfitLossTab devices={devices} range={range} />
+          </TabsContent>
+          <TabsContent value="repair" className="mt-4">
+            <RepairPerformanceTab devices={devices} />
+          </TabsContent>
+        </Tabs>
+      </div>
+    </div>
+  )
+}

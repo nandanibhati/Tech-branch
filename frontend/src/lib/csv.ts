@@ -32,6 +32,25 @@ function escapeCsv(value: string) {
   return value
 }
 
+function downloadCsv(lines: string, filename: string) {
+  const blob = new Blob(["﻿" + lines], { type: "text/csv;charset=utf-8;" })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement("a")
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
+}
+
+export function exportRowsToCsv(headers: string[], rows: (string | number)[][], filename: string) {
+  const lines = [headers, ...rows]
+    .map((row) => row.map((cell) => escapeCsv(String(cell))).join(","))
+    .join("\r\n")
+  downloadCsv(lines, filename)
+}
+
 function deviceToRow(d: Device): string[] {
   return [
     d.sku,
@@ -64,14 +83,5 @@ export function exportDevicesToCsv(devices: Device[], filename: string) {
   const lines = [HEADERS, ...devices.map(deviceToRow)]
     .map((row) => row.map((cell) => escapeCsv(String(cell))).join(","))
     .join("\r\n")
-
-  const blob = new Blob(["﻿" + lines], { type: "text/csv;charset=utf-8;" })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement("a")
-  link.href = url
-  link.download = filename
-  document.body.appendChild(link)
-  link.click()
-  document.body.removeChild(link)
-  URL.revokeObjectURL(url)
+  downloadCsv(lines, filename)
 }

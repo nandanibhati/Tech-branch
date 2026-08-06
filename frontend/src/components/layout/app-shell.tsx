@@ -57,7 +57,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Quality Check", icon: ClipboardCheck },
   { label: "eBay Integration", icon: ShoppingBag },
   { label: "Sales & Orders", icon: Receipt },
-  { label: "Reports", icon: FileText },
+  { label: "Reports", icon: FileText, path: "/reports" },
   { label: "Employees", icon: Users },
   { label: "Settings", icon: Settings },
 ]
