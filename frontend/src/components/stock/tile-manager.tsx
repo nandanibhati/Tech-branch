@@ -59,7 +59,7 @@ function optionsForType(type: TileMetric["type"]): { value: string; label: strin
         { value: "DWF", label: "DWF" },
       ]
     case "grade":
-      return ["A", "B", "C", "D"].map((g) => ({ value: g, label: `Grade ${g}` }))
+      return ["A", "B", "C", "D", "E"].map((g) => ({ value: g, label: `Grade ${g}` }))
     case "soldTo":
       return ["eBay", "Back Market", "Facebook Marketplace", "Trade Shopkeeper", "Private Customer"].map((c) => ({
         value: c,

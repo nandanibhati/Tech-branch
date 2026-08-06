@@ -25,8 +25,8 @@ const QcChecklistItemSchema = new Schema(
 
 const GradeSchema = new Schema(
   {
-    screen: { type: String, enum: ["A", "B", "C", "D"], required: true },
-    body: { type: String, enum: ["A", "B", "C", "D"], required: true },
+    screen: { type: String, enum: ["A", "B", "C", "D", "E"], required: true },
+    body: { type: String, enum: ["A", "B", "C", "D", "E"], required: true },
   },
   { _id: false }
 )

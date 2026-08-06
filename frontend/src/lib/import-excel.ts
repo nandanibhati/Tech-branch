@@ -27,9 +27,9 @@ function statusFromAction(action: string): DeviceStatus {
 }
 
 function parseGrade(raw: string): { screen: GradeLetter; body: GradeLetter } {
-  const m = raw.match(/([A-D])\s*\/\s*([A-D])/i)
+  const m = raw.match(/([A-E])\s*\/\s*([A-E])/i)
   if (m) return { screen: m[1].toUpperCase() as GradeLetter, body: m[2].toUpperCase() as GradeLetter }
-  const single = raw.match(/([A-D])/i)
+  const single = raw.match(/([A-E])/i)
   if (single) return { screen: single[1].toUpperCase() as GradeLetter, body: single[1].toUpperCase() as GradeLetter }
   return { screen: "B", body: "B" }
 }

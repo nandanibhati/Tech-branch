@@ -120,7 +120,7 @@ const SOLD_TO_CHANNELS: SoldToChannel[] = [
   "Private Customer",
 ]
 
-const GRADES: GradeLetter[] = ["A", "B", "C", "D"]
+const GRADES: GradeLetter[] = ["A", "B", "C", "D", "E"]
 
 const QC_CHECKLIST_LABELS = [
   "Powers on & boots to home screen",

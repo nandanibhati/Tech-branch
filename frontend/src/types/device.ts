@@ -34,7 +34,7 @@ export type DeviceStatus =
   | "parts_only"
   | "scrap"
 
-export type GradeLetter = "A" | "B" | "C" | "D"
+export type GradeLetter = "A" | "B" | "C" | "D" | "E"
 
 export interface GradeRating {
   screen: GradeLetter

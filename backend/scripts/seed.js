@@ -112,7 +112,7 @@ const SUPPLIERS = [
 
 const SOLD_TO_CHANNELS = ["eBay", "Back Market", "Facebook Marketplace", "Trade Shopkeeper", "Private Customer"]
 
-const GRADES = ["A", "B", "C", "D"]
+const GRADES = ["A", "B", "C", "D", "E"]
 
 const QC_CHECKLIST_LABELS = [
   "Powers on & boots to home screen",

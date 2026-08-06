@@ -133,7 +133,7 @@ export function StockToolbar({
         />
         <FilterPopover
           label="Grade"
-          options={["A", "B", "C", "D"].map((g) => ({ value: g, label: `Grade ${g}` }))}
+          options={["A", "B", "C", "D", "E"].map((g) => ({ value: g, label: `Grade ${g}` }))}
           selected={filters.grade}
           onChange={(v) => set("grade", v as GradeLetter[])}
         />

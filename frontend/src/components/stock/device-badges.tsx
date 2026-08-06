@@ -43,6 +43,7 @@ const GRADE_COLOR: Record<GradeLetter, string> = {
   B: "bg-accent-blue-500 text-white",
   C: "bg-warning-500 text-white",
   D: "bg-danger-500 text-white",
+  E: "bg-surface-800 text-white",
 }
 
 export function GradeBadge({ grade }: { grade: Device["grade"] }) {

@@ -41,7 +41,7 @@ import {
   type WarrantyStatus,
 } from "@/types/device"
 
-const GRADE_LETTERS: GradeLetter[] = ["A", "B", "C", "D"]
+const GRADE_LETTERS: GradeLetter[] = ["A", "B", "C", "D", "E"]
 
 const SOLD_TO_CHANNELS: SoldToChannel[] = [
   "eBay",

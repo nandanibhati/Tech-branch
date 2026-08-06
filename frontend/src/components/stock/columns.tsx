@@ -78,7 +78,7 @@ const STATUS_TONE_CLASS: Record<string, string> = {
   brand: "bg-brand-50 text-brand-700",
 }
 
-const GRADE_LETTERS: GradeLetter[] = ["A", "B", "C", "D"]
+const GRADE_LETTERS: GradeLetter[] = ["A", "B", "C", "D", "E"]
 
 function GradeCell({
   device,

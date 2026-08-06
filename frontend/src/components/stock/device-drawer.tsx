@@ -476,7 +476,7 @@ function RepairTab({
 }
 
 const QC_RESULT_OPTIONS: EditableFields["qcResult"][] = ["Pending", "Pass", "Fail"]
-const GRADE_LETTERS: GradeLetter[] = ["A", "B", "C", "D"]
+const GRADE_LETTERS: GradeLetter[] = ["A", "B", "C", "D", "E"]
 
 function QcTab({
   device,

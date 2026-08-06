@@ -40,7 +40,13 @@ const DASHBOARD_TILES_STORAGE_KEY = "techbranch:dashboard-stat-tiles"
 // Same fixed categorical order already used for Orders by Channel, reused for Brand Distribution.
 const CATEGORY_COLORS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#4a3aa7"]
 const FALLBACK_COLOR = "#8b899f"
-const GRADE_COLORS: Record<GradeLetter, string> = { A: "#10b981", B: "#2f7bf6", C: "#f59e0b", D: "#ef4444" }
+const GRADE_COLORS: Record<GradeLetter, string> = {
+  A: "#10b981",
+  B: "#2f7bf6",
+  C: "#f59e0b",
+  D: "#ef4444",
+  E: "#4b5563",
+}
 
 const STATUS_BADGE: Record<string, "success" | "warning" | "info" | "danger" | "default"> = {
   Paid: "success",
@@ -116,7 +122,7 @@ export function DashboardPage() {
   const gradeSlices: DonutSlice[] = useMemo(() => {
     const counts = new Map<GradeLetter, number>()
     for (const d of devices) counts.set(d.grade.screen, (counts.get(d.grade.screen) ?? 0) + 1)
-    return (["A", "B", "C", "D"] as GradeLetter[])
+    return (["A", "B", "C", "D", "E"] as GradeLetter[])
       .filter((g) => counts.has(g))
       .map((g) => ({ label: `Grade ${g}`, value: counts.get(g)!, color: GRADE_COLORS[g] }))
   }, [devices])
