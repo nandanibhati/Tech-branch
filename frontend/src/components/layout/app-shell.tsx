@@ -51,7 +51,7 @@ const NAV_ITEMS: NavItem[] = [
     ],
   },
   { label: "Purchase", icon: ShoppingCart },
-  { label: "Grading", icon: Award },
+  { label: "Grading", icon: Award, path: "/grading" },
   { label: "Repair", icon: Wrench },
   { label: "Parts Inventory", icon: PackageSearch },
   { label: "Quality Check", icon: ClipboardCheck },
