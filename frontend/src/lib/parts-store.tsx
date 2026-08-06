@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 
+import { ErrorScreen, LoadingScreen } from "@/components/layout/status-screen"
 import { partsApi } from "@/lib/api"
 import type { Part } from "@/types/part"
 
@@ -59,21 +60,8 @@ export function PartsStoreProvider({ children }: { children: ReactNode }) {
     [parts, addPart, updatePart, removePart, usePartFn]
   )
 
-  if (status === "loading") {
-    return (
-      <div className="flex h-screen items-center justify-center text-sm text-muted-foreground">
-        Loading parts…
-      </div>
-    )
-  }
-
-  if (status === "error") {
-    return (
-      <div className="flex h-screen items-center justify-center px-6 text-center text-sm text-danger-600">
-        Couldn't reach the server: {error}
-      </div>
-    )
-  }
+  if (status === "loading") return <LoadingScreen label="Loading parts…" />
+  if (status === "error") return <ErrorScreen message={error ?? "Unknown error"} />
 
   return <PartsStoreContext.Provider value={value}>{children}</PartsStoreContext.Provider>
 }

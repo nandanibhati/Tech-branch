@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 
+import { ErrorScreen, LoadingScreen } from "@/components/layout/status-screen"
 import { devicesApi } from "@/lib/api"
 import type { Device } from "@/types/device"
 
@@ -67,21 +68,8 @@ export function DeviceStoreProvider({ children }: { children: ReactNode }) {
     [devices, addDevice, updateDevice, removeDevices, importDevices]
   )
 
-  if (status === "loading") {
-    return (
-      <div className="flex h-screen items-center justify-center text-sm text-muted-foreground">
-        Loading stock…
-      </div>
-    )
-  }
-
-  if (status === "error") {
-    return (
-      <div className="flex h-screen items-center justify-center px-6 text-center text-sm text-danger-600">
-        Couldn't reach the server: {error}
-      </div>
-    )
-  }
+  if (status === "loading") return <LoadingScreen label="Loading stock…" />
+  if (status === "error") return <ErrorScreen message={error ?? "Unknown error"} />
 
   return <DeviceStoreContext.Provider value={value}>{children}</DeviceStoreContext.Provider>
 }

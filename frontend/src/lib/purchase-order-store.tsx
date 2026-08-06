@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 
+import { ErrorScreen, LoadingScreen } from "@/components/layout/status-screen"
 import { purchaseOrdersApi } from "@/lib/api"
 import type { PurchaseOrder } from "@/types/purchase-order"
 
@@ -52,21 +53,8 @@ export function PurchaseOrderStoreProvider({ children }: { children: ReactNode }
     [purchaseOrders, addPurchaseOrder, updatePurchaseOrder, removePurchaseOrder]
   )
 
-  if (status === "loading") {
-    return (
-      <div className="flex h-screen items-center justify-center text-sm text-muted-foreground">
-        Loading purchase orders…
-      </div>
-    )
-  }
-
-  if (status === "error") {
-    return (
-      <div className="flex h-screen items-center justify-center px-6 text-center text-sm text-danger-600">
-        Couldn't reach the server: {error}
-      </div>
-    )
-  }
+  if (status === "loading") return <LoadingScreen label="Loading purchase orders…" />
+  if (status === "error") return <ErrorScreen message={error ?? "Unknown error"} />
 
   return <PurchaseOrderStoreContext.Provider value={value}>{children}</PurchaseOrderStoreContext.Provider>
 }
