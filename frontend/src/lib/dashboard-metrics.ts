@@ -1,7 +1,10 @@
-import { MOCK_DEVICES, SUPPLIER_NAMES } from "@/data/mock-devices"
+import { SUPPLIER_NAMES } from "@/data/mock-devices"
+import type { Device } from "@/types/device"
 import type { SalesOrdersPoint } from "@/components/dashboard/sales-orders-chart"
 import type { DonutSlice } from "@/components/dashboard/orders-donut"
 
+// Deterministic PRNG — the weekly sales/orders trend has no backend equivalent
+// yet (there's no orders history endpoint), so it stays synthetic for now.
 function mulberry32(seed: number) {
   let a = seed
   return function () {
@@ -38,9 +41,6 @@ export const WEEKLY_SALES_ORDERS: SalesOrdersPoint[] = Array.from({ length: 7 })
   }
 })
 
-export const TOTAL_SALES_THIS_WEEK = WEEKLY_SALES_ORDERS.reduce((s, d) => s + d.sales, 0)
-export const TOTAL_ORDERS_THIS_WEEK = WEEKLY_SALES_ORDERS.reduce((s, d) => s + d.orders, 0)
-
 const CHANNEL_COLORS: Record<string, string> = {
   eBay: "#2a78d6",
   "Back Market": "#eb6834",
@@ -49,16 +49,16 @@ const CHANNEL_COLORS: Record<string, string> = {
   "Private Customer": "#4a3aa7",
 }
 
-export const ORDERS_BY_CHANNEL: DonutSlice[] = (() => {
+export function computeOrdersByChannel(devices: Device[]): DonutSlice[] {
   const counts = new Map<string, number>()
-  for (const d of MOCK_DEVICES) {
+  for (const d of devices) {
     if (d.status !== "sold" || !d.soldTo) continue
     counts.set(d.soldTo, (counts.get(d.soldTo) ?? 0) + 1)
   }
   return [...counts.entries()]
     .sort((a, b) => b[1] - a[1])
     .map(([label, value]) => ({ label, value, color: CHANNEL_COLORS[label] ?? "#8b899f" }))
-})()
+}
 
 const BUYER_HANDLES = [
   "j_doe123",
@@ -78,15 +78,18 @@ export interface EbayOrderRow {
   status: "Payment Pending" | "Paid" | "Shipped" | "Delivered" | "Cancelled"
 }
 
-export const RECENT_EBAY_ORDERS: EbayOrderRow[] = MOCK_DEVICES.filter((d) => d.soldTo === "eBay" && d.salePrice)
-  .sort((a, b) => (b.dateSold ?? "").localeCompare(a.dateSold ?? ""))
-  .slice(0, 5)
-  .map((d, i) => ({
-    orderId: d.ebayListingId ?? `EBY-${d.sku}`,
-    buyer: BUYER_HANDLES[i % BUYER_HANDLES.length],
-    amount: d.salePrice!,
-    status: d.trackingNumber ? "Delivered" : d.returnDetails ? "Cancelled" : i === 0 ? "Payment Pending" : "Shipped",
-  }))
+export function computeRecentEbayOrders(devices: Device[]): EbayOrderRow[] {
+  return devices
+    .filter((d) => d.soldTo === "eBay" && d.salePrice)
+    .sort((a, b) => (b.dateSold ?? "").localeCompare(a.dateSold ?? ""))
+    .slice(0, 5)
+    .map((d, i) => ({
+      orderId: d.ebayListingId ?? `EBY-${d.sku}`,
+      buyer: BUYER_HANDLES[i % BUYER_HANDLES.length],
+      amount: d.salePrice!,
+      status: d.trackingNumber ? "Delivered" : d.returnDetails ? "Cancelled" : i === 0 ? "Payment Pending" : "Shipped",
+    }))
+}
 
 export interface LowStockRow {
   sku: string
@@ -95,8 +98,8 @@ export interface LowStockRow {
   status: "Critical" | "Low"
 }
 
-export const LOW_STOCK_ITEMS: LowStockRow[] = (() => {
-  const available = MOCK_DEVICES.filter((d) => !["sold", "returned", "parts_only"].includes(d.status))
+export function computeLowStockItems(devices: Device[]): LowStockRow[] {
+  const available = devices.filter((d) => !["sold", "returned", "parts_only"].includes(d.status))
   const groups = new Map<string, number>()
   for (const d of available) {
     const key = `${d.manufacturer} ${d.model}`
@@ -112,7 +115,7 @@ export const LOW_STOCK_ITEMS: LowStockRow[] = (() => {
       stock: count,
       status: count <= 1 ? "Critical" : "Low",
     }))
-})()
+}
 
 export interface PurchaseOrderRow {
   poId: string
@@ -121,9 +124,9 @@ export interface PurchaseOrderRow {
   status: "Received" | "In Transit" | "Pending"
 }
 
-export const RECENT_PURCHASE_ORDERS: PurchaseOrderRow[] = (() => {
+export function computeRecentPurchaseOrders(devices: Device[]): PurchaseOrderRow[] {
   const batches = new Map<string, { total: number; suppliers: Record<string, number>; statuses: Set<string> }>()
-  for (const d of MOCK_DEVICES) {
+  for (const d of devices) {
     const entry = batches.get(d.batchNo) ?? { total: 0, suppliers: {}, statuses: new Set() }
     entry.total += d.purchasePrice + d.additionalCost
     entry.suppliers[d.supplier] = (entry.suppliers[d.supplier] ?? 0) + 1
@@ -144,7 +147,7 @@ export const RECENT_PURCHASE_ORDERS: PurchaseOrderRow[] = (() => {
         status: allIntake ? "Pending" : anyIntake ? "In Transit" : "Received",
       }
     })
-})()
+}
 
 export interface AlertRow {
   id: string
@@ -153,23 +156,27 @@ export interface AlertRow {
   subtitle: string
 }
 
-export const RECENT_ALERTS: AlertRow[] = (() => {
-  const lockedCount = MOCK_DEVICES.filter((d) => d.icloudStatus === "LOCKED").length
-  const qcFailedCount = MOCK_DEVICES.filter((d) => d.status === "qc_failed").length
-  const criticalStock = LOW_STOCK_ITEMS.filter((r) => r.status === "Critical").length
+export function computeRecentAlerts(
+  devices: Device[],
+  lowStockItems: LowStockRow[],
+  recentEbayOrders: EbayOrderRow[]
+): AlertRow[] {
+  const lockedCount = devices.filter((d) => d.icloudStatus === "LOCKED").length
+  const qcFailedCount = devices.filter((d) => d.status === "qc_failed").length
+  const criticalStock = lowStockItems.filter((r) => r.status === "Critical").length
 
   return [
     {
       id: "alert-stock",
       icon: "warning",
       title: criticalStock > 0 ? `Low stock on ${criticalStock} model${criticalStock === 1 ? "" : "s"}` : "Stock levels healthy",
-      subtitle: LOW_STOCK_ITEMS[0] ? `${LOW_STOCK_ITEMS[0].productName} — ${LOW_STOCK_ITEMS[0].stock} left` : "No critical items",
+      subtitle: lowStockItems[0] ? `${lowStockItems[0].productName} — ${lowStockItems[0].stock} left` : "No critical items",
     },
     {
       id: "alert-ebay",
       icon: "info",
-      title: RECENT_EBAY_ORDERS[0] ? `eBay order ${RECENT_EBAY_ORDERS[0].orderId}` : "No recent eBay orders",
-      subtitle: RECENT_EBAY_ORDERS[0]?.status ?? "—",
+      title: recentEbayOrders[0] ? `eBay order ${recentEbayOrders[0].orderId}` : "No recent eBay orders",
+      subtitle: recentEbayOrders[0]?.status ?? "—",
     },
     {
       id: "alert-icloud",
@@ -184,4 +191,4 @@ export const RECENT_ALERTS: AlertRow[] = (() => {
       subtitle: qcFailedCount > 0 ? "Returned to repair queue" : "No action needed",
     },
   ]
-})()
+}

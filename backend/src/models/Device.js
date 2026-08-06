@@ -4,6 +4,7 @@ const { Schema } = mongoose
 
 const RepairTimelineEventSchema = new Schema(
   {
+    id: { type: String, required: true },
     date: { type: String, required: true },
     label: { type: String, required: true },
     technician: String,
@@ -15,6 +16,7 @@ const RepairTimelineEventSchema = new Schema(
 
 const QcChecklistItemSchema = new Schema(
   {
+    id: { type: String, required: true },
     label: { type: String, required: true },
     passed: { type: Boolean, default: null },
   },
@@ -31,6 +33,7 @@ const GradeSchema = new Schema(
 
 const DeviceSchema = new Schema(
   {
+    id: { type: String, required: true, unique: true, index: true },
     sku: { type: String, required: true, index: true },
     imei: { type: String, required: true, unique: true, index: true },
     batchNo: String,
@@ -67,9 +70,11 @@ const DeviceSchema = new Schema(
         "ready_to_list",
         "ready_to_restock",
         "listed",
+        "reserved",
         "sold",
         "returned",
         "parts_only",
+        "scrap",
       ],
       default: "intake",
     },
@@ -96,12 +101,23 @@ const DeviceSchema = new Schema(
       type: String,
       enum: ["eBay", "Back Market", "Facebook Marketplace", "Trade Shopkeeper", "Private Customer"],
     },
+    customerName: String,
     trackingNumber: String,
     returnDetails: String,
 
     imageUrl: String,
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+    id: false,
+    toJSON: {
+      transform(doc, ret) {
+        delete ret._id
+        delete ret.__v
+        return ret
+      },
+    },
+  }
 )
 
 export const Device = mongoose.model("Device", DeviceSchema)

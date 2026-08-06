@@ -25,9 +25,14 @@ Monorepo: React (Vite + TypeScript) frontend, Node.js (Express) backend, MongoDB
    cp .env.example .env
    npm run dev
    ```
+   On a fresh database, seed it with a sample device catalog:
+   ```
+   npm run seed
+   ```
 3. Start the frontend (from `frontend/`):
    ```
    npm install
+   cp .env.example .env
    npm run dev
    ```
 
@@ -37,5 +42,5 @@ Database credentials (local dev only, see `docker-compose.yml` and `backend/.env
 
 ## Deploying
 
-- **Frontend**: Vercel, root directory `frontend`.
+- **Frontend**: Vercel, root directory `frontend`. Set env var `VITE_API_URL` to the deployed backend's URL (e.g. `https://your-app.onrender.com`).
 - **Backend**: Render, root directory `backend`, runtime Node (no Dockerfile needed — Render's native Node buildpack picks up `package.json`). Set env vars `MONGODB_URI` (from a MongoDB Atlas cluster or Render-hosted Mongo) and `PORT` is provided automatically by Render.

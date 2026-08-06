@@ -209,7 +209,9 @@ export function ManualEntryPage() {
     setForm((prev) => ({ ...prev, [key]: value }))
   }
 
-  const handleSubmit = (e: FormEvent) => {
+  const [submitting, setSubmitting] = useState(false)
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
 
     const sku = form.sku.trim()
@@ -288,8 +290,14 @@ export function ManualEntryPage() {
       returnDetails: form.returnDetails.trim() || undefined,
     }
 
-    addDevice(device)
-    navigate("/stock", { state: { addedDeviceLabel: `${device.manufacturer} ${device.model}` } })
+    setSubmitting(true)
+    try {
+      await addDevice(device)
+      navigate("/stock", { state: { addedDeviceLabel: `${device.manufacturer} ${device.model}` } })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save device.")
+      setSubmitting(false)
+    }
   }
 
   const previewManufacturer = form.manufacturer.trim().toUpperCase() || "UNSPECIFIED"
@@ -656,8 +664,8 @@ export function ManualEntryPage() {
             <Button type="button" variant="secondary" onClick={() => navigate("/stock")}>
               Cancel
             </Button>
-            <Button type="submit" size="lg">
-              <Plus className="size-4" /> Add Device
+            <Button type="submit" size="lg" disabled={submitting}>
+              <Plus className="size-4" /> {submitting ? "Adding…" : "Add Device"}
             </Button>
           </div>
         </form>

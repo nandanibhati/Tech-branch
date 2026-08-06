@@ -9,7 +9,7 @@ import type { Device } from "@/types/device"
 const PENDING_STATUSES: Device["status"][] = ["intake", "testing"]
 
 export function GradingPage() {
-  const { devices, setDevices } = useDeviceStore()
+  const { devices, updateDevice } = useDeviceStore()
   const [drawerDeviceId, setDrawerDeviceId] = useState<string | null>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
 
@@ -21,7 +21,7 @@ export function GradingPage() {
   )
 
   const handleUpdateDevice = (id: string, patch: Partial<Device>) => {
-    setDevices((prev) => prev.map((d) => (d.id === id ? { ...d, ...patch } : d)))
+    updateDevice(id, patch).catch((err) => console.error("Failed to update device:", err))
   }
 
   const openDevice = (device: Device) => {

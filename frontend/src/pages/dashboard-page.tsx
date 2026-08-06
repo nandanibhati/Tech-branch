@@ -23,13 +23,13 @@ import { useDeviceStore } from "@/lib/device-store"
 import { TILE_ICONS } from "@/lib/tile-icons"
 import { loadTileConfigs, saveTileConfigs } from "@/lib/tile-store"
 import {
-  LOW_STOCK_ITEMS,
-  ORDERS_BY_CHANNEL,
-  RECENT_ALERTS,
-  RECENT_EBAY_ORDERS,
-  RECENT_PURCHASE_ORDERS,
+  computeLowStockItems,
+  computeOrdersByChannel,
+  computeRecentAlerts,
+  computeRecentEbayOrders,
+  computeRecentPurchaseOrders,
   WEEKLY_SALES_ORDERS,
-} from "@/data/mock-dashboard"
+} from "@/lib/dashboard-metrics"
 import { computeTileValue, DASHBOARD_DEFAULT_TILE_CONFIGS, formatTileValue, type TileConfig } from "@/types/tiles"
 import type { GradeLetter } from "@/types/device"
 
@@ -117,6 +117,15 @@ export function DashboardPage() {
       .map((g) => ({ label: `Grade ${g}`, value: counts.get(g)!, color: GRADE_COLORS[g] }))
   }, [devices])
 
+  const ordersByChannel = useMemo(() => computeOrdersByChannel(devices), [devices])
+  const recentEbayOrders = useMemo(() => computeRecentEbayOrders(devices), [devices])
+  const lowStockItems = useMemo(() => computeLowStockItems(devices), [devices])
+  const recentPurchaseOrders = useMemo(() => computeRecentPurchaseOrders(devices), [devices])
+  const recentAlerts = useMemo(
+    () => computeRecentAlerts(devices, lowStockItems, recentEbayOrders),
+    [devices, lowStockItems, recentEbayOrders]
+  )
+
   return (
     <ScrollArea className="min-h-0 flex-1">
       <div className="flex flex-col gap-5 p-6">
@@ -145,13 +154,13 @@ export function DashboardPage() {
 
           <CardShell className="xl:col-span-4">
             <CardHeader title="Orders by Channel" />
-            <OrdersDonut slices={ORDERS_BY_CHANNEL} centerLabel="Total Sold" />
+            <OrdersDonut slices={ordersByChannel} centerLabel="Total Sold" />
           </CardShell>
 
           <CardShell className="xl:col-span-3">
             <CardHeader title="Recent Alerts" />
             <div className="flex flex-col gap-3">
-              {RECENT_ALERTS.map((alert) => (
+              {recentAlerts.map((alert) => (
                 <div key={alert.id} className="flex items-start gap-2.5">
                   <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-surface-100">
                     {ALERT_ICON[alert.icon]}
@@ -198,7 +207,7 @@ export function DashboardPage() {
                 </tr>
               </thead>
               <tbody>
-                {RECENT_EBAY_ORDERS.map((o) => (
+                {recentEbayOrders.map((o) => (
                   <tr key={o.orderId} className="border-t border-surface-100">
                     <td className="py-2 text-surface-700">{o.buyer}</td>
                     <td className="py-2 tabular-nums text-surface-700">{formatGBP(o.amount)}</td>
@@ -222,7 +231,7 @@ export function DashboardPage() {
                 </tr>
               </thead>
               <tbody>
-                {LOW_STOCK_ITEMS.map((r) => (
+                {lowStockItems.map((r) => (
                   <tr key={r.sku} className="border-t border-surface-100">
                     <td className="max-w-40 truncate py-2 text-surface-700">{r.productName}</td>
                     <td className="py-2 tabular-nums text-surface-700">{r.stock}</td>
@@ -231,7 +240,7 @@ export function DashboardPage() {
                     </td>
                   </tr>
                 ))}
-                {LOW_STOCK_ITEMS.length === 0 && (
+                {lowStockItems.length === 0 && (
                   <tr>
                     <td colSpan={3} className="py-4 text-center text-muted-foreground">
                       No low stock models right now.
@@ -253,7 +262,7 @@ export function DashboardPage() {
                 </tr>
               </thead>
               <tbody>
-                {RECENT_PURCHASE_ORDERS.map((po) => (
+                {recentPurchaseOrders.map((po) => (
                   <tr key={po.poId} className="border-t border-surface-100">
                     <td className="max-w-32 truncate py-2 text-surface-700">{po.supplier}</td>
                     <td className="py-2 tabular-nums text-surface-700">{formatGBP(po.amount)}</td>

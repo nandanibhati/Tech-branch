@@ -6,7 +6,7 @@ export async function listDevices(req, res) {
 }
 
 export async function getDevice(req, res) {
-  const device = await Device.findById(req.params.id)
+  const device = await Device.findOne({ id: req.params.id })
   if (!device) return res.status(404).json({ error: "Device not found" })
   res.json(device)
 }
@@ -17,7 +17,7 @@ export async function createDevice(req, res) {
 }
 
 export async function updateDevice(req, res) {
-  const device = await Device.findByIdAndUpdate(req.params.id, req.body, {
+  const device = await Device.findOneAndUpdate({ id: req.params.id }, req.body, {
     new: true,
     runValidators: true,
   })
@@ -26,7 +26,7 @@ export async function updateDevice(req, res) {
 }
 
 export async function deleteDevice(req, res) {
-  const device = await Device.findByIdAndDelete(req.params.id)
+  const device = await Device.findOneAndDelete({ id: req.params.id })
   if (!device) return res.status(404).json({ error: "Device not found" })
   res.status(204).send()
 }

@@ -9,7 +9,7 @@ import { useDeviceStore } from "@/lib/device-store"
 import type { Device } from "@/types/device"
 
 export function ImeiLookupPage() {
-  const { devices, setDevices } = useDeviceStore()
+  const { devices, updateDevice } = useDeviceStore()
   const [query, setQuery] = useState("")
   const [drawerDeviceId, setDrawerDeviceId] = useState<string | null>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -20,7 +20,7 @@ export function ImeiLookupPage() {
   )
 
   const handleUpdateDevice = (id: string, patch: Partial<Device>) => {
-    setDevices((prev) => prev.map((d) => (d.id === id ? { ...d, ...patch } : d)))
+    updateDevice(id, patch).catch((err) => console.error("Failed to update device:", err))
   }
 
   const openDevice = (device: Device) => {

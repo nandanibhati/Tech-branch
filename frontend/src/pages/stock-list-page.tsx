@@ -52,7 +52,7 @@ function matchesFilters(device: Device, search: string, filters: StockFilters): 
 export function StockListPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { devices, setDevices } = useDeviceStore()
+  const { devices, updateDevice, removeDevices, importDevices } = useDeviceStore()
   const [search, setSearch] = useState("")
   const [filters, setFilters] = useState<StockFilters>(EMPTY_FILTERS)
   const [density, setDensity] = useState<Density>("comfortable")
@@ -129,9 +129,11 @@ export function StockListPage() {
 
   const handleUpdateDevice = useCallback(
     (id: string, patch: Partial<Device>) => {
-      setDevices((prev) => prev.map((d) => (d.id === id ? { ...d, ...patch } : d)))
+      updateDevice(id, patch).catch((err) => {
+        notify(err instanceof Error ? err.message : "Failed to save device.", "info")
+      })
     },
-    [setDevices]
+    [updateDevice, notify]
   )
 
   const handleAddDevice = useCallback(() => {
@@ -148,27 +150,29 @@ export function StockListPage() {
 
   const handleImportFile = useCallback(
     async (file: File) => {
+      let result
       try {
-        const result = await importDevicesFromWorkbook(file)
-        if (result.devices.length === 0) {
-          notify(`No recognizable stock rows found in ${file.name}.`, "info")
-          return
-        }
-        setDevices((prev) => {
-          const byId = new Map(prev.map((d) => [d.id, d]))
-          for (const d of result.devices) byId.set(d.id, d)
-          return [...byId.values()]
-        })
+        result = await importDevicesFromWorkbook(file)
+      } catch {
+        notify(`Couldn't read ${file.name} — check it's a valid .xlsx file.`, "info")
+        return
+      }
+      if (result.devices.length === 0) {
+        notify(`No recognizable stock rows found in ${file.name}.`, "info")
+        return
+      }
+      try {
+        const saved = await importDevices(result.devices)
         notify(
-          `Imported ${result.devices.length} device${result.devices.length === 1 ? "" : "s"} from ${file.name}${
+          `Imported ${saved.length} device${saved.length === 1 ? "" : "s"} from ${file.name}${
             result.skippedRows ? ` (${result.skippedRows} rows skipped)` : ""
           }.`
         )
-      } catch {
-        notify(`Couldn't read ${file.name} — check it's a valid .xlsx file.`, "info")
+      } catch (err) {
+        notify(err instanceof Error ? err.message : `Failed to import devices from ${file.name}.`, "info")
       }
     },
-    [notify]
+    [importDevices, notify]
   )
 
   const handleExportAll = useCallback(() => {
@@ -181,12 +185,16 @@ export function StockListPage() {
     notify(`Exported ${selectedDevices.length} selected devices.`)
   }, [selectedDevices, notify])
 
-  const handleBulkDelete = useCallback(() => {
-    const ids = new Set(selectedDevices.map((d) => d.id))
-    setDevices((prev) => prev.filter((d) => !ids.has(d.id)))
-    setRowSelection({})
-    notify(`Deleted ${ids.size} device${ids.size === 1 ? "" : "s"}.`)
-  }, [selectedDevices, notify])
+  const handleBulkDelete = useCallback(async () => {
+    const ids = selectedDevices.map((d) => d.id)
+    try {
+      await removeDevices(ids)
+      setRowSelection({})
+      notify(`Deleted ${ids.length} device${ids.length === 1 ? "" : "s"}.`)
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Failed to delete devices.", "info")
+    }
+  }, [selectedDevices, removeDevices, notify])
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
