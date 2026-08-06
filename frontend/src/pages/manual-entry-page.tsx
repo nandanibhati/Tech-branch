@@ -1,11 +1,12 @@
 import { type FormEvent, type ReactNode, useState } from "react"
-import { useNavigate } from "react-router-dom"
+import { useLocation, useNavigate } from "react-router-dom"
 import {
   ArrowLeft,
   Award,
   Plus,
   Search,
   ShoppingBag,
+  ShoppingCart,
   Smartphone,
   Sparkles,
   Wallet,
@@ -199,10 +200,24 @@ function BatteryHealthBar({ value }: { value: number }) {
   )
 }
 
+interface FromPurchaseOrder {
+  id: string
+  poNumber: string
+  supplier: string
+}
+
 export function ManualEntryPage() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const fromPurchaseOrder = (location.state as { fromPurchaseOrder?: FromPurchaseOrder } | null)?.fromPurchaseOrder
+  const backTarget = fromPurchaseOrder ? `/purchase/${encodeURIComponent(fromPurchaseOrder.id)}` : "/stock"
+
   const { devices, addDevice } = useDeviceStore()
-  const [form, setForm] = useState<FormState>(INITIAL_FORM)
+  const [form, setForm] = useState<FormState>(() =>
+    fromPurchaseOrder
+      ? { ...INITIAL_FORM, batchNo: fromPurchaseOrder.poNumber, supplier: fromPurchaseOrder.supplier }
+      : INITIAL_FORM
+  )
   const [error, setError] = useState<string | null>(null)
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
@@ -257,6 +272,7 @@ export function ManualEntryPage() {
       sku,
       imei,
       batchNo: form.batchNo.trim() || "—",
+      purchaseOrderId: fromPurchaseOrder?.id,
       dataWipeStatus: form.dataWipeStatus,
       manufacturer: manufacturer.toUpperCase(),
       model,
@@ -293,7 +309,7 @@ export function ManualEntryPage() {
     setSubmitting(true)
     try {
       await addDevice(device)
-      navigate("/stock", { state: { addedDeviceLabel: `${device.manufacturer} ${device.model}` } })
+      navigate(backTarget, { state: { addedDeviceLabel: `${device.manufacturer} ${device.model}` } })
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save device.")
       setSubmitting(false)
@@ -308,10 +324,10 @@ export function ManualEntryPage() {
       <div className="mx-auto flex max-w-4xl flex-col gap-6 px-6 py-6">
         <button
           type="button"
-          onClick={() => navigate("/stock")}
+          onClick={() => navigate(backTarget)}
           className="flex items-center gap-1 text-xs font-medium text-surface-500 hover:text-surface-700"
         >
-          <ArrowLeft className="size-3.5" /> Back to Stock List
+          <ArrowLeft className="size-3.5" /> {fromPurchaseOrder ? `Back to ${fromPurchaseOrder.poNumber}` : "Back to Stock List"}
         </button>
 
         <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-brand-500 to-accent-blue-600 px-6 py-6 shadow-[0_12px_32px_-12px_rgba(93,60,224,0.5)]">
@@ -327,6 +343,15 @@ export function ManualEntryPage() {
             </div>
           </div>
         </div>
+
+        {fromPurchaseOrder && (
+          <div className="flex items-center gap-2.5 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-800">
+            <ShoppingCart className="size-4 shrink-0" />
+            Receiving stock for <span className="font-semibold">{fromPurchaseOrder.poNumber}</span> from{" "}
+            <span className="font-semibold">{fromPurchaseOrder.supplier}</span>. Batch No and Supplier below are
+            pre-filled — submit adds this device and links it back to the purchase order.
+          </div>
+        )}
 
         <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-surface-200 bg-card p-4 shadow-soft">
           <DeviceImage manufacturer={previewManufacturer} className="size-16 shrink-0" />
@@ -661,7 +686,7 @@ export function ManualEntryPage() {
 
           <div className="flex items-center justify-end gap-3 rounded-2xl border border-surface-200 bg-card p-4 shadow-soft">
             {error && <span className="mr-auto text-sm text-danger-600">{error}</span>}
-            <Button type="button" variant="secondary" onClick={() => navigate("/stock")}>
+            <Button type="button" variant="secondary" onClick={() => navigate(backTarget)}>
               Cancel
             </Button>
             <Button type="submit" size="lg" disabled={submitting}>

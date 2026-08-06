@@ -21,6 +21,7 @@ import { StatTileRow, type StatTileData } from "@/components/stock/stat-tiles"
 import { TileManagerSheet } from "@/components/stock/tile-manager"
 import { formatGBP } from "@/lib/format"
 import { useDeviceStore } from "@/lib/device-store"
+import { usePurchaseOrderStore } from "@/lib/purchase-order-store"
 import { TILE_ICONS } from "@/lib/tile-icons"
 import { loadTileConfigs, saveTileConfigs } from "@/lib/tile-store"
 import {
@@ -28,9 +29,9 @@ import {
   computeOrdersByChannel,
   computeRecentAlerts,
   computeRecentEbayOrders,
-  computeRecentPurchaseOrders,
   WEEKLY_SALES_ORDERS,
 } from "@/lib/dashboard-metrics"
+import { PURCHASE_ORDER_STATUS_META } from "@/types/purchase-order"
 import { computeTileValue, DASHBOARD_DEFAULT_TILE_CONFIGS, formatTileValue, type TileConfig } from "@/types/tiles"
 import type { GradeLetter } from "@/types/device"
 
@@ -83,6 +84,7 @@ const ALERT_ICON = {
 export function DashboardPage() {
   const navigate = useNavigate()
   const { devices } = useDeviceStore()
+  const { purchaseOrders } = usePurchaseOrderStore()
   const [tileConfigs, setTileConfigs] = useState<TileConfig[]>(() =>
     loadTileConfigs(DASHBOARD_TILES_STORAGE_KEY, DASHBOARD_DEFAULT_TILE_CONFIGS)
   )
@@ -122,7 +124,20 @@ export function DashboardPage() {
   const ordersByChannel = useMemo(() => computeOrdersByChannel(devices), [devices])
   const recentEbayOrders = useMemo(() => computeRecentEbayOrders(devices), [devices])
   const lowStockItems = useMemo(() => computeLowStockItems(devices), [devices])
-  const recentPurchaseOrders = useMemo(() => computeRecentPurchaseOrders(devices), [devices])
+  const recentPurchaseOrders = useMemo(
+    () =>
+      purchaseOrders
+        .slice()
+        .sort((a, b) => b.orderDate.localeCompare(a.orderDate))
+        .slice(0, 5)
+        .map((po) => ({
+          poId: po.poNumber,
+          supplier: po.supplier,
+          amount: po.expectedCost,
+          status: PURCHASE_ORDER_STATUS_META[po.status].label,
+        })),
+    [purchaseOrders]
+  )
   const recentAlerts = useMemo(
     () => computeRecentAlerts(devices, lowStockItems, recentEbayOrders),
     [devices, lowStockItems, recentEbayOrders]
@@ -273,6 +288,13 @@ export function DashboardPage() {
                     </td>
                   </tr>
                 ))}
+                {recentPurchaseOrders.length === 0 && (
+                  <tr>
+                    <td colSpan={3} className="py-4 text-center text-muted-foreground">
+                      No purchase orders yet.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </CardShell>

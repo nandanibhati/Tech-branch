@@ -1,4 +1,3 @@
-import { SUPPLIER_NAMES } from "@/data/mock-devices"
 import type { Device } from "@/types/device"
 import type { SalesOrdersPoint } from "@/components/dashboard/sales-orders-chart"
 import type { DonutSlice } from "@/components/dashboard/orders-donut"
@@ -115,38 +114,6 @@ export function computeLowStockItems(devices: Device[]): LowStockRow[] {
       stock: count,
       status: count <= 1 ? "Critical" : "Low",
     }))
-}
-
-export interface PurchaseOrderRow {
-  poId: string
-  supplier: string
-  amount: number
-  status: "Received" | "In Transit" | "Pending"
-}
-
-export function computeRecentPurchaseOrders(devices: Device[]): PurchaseOrderRow[] {
-  const batches = new Map<string, { total: number; suppliers: Record<string, number>; statuses: Set<string> }>()
-  for (const d of devices) {
-    const entry = batches.get(d.batchNo) ?? { total: 0, suppliers: {}, statuses: new Set() }
-    entry.total += d.purchasePrice + d.additionalCost
-    entry.suppliers[d.supplier] = (entry.suppliers[d.supplier] ?? 0) + 1
-    entry.statuses.add(d.status)
-    batches.set(d.batchNo, entry)
-  }
-  return [...batches.entries()]
-    .sort((a, b) => b[0].localeCompare(a[0]))
-    .slice(0, 5)
-    .map(([batchNo, entry]) => {
-      const topSupplier = Object.entries(entry.suppliers).sort((a, b) => b[1] - a[1])[0]?.[0] ?? SUPPLIER_NAMES[0]
-      const allIntake = [...entry.statuses].every((s) => s === "intake" || s === "testing")
-      const anyIntake = [...entry.statuses].some((s) => s === "intake")
-      return {
-        poId: `PO${batchNo}`,
-        supplier: topSupplier,
-        amount: Math.round(entry.total),
-        status: allIntake ? "Pending" : anyIntake ? "In Transit" : "Received",
-      }
-    })
 }
 
 export interface AlertRow {

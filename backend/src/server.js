@@ -4,6 +4,7 @@ import express from "express"
 
 import { connectDB } from "./config/db.js"
 import { devicesRouter } from "./routes/devices.js"
+import { purchaseOrdersRouter } from "./routes/purchaseOrders.js"
 
 const app = express()
 
@@ -15,12 +16,13 @@ app.get("/health", (req, res) => {
 })
 
 app.use("/api/devices", devicesRouter)
+app.use("/api/purchase-orders", purchaseOrdersRouter)
 
 app.use((err, req, res, next) => {
   console.error(err)
   if (err.code === 11000) {
     const field = Object.keys(err.keyValue ?? {})[0] ?? "value"
-    return res.status(400).json({ error: `A device with that ${field} already exists.` })
+    return res.status(400).json({ error: `A record with that ${field} already exists.` })
   }
   const status = err.name === "ValidationError" || err.name === "CastError" ? 400 : 500
   res.status(status).json({ error: err.message })

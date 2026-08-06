@@ -50,7 +50,7 @@ const NAV_ITEMS: NavItem[] = [
       { label: "IMEI Lookup", path: "/stock/imei-lookup" },
     ],
   },
-  { label: "Purchase", icon: ShoppingCart },
+  { label: "Purchase", icon: ShoppingCart, path: "/purchase" },
   { label: "Grading", icon: Award, path: "/grading" },
   { label: "Repair", icon: Wrench },
   { label: "Parts Inventory", icon: PackageSearch },
@@ -102,7 +102,10 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
           {NAV_ITEMS.map((item) => {
             const hasChildren = !!item.children?.length
             const childActive = item.children?.some((c) => c.path !== undefined && location.pathname === c.path)
-            const directActive = item.path !== undefined && location.pathname === item.path
+            const directActive =
+              item.path !== undefined &&
+              (location.pathname === item.path ||
+                (item.path !== "/" && location.pathname.startsWith(`${item.path}/`)))
             const active = directActive || childActive
             const isOpen = expanded.has(item.label)
 

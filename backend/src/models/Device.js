@@ -37,6 +37,7 @@ const DeviceSchema = new Schema(
     sku: { type: String, required: true, index: true },
     imei: { type: String, required: true, unique: true, index: true },
     batchNo: String,
+    purchaseOrderId: { type: String, index: true },
     dataWipeStatus: { type: String, enum: ["DWP", "DWF"], required: true },
 
     manufacturer: { type: String, required: true },
