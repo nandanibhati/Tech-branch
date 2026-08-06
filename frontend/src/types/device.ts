@@ -102,6 +102,7 @@ export interface Device {
   dateSold?: string
   salePrice?: number
   soldTo?: SoldToChannel
+  customerName?: string
   trackingNumber?: string
   returnDetails?: string
 

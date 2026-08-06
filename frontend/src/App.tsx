@@ -3,6 +3,7 @@ import { Route, Routes } from "react-router-dom"
 import { AppShell } from "@/components/layout/app-shell"
 import { DeviceStoreProvider } from "@/lib/device-store"
 import { DashboardPage } from "@/pages/dashboard-page"
+import { ImeiLookupPage } from "@/pages/imei-lookup-page"
 import { ManualEntryPage } from "@/pages/manual-entry-page"
 import { StockListPage } from "@/pages/stock-list-page"
 
@@ -14,6 +15,7 @@ function App() {
           <Route path="/" element={<DashboardPage />} />
           <Route path="/stock" element={<StockListPage />} />
           <Route path="/stock/new" element={<ManualEntryPage />} />
+          <Route path="/stock/imei-lookup" element={<ImeiLookupPage />} />
         </Routes>
       </AppShell>
     </DeviceStoreProvider>

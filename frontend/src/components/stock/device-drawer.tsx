@@ -81,6 +81,7 @@ interface EditableFields {
   dateSold: string
   salePrice: string
   soldTo: SoldToChannel | ""
+  customerName: string
   trackingNumber: string
   returnDetails: string
 }
@@ -114,6 +115,7 @@ function formFromDevice(device: Device): EditableFields {
     dateSold: device.dateSold ?? "",
     salePrice: device.salePrice !== undefined ? String(device.salePrice) : "",
     soldTo: device.soldTo ?? "",
+    customerName: device.customerName ?? "",
     trackingNumber: device.trackingNumber ?? "",
     returnDetails: device.returnDetails ?? "",
   }
@@ -646,6 +648,14 @@ function SalesTab({
               onChange={(e) => onFormChange("salePrice", e.target.value)}
             />
           </EditField>
+          <EditField label="Customer" htmlFor="edit-customer">
+            <Input
+              id="edit-customer"
+              value={form.customerName}
+              onChange={(e) => onFormChange("customerName", e.target.value)}
+              placeholder="Buyer name"
+            />
+          </EditField>
           <EditField label="Tracking Number" htmlFor="edit-tracking">
             <Input
               id="edit-tracking"
@@ -686,6 +696,7 @@ function SalesTab({
         <Field label="Date Sold">{device.dateSold ? formatDate(device.dateSold) : "—"}</Field>
         <Field label="Sold To">{device.soldTo || "—"}</Field>
         <Field label="Sale Price">{device.salePrice ? formatGBP(device.salePrice) : "—"}</Field>
+        <Field label="Customer">{device.customerName || "—"}</Field>
         <Field label="Warranty">
           <WarrantyBadge status={device.warranty} />
         </Field>
@@ -775,6 +786,7 @@ export function DeviceDrawer({
       dateSold: form.dateSold || undefined,
       salePrice: form.salePrice ? Number(form.salePrice) : undefined,
       soldTo: form.soldTo || undefined,
+      customerName: form.customerName.trim() || undefined,
       trackingNumber: form.trackingNumber.trim() || undefined,
       returnDetails: form.returnDetails.trim() || undefined,
     })

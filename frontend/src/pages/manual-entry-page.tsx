@@ -94,6 +94,7 @@ interface FormState {
   dateSold: string
   salePrice: string
   soldTo: SoldToChannel | ""
+  customerName: string
   returnDetails: string
 }
 
@@ -131,6 +132,7 @@ const INITIAL_FORM: FormState = {
   dateSold: "",
   salePrice: "",
   soldTo: "",
+  customerName: "",
   returnDetails: "",
 }
 
@@ -282,6 +284,7 @@ export function ManualEntryPage() {
       dateSold: form.dateSold || undefined,
       salePrice: form.salePrice ? Number(form.salePrice) : undefined,
       soldTo: form.soldTo || undefined,
+      customerName: form.customerName.trim() || undefined,
       returnDetails: form.returnDetails.trim() || undefined,
     }
 
@@ -633,6 +636,14 @@ export function ManualEntryPage() {
                     ))}
                   </SelectContent>
                 </Select>
+              </FormRow>
+              <FormRow label="Customer" htmlFor="customerName">
+                <Input
+                  id="customerName"
+                  value={form.customerName}
+                  onChange={(e) => set("customerName", e.target.value)}
+                  placeholder="Buyer name"
+                />
               </FormRow>
               <FormRow label="Return Details" htmlFor="returnDetails">
                 <Textarea id="returnDetails" value={form.returnDetails} onChange={(e) => set("returnDetails", e.target.value)} />
