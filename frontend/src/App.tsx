@@ -13,6 +13,7 @@ import { PurchaseDetailPage } from "@/pages/purchase-detail-page"
 import { PurchasePage } from "@/pages/purchase-page"
 import { QualityCheckPage } from "@/pages/quality-check-page"
 import { ReportsPage } from "@/pages/reports-page"
+import { SalesOrdersPage } from "@/pages/sales-orders-page"
 import { StockListPage } from "@/pages/stock-list-page"
 
 function App() {
@@ -32,6 +33,7 @@ function App() {
               <Route path="/purchase/:id" element={<PurchaseDetailPage />} />
               <Route path="/parts" element={<PartsPage />} />
               <Route path="/quality-check" element={<QualityCheckPage />} />
+              <Route path="/sales-orders" element={<SalesOrdersPage />} />
             </Routes>
           </AppShell>
         </PartsStoreProvider>
