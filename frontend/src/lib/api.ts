@@ -1,4 +1,5 @@
 import type { Device } from "@/types/device"
+import type { Part } from "@/types/part"
 import type { PurchaseOrder } from "@/types/purchase-order"
 
 const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8080"
@@ -36,4 +37,14 @@ export const purchaseOrdersApi = {
       body: JSON.stringify(patch),
     }),
   remove: (id: string) => request<void>(`/purchase-orders/${encodeURIComponent(id)}`, { method: "DELETE" }),
+}
+
+export const partsApi = {
+  list: () => request<Part[]>("/parts"),
+  create: (part: Part) => request<Part>("/parts", { method: "POST", body: JSON.stringify(part) }),
+  update: (id: string, patch: Partial<Part>) =>
+    request<Part>(`/parts/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(patch) }),
+  remove: (id: string) => request<void>(`/parts/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  use: (id: string, payload: { quantity: number; deviceRef?: string; note?: string }) =>
+    request<Part>(`/parts/${encodeURIComponent(id)}/use`, { method: "POST", body: JSON.stringify(payload) }),
 }

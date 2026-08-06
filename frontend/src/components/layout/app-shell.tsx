@@ -19,7 +19,6 @@ import {
   ShoppingBag,
   ShoppingCart,
   Users,
-  Wrench,
 } from "lucide-react"
 
 import logo from "@/assets/tech-branch-logo.jpeg"
@@ -52,8 +51,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   { label: "Purchase", icon: ShoppingCart, path: "/purchase" },
   { label: "Grading", icon: Award, path: "/grading" },
-  { label: "Repair", icon: Wrench },
-  { label: "Parts Inventory", icon: PackageSearch },
+  { label: "Parts Inventory", icon: PackageSearch, path: "/parts" },
   { label: "Quality Check", icon: ClipboardCheck },
   { label: "eBay Integration", icon: ShoppingBag },
   { label: "Sales & Orders", icon: Receipt },
