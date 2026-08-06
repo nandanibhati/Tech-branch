@@ -1,4 +1,5 @@
 import type { Device } from "@/types/device"
+import type { Order } from "@/types/order"
 import type { Part } from "@/types/part"
 import type { PurchaseOrder } from "@/types/purchase-order"
 
@@ -47,4 +48,14 @@ export const partsApi = {
   remove: (id: string) => request<void>(`/parts/${encodeURIComponent(id)}`, { method: "DELETE" }),
   use: (id: string, payload: { quantity: number; deviceRef?: string; note?: string }) =>
     request<Part>(`/parts/${encodeURIComponent(id)}/use`, { method: "POST", body: JSON.stringify(payload) }),
+}
+
+export const ordersApi = {
+  list: () => request<Order[]>("/orders"),
+  create: (order: Order) => request<Order>("/orders", { method: "POST", body: JSON.stringify(order) }),
+  update: (id: string, patch: Partial<Order>) =>
+    request<Order>(`/orders/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(patch) }),
+  remove: (id: string) => request<void>(`/orders/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  bulkImport: (rows: Record<string, unknown>[]) =>
+    request<{ success: boolean; count: number }>("/orders/bulk", { method: "POST", body: JSON.stringify(rows) }),
 }

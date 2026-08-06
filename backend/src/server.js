@@ -4,6 +4,7 @@ import express from "express"
 
 import { connectDB } from "./config/db.js"
 import { devicesRouter } from "./routes/devices.js"
+import { ordersRouter } from "./routes/orders.js"
 import { partsRouter } from "./routes/parts.js"
 import { purchaseOrdersRouter } from "./routes/purchaseOrders.js"
 
@@ -19,6 +20,7 @@ app.get("/health", (req, res) => {
 app.use("/api/devices", devicesRouter)
 app.use("/api/purchase-orders", purchaseOrdersRouter)
 app.use("/api/parts", partsRouter)
+app.use("/api/orders", ordersRouter)
 
 app.use((err, req, res, next) => {
   console.error(err)
