@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react"
+import { useNavigate } from "react-router-dom"
 import {
   Award,
   Boxes,
@@ -126,7 +127,12 @@ function SalesTab({ devices, range }: { devices: ReturnType<typeof useDeviceStor
 }
 
 function InventoryTab({ devices }: { devices: ReturnType<typeof useDeviceStore>["devices"] }) {
+  const navigate = useNavigate()
   const report = useMemo(() => computeInventorySummary(devices), [devices])
+
+  const goToStock = (presetFilters: Record<string, string[]>) => {
+    navigate("/stock", { state: { presetFilters } })
+  }
 
   const tiles: StatTileData[] = [
     { label: "Devices in Stock", value: String(report.totalUnits), icon: Boxes, tone: "blue" },
@@ -149,34 +155,49 @@ function InventoryTab({ devices }: { devices: ReturnType<typeof useDeviceStore>[
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <ReportCard>
           <CardTitle>By Status</CardTitle>
-          <div className="flex flex-col gap-2 text-sm">
+          <div className="flex flex-col gap-1 text-sm">
             {report.byStatus.map((s) => (
-              <div key={s.label} className="flex items-center justify-between">
+              <button
+                key={s.label}
+                type="button"
+                onClick={() => goToStock({ status: [s.label] })}
+                className="flex items-center justify-between rounded-md px-1.5 py-1 text-left transition-colors hover:bg-surface-100"
+              >
                 <span className="text-surface-600">{s.label.replaceAll("_", " ")}</span>
                 <span className="font-medium text-surface-900">{s.count}</span>
-              </div>
+              </button>
             ))}
           </div>
         </ReportCard>
         <ReportCard>
           <CardTitle>By Manufacturer</CardTitle>
-          <div className="flex flex-col gap-2 text-sm">
+          <div className="flex flex-col gap-1 text-sm">
             {report.byManufacturer.map((s) => (
-              <div key={s.label} className="flex items-center justify-between">
+              <button
+                key={s.label}
+                type="button"
+                onClick={() => goToStock({ manufacturer: [s.label] })}
+                className="flex items-center justify-between rounded-md px-1.5 py-1 text-left transition-colors hover:bg-surface-100"
+              >
                 <span className="text-surface-600">{s.label}</span>
                 <span className="font-medium text-surface-900">{s.count}</span>
-              </div>
+              </button>
             ))}
           </div>
         </ReportCard>
         <ReportCard>
           <CardTitle>By Grade</CardTitle>
-          <div className="flex flex-col gap-2 text-sm">
+          <div className="flex flex-col gap-1 text-sm">
             {report.byGrade.map((s) => (
-              <div key={s.label} className="flex items-center justify-between">
+              <button
+                key={s.label}
+                type="button"
+                onClick={() => goToStock({ grade: [s.label] })}
+                className="flex items-center justify-between rounded-md px-1.5 py-1 text-left transition-colors hover:bg-surface-100"
+              >
                 <span className="text-surface-600">Grade {s.label}</span>
                 <span className="font-medium text-surface-900">{s.count}</span>
-              </div>
+              </button>
             ))}
           </div>
         </ReportCard>
