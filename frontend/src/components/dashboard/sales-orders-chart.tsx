@@ -9,8 +9,8 @@ export interface SalesOrdersPoint {
   orders: number
 }
 
-const SALES_COLOR = "#2a78d6"
-const ORDERS_COLOR = "#4a3aa7"
+const SALES_COLOR = "#7fa0d6"
+const ORDERS_COLOR = "#a684c4"
 
 const WIDTH = 560
 const HEIGHT = 220

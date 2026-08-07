@@ -10,7 +10,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-gradient-to-r from-brand-500 to-accent-blue-600 text-white shadow-[0_4px_14px_-4px_rgba(93,60,224,0.55)] hover:brightness-[1.06] active:brightness-95",
+          "bg-gradient-to-r from-brand-500 to-accent-blue-600 text-white shadow-[0_4px_14px_-4px_rgba(107,146,96,0.5)] hover:brightness-[1.06] active:brightness-95",
         secondary:
           "bg-card text-foreground border border-border shadow-sm hover:bg-surface-50 active:bg-surface-100",
         ghost: "text-foreground hover:bg-surface-100 active:bg-surface-200",

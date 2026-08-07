@@ -11,31 +11,31 @@ export const TONE_CLASSES: Record<Tone, { bg: string; chip: string; text: string
     bg: "from-tile-blue-from to-tile-blue-to",
     chip: "from-tile-blue-chip-from to-tile-blue-chip-to",
     text: "text-accent-blue-600",
-    line: "#4f6cff",
+    line: "#7fa0d6",
   },
   purple: {
     bg: "from-tile-purple-from to-tile-purple-to",
     chip: "from-tile-purple-chip-from to-tile-purple-chip-to",
     text: "text-brand-700",
-    line: "#7c3aed",
+    line: "#a684c4",
   },
   orange: {
     bg: "from-tile-orange-from to-tile-orange-to",
     chip: "from-tile-orange-chip-from to-tile-orange-chip-to",
     text: "text-warning-700",
-    line: "#f2750f",
+    line: "#d5915b",
   },
   green: {
     bg: "from-tile-green-from to-tile-green-to",
     chip: "from-tile-green-chip-from to-tile-green-chip-to",
     text: "text-success-700",
-    line: "#0d9c6c",
+    line: "#72aa7a",
   },
   cyan: {
     bg: "from-tile-cyan-from to-tile-cyan-to",
     chip: "from-tile-cyan-chip-from to-tile-cyan-chip-to",
     text: "text-cyan-700",
-    line: "#1c93b4",
+    line: "#63a3ad",
   },
 }
 

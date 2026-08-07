@@ -3,21 +3,21 @@
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
 
-  /* Enterprise blue/purple brand ramp */
-  --color-brand-50: #f4f5ff;
-  --color-brand-100: #eae8ff;
-  --color-brand-200: #d4d0ff;
-  --color-brand-300: #b3abff;
-  --color-brand-400: #8f7eff;
-  --color-brand-500: #6d54f7;
-  --color-brand-600: #5b3ce0;
-  --color-brand-700: #4b2fbb;
-  --color-brand-800: #3d2896;
-  --color-brand-900: #332278;
+  /* Pastel sage-green brand ramp, matching the logo */
+  --color-brand-50: #f3f8f1;
+  --color-brand-100: #e6f0e1;
+  --color-brand-200: #cde1c4;
+  --color-brand-300: #b0cea3;
+  --color-brand-400: #97bd88;
+  --color-brand-500: #7fab72;
+  --color-brand-600: #6b9260;
+  --color-brand-700: #577a4d;
+  --color-brand-800: #46613e;
+  --color-brand-900: #384d32;
 
-  --color-accent-blue-50: #eef6ff;
-  --color-accent-blue-500: #2f7bf6;
-  --color-accent-blue-600: #1d63dd;
+  --color-accent-blue-50: #eef7f6;
+  --color-accent-blue-500: #5fada3;
+  --color-accent-blue-600: #4b8f86;
 
   /* Neutral surface scale */
   --color-surface-0: #ffffff;
@@ -32,25 +32,25 @@
   --color-surface-800: #322f47;
   --color-surface-900: #1c1a2b;
 
-  /* Semantic status colors */
-  --color-success-50: #ecfdf5;
-  --color-success-500: #10b981;
-  --color-success-600: #059669;
-  --color-success-700: #047857;
+  /* Pastel semantic status colors */
+  --color-success-50: #eef7ec;
+  --color-success-500: #7fb088;
+  --color-success-600: #63976f;
+  --color-success-700: #4e7a5a;
 
-  --color-warning-50: #fffbeb;
-  --color-warning-500: #f59e0b;
-  --color-warning-600: #d97706;
-  --color-warning-700: #b45309;
+  --color-warning-50: #fdf6ea;
+  --color-warning-500: #e0ad63;
+  --color-warning-600: #c8944a;
+  --color-warning-700: #a97a39;
 
-  --color-danger-50: #fef2f2;
-  --color-danger-500: #ef4444;
-  --color-danger-600: #dc2626;
-  --color-danger-700: #b91c1c;
+  --color-danger-50: #fbeeee;
+  --color-danger-500: #d98f8f;
+  --color-danger-600: #c26e6e;
+  --color-danger-700: #a25555;
 
-  --color-info-50: #eff6ff;
-  --color-info-500: #3b82f6;
-  --color-info-600: #2563eb;
+  --color-info-50: #eef4fb;
+  --color-info-500: #7fa8d9;
+  --color-info-600: #5f89c2;
 
   /* White app-shell sidebar with the logo's pastel green accent */
   --color-sidebar: #ffffff;
@@ -62,30 +62,30 @@
   --color-sidebar-accent: #4b7043;
 
   /* Soft pastel gradient tiles (stat cards) */
-  --color-tile-blue-from: #dde9ff;
-  --color-tile-blue-to: #b7cdfb;
-  --color-tile-blue-chip-from: #6f9bff;
-  --color-tile-blue-chip-to: #4f6cff;
+  --color-tile-blue-from: #e6eefb;
+  --color-tile-blue-to: #cbdaf3;
+  --color-tile-blue-chip-from: #9fbbe6;
+  --color-tile-blue-chip-to: #7fa0d6;
 
-  --color-tile-purple-from: #f1e4ff;
-  --color-tile-purple-to: #ddc2fb;
-  --color-tile-purple-chip-from: #b366f7;
-  --color-tile-purple-chip-to: #7c3aed;
+  --color-tile-purple-from: #f1e9f7;
+  --color-tile-purple-to: #ddc9ec;
+  --color-tile-purple-chip-from: #c3a3d9;
+  --color-tile-purple-chip-to: #a684c4;
 
-  --color-tile-cyan-from: #d8f3fb;
-  --color-tile-cyan-to: #aee3f3;
-  --color-tile-cyan-chip-from: #38bce0;
-  --color-tile-cyan-chip-to: #1c93b4;
+  --color-tile-cyan-from: #e1f2f4;
+  --color-tile-cyan-to: #c2e2e6;
+  --color-tile-cyan-chip-from: #82bfc9;
+  --color-tile-cyan-chip-to: #63a3ad;
 
-  --color-tile-orange-from: #ffead9;
-  --color-tile-orange-to: #ffd0ae;
-  --color-tile-orange-chip-from: #fb923c;
-  --color-tile-orange-chip-to: #f2750f;
+  --color-tile-orange-from: #faedde;
+  --color-tile-orange-to: #f3d7b8;
+  --color-tile-orange-chip-from: #e6ae7b;
+  --color-tile-orange-chip-to: #d5915b;
 
-  --color-tile-green-from: #d8f5e3;
-  --color-tile-green-to: #b1ecca;
-  --color-tile-green-chip-from: #34d399;
-  --color-tile-green-chip-to: #0d9c6c;
+  --color-tile-green-from: #e6f2e6;
+  --color-tile-green-to: #c9e5c9;
+  --color-tile-green-chip-from: #93c399;
+  --color-tile-green-chip-to: #72aa7a;
 
   /* shadcn-style semantic tokens (light theme only) */
   --color-background: var(--color-surface-50);

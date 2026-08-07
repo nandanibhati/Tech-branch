@@ -335,7 +335,7 @@ export function ManualEntryPage() {
           <ArrowLeft className="size-3.5" /> {fromPurchaseOrder ? `Back to ${fromPurchaseOrder.poNumber}` : "Back to Stock List"}
         </button>
 
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-brand-500 to-accent-blue-600 px-6 py-6 shadow-[0_12px_32px_-12px_rgba(93,60,224,0.5)]">
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-brand-500 to-accent-blue-600 px-6 py-6 shadow-[0_12px_32px_-12px_rgba(107,146,96,0.5)]">
           <div className="absolute -top-10 -right-10 size-40 rounded-full bg-white/10" />
           <div className="absolute -bottom-14 right-24 size-32 rounded-full bg-white/10" />
           <div className="relative flex items-center gap-4">

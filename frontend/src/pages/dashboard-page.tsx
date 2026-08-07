@@ -38,14 +38,14 @@ import type { GradeLetter } from "@/types/device"
 const DASHBOARD_TILES_STORAGE_KEY = "techbranch:dashboard-stat-tiles"
 
 // Same fixed categorical order already used for Orders by Channel, reused for Brand Distribution.
-const CATEGORY_COLORS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#4a3aa7"]
+const CATEGORY_COLORS = ["#7fa0d6", "#e6ae7b", "#7fb088", "#e0ad63", "#a684c4"]
 const FALLBACK_COLOR = "#8b899f"
 const GRADE_COLORS: Record<GradeLetter, string> = {
-  A: "#10b981",
-  B: "#2f7bf6",
-  C: "#f59e0b",
-  D: "#ef4444",
-  E: "#4b5563",
+  A: "#7fb088",
+  B: "#7fa0d6",
+  C: "#e0ad63",
+  D: "#d98f8f",
+  E: "#8c7f88",
 }
 
 const STATUS_BADGE: Record<string, "success" | "warning" | "info" | "danger" | "default"> = {

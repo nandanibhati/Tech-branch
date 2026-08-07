@@ -41,11 +41,11 @@ export const WEEKLY_SALES_ORDERS: SalesOrdersPoint[] = Array.from({ length: 7 })
 })
 
 const CHANNEL_COLORS: Record<string, string> = {
-  eBay: "#2a78d6",
-  "Back Market": "#eb6834",
-  "Facebook Marketplace": "#1baf7a",
-  "Trade Shopkeeper": "#eda100",
-  "Private Customer": "#4a3aa7",
+  eBay: "#7fa0d6",
+  "Back Market": "#e6ae7b",
+  "Facebook Marketplace": "#7fb088",
+  "Trade Shopkeeper": "#e0ad63",
+  "Private Customer": "#a684c4",
 }
 
 export function computeOrdersByChannel(devices: Device[]): DonutSlice[] {
