@@ -7,6 +7,7 @@ import { devicesRouter } from "./routes/devices.js"
 import { ordersRouter } from "./routes/orders.js"
 import { partsRouter } from "./routes/parts.js"
 import { purchaseOrdersRouter } from "./routes/purchaseOrders.js"
+import { templatesRouter } from "./routes/templates.js"
 
 const app = express()
 
@@ -21,6 +22,7 @@ app.use("/api/devices", devicesRouter)
 app.use("/api/purchase-orders", purchaseOrdersRouter)
 app.use("/api/parts", partsRouter)
 app.use("/api/orders", ordersRouter)
+app.use("/api/templates", templatesRouter)
 
 app.use((err, req, res, next) => {
   console.error(err)

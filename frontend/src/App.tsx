@@ -5,6 +5,7 @@ import { DeviceStoreProvider } from "@/lib/device-store"
 import { OrderStoreProvider } from "@/lib/order-store"
 import { PartsStoreProvider } from "@/lib/parts-store"
 import { PurchaseOrderStoreProvider } from "@/lib/purchase-order-store"
+import { TemplateStoreProvider } from "@/lib/template-store"
 import { DashboardPage } from "@/pages/dashboard-page"
 import { GradingPage } from "@/pages/grading-page"
 import { ImeiLookupPage } from "@/pages/imei-lookup-page"
@@ -16,6 +17,7 @@ import { QualityCheckPage } from "@/pages/quality-check-page"
 import { ReportsPage } from "@/pages/reports-page"
 import { SalesOrdersPage } from "@/pages/sales-orders-page"
 import { StockListPage } from "@/pages/stock-list-page"
+import { TemplatesPage } from "@/pages/templates-page"
 
 function App() {
   return (
@@ -23,21 +25,24 @@ function App() {
       <PurchaseOrderStoreProvider>
         <PartsStoreProvider>
           <OrderStoreProvider>
-            <AppShell>
-              <Routes>
-                <Route path="/" element={<DashboardPage />} />
-                <Route path="/stock" element={<StockListPage />} />
-                <Route path="/stock/new" element={<ManualEntryPage />} />
-                <Route path="/stock/imei-lookup" element={<ImeiLookupPage />} />
-                <Route path="/grading" element={<GradingPage />} />
-                <Route path="/reports" element={<ReportsPage />} />
-                <Route path="/purchase" element={<PurchasePage />} />
-                <Route path="/purchase/:id" element={<PurchaseDetailPage />} />
-                <Route path="/parts" element={<PartsPage />} />
-                <Route path="/quality-check" element={<QualityCheckPage />} />
-                <Route path="/sales-orders" element={<SalesOrdersPage />} />
-              </Routes>
-            </AppShell>
+            <TemplateStoreProvider>
+              <AppShell>
+                <Routes>
+                  <Route path="/" element={<DashboardPage />} />
+                  <Route path="/stock" element={<StockListPage />} />
+                  <Route path="/stock/new" element={<ManualEntryPage />} />
+                  <Route path="/stock/imei-lookup" element={<ImeiLookupPage />} />
+                  <Route path="/grading" element={<GradingPage />} />
+                  <Route path="/reports" element={<ReportsPage />} />
+                  <Route path="/purchase" element={<PurchasePage />} />
+                  <Route path="/purchase/:id" element={<PurchaseDetailPage />} />
+                  <Route path="/parts" element={<PartsPage />} />
+                  <Route path="/quality-check" element={<QualityCheckPage />} />
+                  <Route path="/sales-orders" element={<SalesOrdersPage />} />
+                  <Route path="/templates" element={<TemplatesPage />} />
+                </Routes>
+              </AppShell>
+            </TemplateStoreProvider>
           </OrderStoreProvider>
         </PartsStoreProvider>
       </PurchaseOrderStoreProvider>
