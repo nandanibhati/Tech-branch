@@ -29,6 +29,7 @@ import {
   StatusChip,
   WarrantyBadge,
 } from "@/components/stock/device-badges"
+import { TECHNICIAN_NAMES } from "@/data/mock-devices"
 import {
   DEVICE_STATUS_META,
   type DataWipeStatus,
@@ -388,12 +389,19 @@ function RepairTab({
         {editMode && form ? (
           <div className="grid grid-cols-3 gap-x-4 gap-y-3">
             <EditField label="Repair Guy / Technician" htmlFor="edit-technician">
-              <Input
-                id="edit-technician"
-                value={form.assignedTechnician}
-                onChange={(e) => onFormChange("assignedTechnician", e.target.value)}
-                placeholder="e.g. Repair Guy A — leave blank for Internal Repair"
-              />
+              <Select
+                value={form.assignedTechnician || undefined}
+                onValueChange={(v) => onFormChange("assignedTechnician", v)}
+              >
+                <SelectTrigger id="edit-technician" className="w-full">
+                  <SelectValue placeholder="Internal Repair" />
+                </SelectTrigger>
+                <SelectContent>
+                  {TECHNICIAN_NAMES.map((name) => (
+                    <SelectItem key={name} value={name}>{name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </EditField>
             <EditField label="Date Item Given" htmlFor="edit-date-item-given">
               <Input

@@ -29,6 +29,7 @@ import {
 } from "@/components/stock/device-badges"
 import { useDeviceStore } from "@/lib/device-store"
 import { cn } from "@/lib/utils"
+import { TECHNICIAN_NAMES } from "@/data/mock-devices"
 import {
   DEVICE_STATUS_META,
   type DataWipeStatus,
@@ -527,7 +528,7 @@ export function ManualEntryPage() {
                   id="action"
                   value={form.action}
                   onChange={(e) => set("action", e.target.value)}
-                  placeholder="e.g. Send to Repair Guy A"
+                  placeholder="e.g. Send to Callum Reed"
                 />
               </FormRow>
             </div>
@@ -536,12 +537,19 @@ export function ManualEntryPage() {
           <SectionCard title="Repair (if sent for repair)" icon={Wrench} tone="purple">
             <div className="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-3">
               <FormRow label="Repair Guy / Technician" htmlFor="assignedTechnician">
-                <Input
-                  id="assignedTechnician"
-                  value={form.assignedTechnician}
-                  onChange={(e) => set("assignedTechnician", e.target.value)}
-                  placeholder="e.g. Repair Guy A — leave blank for Internal Repair"
-                />
+                <Select
+                  value={form.assignedTechnician || undefined}
+                  onValueChange={(v) => set("assignedTechnician", v)}
+                >
+                  <SelectTrigger id="assignedTechnician" className="w-full">
+                    <SelectValue placeholder="Internal Repair" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {TECHNICIAN_NAMES.map((name) => (
+                      <SelectItem key={name} value={name}>{name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </FormRow>
               <FormRow label="Date Item Given" htmlFor="dateItemGiven">
                 <Input

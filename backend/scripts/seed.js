@@ -216,7 +216,7 @@ function buildRepairTimeline(status, purchaseDate, tech) {
     events.push({
       id: "ev-repair",
       date: repairDate,
-      label: `Sent to ${tech.name} (${tech.code})`,
+      label: `Sent to ${tech.name}`,
       technician: tech.name,
       cost: partsCost + labourCost,
     })
@@ -286,7 +286,7 @@ function generateDevice(index, batchNo, batchOffsetDays) {
     faultMentioned: pick(FAULTS),
     faultIdentified: pick(FAULTS),
     furtherNotes: pick(FURTHER_NOTES),
-    action: actionForStatus(status, tech?.code),
+    action: actionForStatus(status, tech?.name),
     grade,
     status,
     icloudStatus,
