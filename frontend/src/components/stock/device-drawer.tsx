@@ -37,6 +37,7 @@ import {
   type GradeLetter,
   type ICloudStatus,
   type QcChecklistItem,
+  type RepairTimelineEvent,
   type SoldToChannel,
   type WarrantyStatus,
 } from "@/types/device"
@@ -72,6 +73,10 @@ interface EditableFields {
   repairPartsCost: string
   repairLabourCost: string
   partsUsed: string
+  dateItemGiven: string
+  dateReturned: string
+  repairIssue: string
+  repairNotes: string
   // QC
   gradeScreen: GradeLetter
   gradeBody: GradeLetter
@@ -109,6 +114,11 @@ function formFromDevice(device: Device): EditableFields {
     repairPartsCost: String(device.repairPartsCost),
     repairLabourCost: String(device.repairLabourCost),
     partsUsed: device.partsUsed.join("\n"),
+    // Transient — logging a new repair event, not derived from the device itself.
+    dateItemGiven: "",
+    dateReturned: "",
+    repairIssue: "",
+    repairNotes: "",
     gradeScreen: device.grade.screen,
     gradeBody: device.grade.body,
     qcResult: device.qcResult,
@@ -376,16 +386,41 @@ function RepairTab({
       <div>
         <SectionHeading title="Repair" />
         {editMode && form ? (
-          <div className="grid grid-cols-2 gap-x-4 gap-y-3">
-            <EditField label="Assigned Technician" htmlFor="edit-technician">
+          <div className="grid grid-cols-3 gap-x-4 gap-y-3">
+            <EditField label="Repair Guy / Technician" htmlFor="edit-technician">
               <Input
                 id="edit-technician"
                 value={form.assignedTechnician}
                 onChange={(e) => onFormChange("assignedTechnician", e.target.value)}
-                placeholder="Leave blank for Internal Repair"
+                placeholder="e.g. Repair Guy A — leave blank for Internal Repair"
               />
             </EditField>
-            <div />
+            <EditField label="Date Item Given" htmlFor="edit-date-item-given">
+              <Input
+                id="edit-date-item-given"
+                type="date"
+                value={form.dateItemGiven}
+                onChange={(e) => onFormChange("dateItemGiven", e.target.value)}
+              />
+            </EditField>
+            <EditField label="Date Returned" htmlFor="edit-date-returned">
+              <Input
+                id="edit-date-returned"
+                type="date"
+                value={form.dateReturned}
+                onChange={(e) => onFormChange("dateReturned", e.target.value)}
+              />
+            </EditField>
+            <div className="col-span-3">
+              <EditField label="Issue" htmlFor="edit-repair-issue">
+                <Input
+                  id="edit-repair-issue"
+                  value={form.repairIssue}
+                  onChange={(e) => onFormChange("repairIssue", e.target.value)}
+                  placeholder="e.g. LCD Replacement"
+                />
+              </EditField>
+            </div>
             <EditField label="Parts Cost" htmlFor="edit-parts-cost">
               <Input
                 id="edit-parts-cost"
@@ -406,7 +441,24 @@ function RepairTab({
                 onChange={(e) => onFormChange("repairLabourCost", e.target.value)}
               />
             </EditField>
-            <div className="col-span-2">
+            <EditField label="Total Cost" htmlFor="edit-repair-total-cost">
+              <Input
+                id="edit-repair-total-cost"
+                disabled
+                value={((Number(form.repairPartsCost) || 0) + (Number(form.repairLabourCost) || 0)).toFixed(2)}
+              />
+            </EditField>
+            <div className="col-span-3">
+              <EditField label="Further Notes" htmlFor="edit-repair-notes">
+                <Textarea
+                  id="edit-repair-notes"
+                  value={form.repairNotes}
+                  onChange={(e) => onFormChange("repairNotes", e.target.value)}
+                  placeholder="e.g. Have to send back again as wasn't fitted properly"
+                />
+              </EditField>
+            </div>
+            <div className="col-span-3">
               <EditField label="Parts Used (one per line)" htmlFor="edit-parts-used">
                 <Textarea
                   id="edit-parts-used"
@@ -766,7 +818,34 @@ export function DeviceDrawer({
 
   const handleSave = () => {
     if (!device || !form) return
+
+    const repairPartsCost = Number(form.repairPartsCost) || 0
+    const repairLabourCost = Number(form.repairLabourCost) || 0
+    let repairTimeline: RepairTimelineEvent[] = device.repairTimeline
+    if (form.dateItemGiven || form.repairIssue.trim() || form.dateReturned) {
+      const technician = form.assignedTechnician.trim()
+      const label = technician
+        ? form.dateReturned
+          ? `Repaired by ${technician}`
+          : `Sent to ${technician}`
+        : form.dateReturned
+          ? "Internal Repair — Completed"
+          : "Internal Repair"
+      repairTimeline = [
+        ...device.repairTimeline,
+        {
+          id: `ev-${Date.now()}`,
+          date: form.dateItemGiven || new Date().toISOString().slice(0, 10),
+          label,
+          technician: technician || undefined,
+          note: [form.repairIssue.trim(), form.repairNotes.trim()].filter(Boolean).join(" — ") || undefined,
+          cost: repairPartsCost + repairLabourCost || undefined,
+        },
+      ]
+    }
+
     onUpdateDevice(device.id, {
+      repairTimeline,
       manufacturer: form.manufacturer.trim().toUpperCase() || device.manufacturer,
       model: form.model.trim() || device.model,
       capacity: form.capacity.trim(),
@@ -784,8 +863,8 @@ export function DeviceDrawer({
       icloudStatus: form.icloudStatus,
       warranty: form.warranty,
       assignedTechnician: form.assignedTechnician.trim() || undefined,
-      repairPartsCost: Number(form.repairPartsCost) || 0,
-      repairLabourCost: Number(form.repairLabourCost) || 0,
+      repairPartsCost,
+      repairLabourCost,
       partsUsed: form.partsUsed
         .split("\n")
         .map((p) => p.trim())
