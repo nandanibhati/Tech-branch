@@ -112,7 +112,7 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
             const itemClassName = cn(
               "group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] font-medium transition-colors",
               active && !hasChildren
-                ? "bg-sidebar-active text-white shadow-[0_4px_14px_-4px_rgba(91,60,224,0.5)]"
+                ? "bg-sidebar-active text-white shadow-[0_4px_14px_-4px_rgba(93,140,80,0.5)]"
                 : active && hasChildren
                   ? "bg-sidebar-active/90 text-white"
                   : item.path
@@ -122,7 +122,9 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
             )
             const iconClassName = cn(
               "size-[18px] shrink-0",
-              active ? "text-sidebar-accent" : "text-sidebar-muted/70 group-hover:text-sidebar-foreground"
+              // Active icons sit on the filled bg-sidebar-active pill, so they need white,
+              // not the sidebar-accent tone (which is for text/icons with no fill behind them).
+              active ? "text-white" : "text-sidebar-muted/70 group-hover:text-sidebar-foreground"
             )
 
             const rowContent = (

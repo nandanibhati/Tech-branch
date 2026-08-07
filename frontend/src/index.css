@@ -52,14 +52,14 @@
   --color-info-500: #3b82f6;
   --color-info-600: #2563eb;
 
-  /* Dark navy app-shell sidebar with brand-purple accents */
-  --color-sidebar: #12102a;
-  --color-sidebar-elevated: #1c1a3a;
-  --color-sidebar-border: #2a2752;
-  --color-sidebar-foreground: #e8e6f7;
-  --color-sidebar-muted: #918dbd;
-  --color-sidebar-active: #5b3ce0;
-  --color-sidebar-accent: #ffffff;
+  /* White app-shell sidebar with the logo's pastel green accent */
+  --color-sidebar: #ffffff;
+  --color-sidebar-elevated: #f2f7f0;
+  --color-sidebar-border: #e6e6f0;
+  --color-sidebar-foreground: #1c1a2b;
+  --color-sidebar-muted: #6a6880;
+  --color-sidebar-active: #83ab78;
+  --color-sidebar-accent: #4b7043;
 
   /* Soft pastel gradient tiles (stat cards) */
   --color-tile-blue-from: #dde9ff;
