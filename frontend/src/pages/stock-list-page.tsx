@@ -52,9 +52,14 @@ function matchesFilters(device: Device, search: string, filters: StockFilters): 
 export function StockListPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { devices, updateDevice, removeDevices, importDevices } = useDeviceStore()
+  const { devices: allDevices, updateDevice, removeDevices, importDevices } = useDeviceStore()
+  // Devices marked "Parts Only" move to Parts Inventory instead of staying in the sellable stock list.
+  const devices = useMemo(() => allDevices.filter((d) => d.status !== "parts_only"), [allDevices])
   const [search, setSearch] = useState("")
-  const [filters, setFilters] = useState<StockFilters>(EMPTY_FILTERS)
+  const [filters, setFilters] = useState<StockFilters>(() => {
+    const state = location.state as { presetFilters?: Partial<StockFilters> } | null
+    return state?.presetFilters ? { ...EMPTY_FILTERS, ...state.presetFilters } : EMPTY_FILTERS
+  })
   const [density, setDensity] = useState<Density>("comfortable")
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})

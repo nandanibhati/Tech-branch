@@ -1,5 +1,5 @@
 import { type FormEvent, useMemo, useState } from "react"
-import { AlertTriangle, ArrowDownCircle, ArrowUpCircle, Package, Pencil, Plus, Trash2, Wallet } from "lucide-react"
+import { AlertTriangle, ArrowDownCircle, ArrowUpCircle, Package, PackageOpen, Pencil, Plus, Trash2, Wallet } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -16,9 +16,13 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Toast, type ToastState } from "@/components/ui/toast"
 import { StatTileRow, type StatTileData } from "@/components/stock/stat-tiles"
+import { DeviceImage } from "@/components/stock/device-image"
+import { DeviceDrawer } from "@/components/stock/device-drawer"
+import { useDeviceStore } from "@/lib/device-store"
 import { usePartsStore } from "@/lib/parts-store"
 import { cn } from "@/lib/utils"
 import { formatGBP } from "@/lib/format"
+import type { Device } from "@/types/device"
 import type { Part } from "@/types/part"
 
 interface PartFormState {
@@ -66,6 +70,7 @@ function slugify(name: string) {
 
 export function PartsPage() {
   const { parts, addPart, updatePart, removePart, usePart } = usePartsStore()
+  const { devices, updateDevice } = useDeviceStore()
   const [toast, setToast] = useState<ToastState | null>(null)
   const notify = (message: string, variant: ToastState["variant"] = "success") =>
     setToast({ id: Date.now(), message, variant })
@@ -201,6 +206,25 @@ export function PartsPage() {
   const totalUnits = useMemo(() => parts.reduce((s, p) => s + p.quantityInStock, 0), [parts])
   const totalValue = useMemo(() => parts.reduce((s, p) => s + p.quantityInStock * p.unitCost, 0), [parts])
 
+  // Devices marked "Parts Only" leave the sellable Stock List and land here for the
+  // parts team to salvage from.
+  const partedOutDevices = useMemo(() => devices.filter((d) => d.status === "parts_only"), [devices])
+  const [deviceDrawerId, setDeviceDrawerId] = useState<string | null>(null)
+  const [deviceDrawerOpen, setDeviceDrawerOpen] = useState(false)
+  const drawerDevice = useMemo(
+    () => devices.find((d) => d.id === deviceDrawerId) ?? null,
+    [devices, deviceDrawerId]
+  )
+  const openDeviceDrawer = (device: Device) => {
+    setDeviceDrawerId(device.id)
+    setDeviceDrawerOpen(true)
+  }
+  const handleUpdateDevice = (id: string, patch: Partial<Device>) => {
+    updateDevice(id, patch).catch((err) => {
+      notify(err instanceof Error ? err.message : "Failed to update device.", "info")
+    })
+  }
+
   const tiles: StatTileData[] = [
     { label: "Distinct Parts", value: String(parts.length), icon: Package, tone: "blue" },
     { label: "Total Units", value: String(totalUnits), icon: Package, tone: "purple" },
@@ -289,7 +313,62 @@ export function PartsPage() {
             </TableBody>
           </Table>
         </div>
+
+        <div>
+          <div className="mb-2 flex items-center gap-2">
+            <PackageOpen className="size-4 text-surface-500" />
+            <h2 className="text-sm font-semibold text-surface-900">
+              Devices Being Parted Out ({partedOutDevices.length})
+            </h2>
+          </div>
+          <div className="rounded-xl border border-surface-200 bg-card shadow-soft">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-auto">Device</TableHead>
+                  <TableHead className="w-28">SKU</TableHead>
+                  <TableHead className="w-40">IMEI</TableHead>
+                  <TableHead className="w-24">Colour</TableHead>
+                  <TableHead className="w-28">Battery</TableHead>
+                  <TableHead className="w-40">Fault</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {partedOutDevices.map((d) => (
+                  <TableRow key={d.id} className="cursor-pointer" onClick={() => openDeviceDrawer(d)}>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <DeviceImage manufacturer={d.manufacturer} className="size-8 shrink-0" />
+                        <span className="font-medium text-surface-900">{d.manufacturer} {d.model}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell>{d.sku}</TableCell>
+                    <TableCell className="font-mono text-xs">{d.imei}</TableCell>
+                    <TableCell>{d.colour || "—"}</TableCell>
+                    <TableCell>{d.batteryHealth}%</TableCell>
+                    <TableCell className="text-surface-500">{d.faultIdentified || d.faultMentioned || "—"}</TableCell>
+                  </TableRow>
+                ))}
+                {partedOutDevices.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
+                      No devices currently marked Parts Only.
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </div>
       </div>
+
+      <DeviceDrawer
+        device={drawerDevice}
+        open={deviceDrawerOpen}
+        onOpenChange={setDeviceDrawerOpen}
+        initialTab="device"
+        onUpdateDevice={handleUpdateDevice}
+      />
 
       <Sheet open={editSheetOpen} onOpenChange={setEditSheetOpen}>
         <SheetContent widthClassName="w-full sm:max-w-md">
