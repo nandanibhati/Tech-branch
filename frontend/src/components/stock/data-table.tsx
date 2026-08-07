@@ -142,7 +142,7 @@ export function DataTable(props: DataTableProps) {
       <div className="flex items-center justify-end border-b border-surface-200 px-3 py-2">
         <ColumnVisibilityMenu columns={toggleableColumns} />
       </div>
-      <div className="thin-scrollbar overflow-x-auto">
+      <div className="thin-scrollbar max-h-[calc(100vh-260px)] overflow-auto">
         <Table style={{ width: table.getTotalSize() }}>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (

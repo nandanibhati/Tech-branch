@@ -2,7 +2,6 @@ import { createColumnHelper } from "@tanstack/react-table"
 
 import { cn } from "@/lib/utils"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Badge } from "@/components/ui/badge"
 import { Label } from "@/components/ui/label"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -246,15 +245,6 @@ export function buildColumns(
       header: "Further Notes",
       size: 190,
       cell: (info) => <span className="text-surface-500">{info.getValue() || "—"}</span>,
-    }),
-    columnHelper.accessor("action", {
-      header: "Action",
-      size: 210,
-      cell: (info) => (
-        <Badge variant="outline" className="font-normal">
-          {info.getValue()}
-        </Badge>
-      ),
     }),
     columnHelper.accessor("grade", {
       header: "Grade",
