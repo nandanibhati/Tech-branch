@@ -13,10 +13,12 @@ const SettingSchema = new Schema(
     dateFormat: { type: String, enum: ["DD/MM/YYYY", "MM/DD/YYYY", "YYYY-MM-DD"], default: "DD/MM/YYYY" },
     defaultWarranty: { type: String, enum: ["In Warranty", "Out of Warranty"], default: "Out of Warranty" },
     lowStockThreshold: { type: Number, default: 3 },
+    dataWipeDeadlineDays: { type: Number, default: 3 },
 
     notifyLowStock: { type: Boolean, default: true },
     notifyQcFailures: { type: Boolean, default: true },
     notifyIcloudLocked: { type: Boolean, default: true },
+    notifyDwfOverdue: { type: Boolean, default: true },
 
     technicians: {
       type: [String],

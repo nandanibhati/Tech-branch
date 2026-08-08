@@ -199,6 +199,20 @@ export function SettingsPage() {
                     Models at or below this stock count show up as Critical/Low on the dashboard.
                   </p>
                 </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="dataWipeDeadlineDays">Data Wipe Deadline (days)</Label>
+                  <Input
+                    id="dataWipeDeadlineDays"
+                    type="number"
+                    min={1}
+                    value={form.dataWipeDeadlineDays}
+                    onChange={(e) => set("dataWipeDeadlineDays", Number(e.target.value) || 1)}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    When a device is marked DWF, its deadline auto-fills to this many days out (still editable per
+                    device).
+                  </p>
+                </div>
               </SettingsSection>
 
               <SettingsSection title="Notifications" description="Alerts surfaced on the dashboard.">
@@ -219,6 +233,12 @@ export function SettingsPage() {
                   description="Notify when a device is blocked from listing due to iCloud lock."
                   checked={form.notifyIcloudLocked}
                   onCheckedChange={(v) => set("notifyIcloudLocked", v)}
+                />
+                <ToggleRow
+                  label="Data wipe overdue"
+                  description="Notify when a DWF device passes its data-wipe deadline."
+                  checked={form.notifyDwfOverdue}
+                  onCheckedChange={(v) => set("notifyDwfOverdue", v)}
                 />
               </SettingsSection>
 

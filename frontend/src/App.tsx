@@ -8,6 +8,7 @@ import { PurchaseOrderStoreProvider } from "@/lib/purchase-order-store"
 import { SettingsStoreProvider } from "@/lib/settings-store"
 import { TemplateStoreProvider } from "@/lib/template-store"
 import { DashboardPage } from "@/pages/dashboard-page"
+import { DataWipePage } from "@/pages/data-wipe-page"
 import { GradingPage } from "@/pages/grading-page"
 import { ImeiLookupPage } from "@/pages/imei-lookup-page"
 import { ManualEntryPage } from "@/pages/manual-entry-page"
@@ -36,6 +37,7 @@ function App() {
                     <Route path="/stock/new" element={<ManualEntryPage />} />
                     <Route path="/stock/imei-lookup" element={<ImeiLookupPage />} />
                     <Route path="/grading" element={<GradingPage />} />
+                    <Route path="/data-wipe" element={<DataWipePage />} />
                     <Route path="/reports" element={<ReportsPage />} />
                     <Route path="/purchase" element={<PurchasePage />} />
                     <Route path="/purchase/:id" element={<PurchaseDetailPage />} />

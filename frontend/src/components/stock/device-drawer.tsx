@@ -29,6 +29,7 @@ import {
   StatusChip,
   WarrantyBadge,
 } from "@/components/stock/device-badges"
+import { addDaysFromToday, dwfState } from "@/lib/dwf"
 import { useSettingsStore } from "@/lib/settings-store"
 import {
   statusLabel,
@@ -64,6 +65,7 @@ interface EditableFields {
   faultIdentified: string
   furtherNotes: string
   dataWipeStatus: DataWipeStatus
+  dataWipeDeadline: string
   status: DeviceStatus
   icloudStatus: ICloudStatus
   warranty: WarrantyStatus
@@ -106,6 +108,7 @@ function formFromDevice(device: Device): EditableFields {
     faultIdentified: device.faultIdentified,
     furtherNotes: device.furtherNotes,
     dataWipeStatus: device.dataWipeStatus,
+    dataWipeDeadline: device.dataWipeDeadline ?? "",
     status: device.status,
     icloudStatus: device.icloudStatus,
     warranty: device.warranty,
@@ -284,7 +287,15 @@ function OverviewTab({
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <EditField label="Data Wipe" htmlFor="edit-dwp">
-            <Select value={form.dataWipeStatus} onValueChange={(v) => onFormChange("dataWipeStatus", v as DataWipeStatus)}>
+            <Select
+              value={form.dataWipeStatus}
+              onValueChange={(v) => {
+                onFormChange("dataWipeStatus", v as DataWipeStatus)
+                if (v === "DWF" && !form.dataWipeDeadline) {
+                  onFormChange("dataWipeDeadline", addDaysFromToday(settings.dataWipeDeadlineDays))
+                }
+              }}
+            >
               <SelectTrigger id="edit-dwp" className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {visibleDataWipeStatuses(settings).map((v) => (
@@ -293,6 +304,16 @@ function OverviewTab({
               </SelectContent>
             </Select>
           </EditField>
+          {form.dataWipeStatus === "DWF" && (
+            <EditField label="Wipe Deadline" htmlFor="edit-dwp-deadline">
+              <Input
+                id="edit-dwp-deadline"
+                type="date"
+                value={form.dataWipeDeadline}
+                onChange={(e) => onFormChange("dataWipeDeadline", e.target.value)}
+              />
+            </EditField>
+          )}
           <EditField label="Status" htmlFor="edit-status">
             <Select value={form.status} onValueChange={(v) => onFormChange("status", v as DeviceStatus)}>
               <SelectTrigger id="edit-status" className="w-full"><SelectValue /></SelectTrigger>
@@ -364,6 +385,11 @@ function OverviewTab({
 
       <div className="flex flex-wrap gap-2">
         <DataWipeBadge status={device.dataWipeStatus} />
+        {device.dataWipeStatus === "DWF" && device.dataWipeDeadline && (
+          <Badge variant={dwfState(device) === "overdue" ? "danger" : "warning"} className="rounded-full">
+            {dwfState(device) === "overdue" ? "Wipe overdue" : `Wipe by ${formatDate(device.dataWipeDeadline)}`}
+          </Badge>
+        )}
         <StatusChip status={device.status} />
         <ICloudBadge status={device.icloudStatus} />
         <WarrantyBadge status={device.warranty} />
@@ -870,6 +896,7 @@ export function DeviceDrawer({
       faultIdentified: form.faultIdentified.trim(),
       furtherNotes: form.furtherNotes.trim(),
       dataWipeStatus: form.dataWipeStatus,
+      dataWipeDeadline: form.dataWipeStatus === "DWF" ? form.dataWipeDeadline || undefined : undefined,
       status: form.status,
       icloudStatus: form.icloudStatus,
       warranty: form.warranty,

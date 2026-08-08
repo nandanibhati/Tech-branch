@@ -19,6 +19,7 @@ import {
   Settings,
   ShoppingBag,
   ShoppingCart,
+  Timer,
   Users,
 } from "lucide-react"
 
@@ -54,6 +55,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Grading", icon: Award, path: "/grading" },
   { label: "Parts Inventory", icon: PackageSearch, path: "/parts" },
   { label: "Quality Check", icon: ClipboardCheck, path: "/quality-check" },
+  { label: "Data Wipe", icon: Timer, path: "/data-wipe" },
   { label: "eBay Integration", icon: ShoppingBag },
   { label: "Sales & Orders", icon: Receipt, path: "/sales-orders" },
   { label: "Templates", icon: MessageSquareText, path: "/templates" },

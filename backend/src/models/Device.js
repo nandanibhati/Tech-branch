@@ -40,6 +40,7 @@ const DeviceSchema = new Schema(
     purchaseOrderId: { type: String, index: true },
     enteredBy: String,
     dataWipeStatus: { type: String, enum: ["DWP", "DWF"], required: true },
+    dataWipeDeadline: String,
 
     manufacturer: { type: String, required: true },
     model: { type: String, required: true },

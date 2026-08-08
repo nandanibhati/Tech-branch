@@ -9,6 +9,7 @@ import type {
 } from "@/types/device"
 import { DEVICE_STATUS_META } from "@/types/device"
 import { formatGBP } from "@/lib/format"
+import { isDwfOverdue } from "@/lib/dwf"
 
 export type TileTone = "blue" | "purple" | "orange" | "green" | "cyan"
 
@@ -30,6 +31,7 @@ export type TileIconKey =
   | "Wallet"
   | "ShoppingBag"
   | "ShieldAlert"
+  | "Timer"
 
 export type TileMetric =
   | { type: "total" }
@@ -40,6 +42,7 @@ export type TileMetric =
   | { type: "grade"; value: GradeLetter }
   | { type: "soldTo"; value: SoldToChannel }
   | { type: "totalPurchaseCost" }
+  | { type: "dwfOverdue" }
 
 export interface TileConfig {
   id: string
@@ -67,6 +70,8 @@ export function computeTileValue(devices: Device[], metric: TileMetric): number 
       return devices.filter((d) => d.soldTo === metric.value).length
     case "totalPurchaseCost":
       return devices.reduce((sum, d) => sum + d.purchasePrice + d.additionalCost, 0)
+    case "dwfOverdue":
+      return devices.filter(isDwfOverdue).length
   }
 }
 
@@ -96,6 +101,8 @@ export function describeMetric(metric: TileMetric): string {
       return `Sold To = ${metric.value}`
     case "totalPurchaseCost":
       return "Sum of purchase + additional cost"
+    case "dwfOverdue":
+      return "DWF devices past their data-wipe deadline"
   }
 }
 

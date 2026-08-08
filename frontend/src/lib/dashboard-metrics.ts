@@ -1,6 +1,7 @@
 import type { Device } from "@/types/device"
 import type { SalesOrdersPoint } from "@/components/dashboard/sales-orders-chart"
 import type { DonutSlice } from "@/components/dashboard/orders-donut"
+import { isDwfOverdue } from "@/lib/dwf"
 
 // Deterministic PRNG — the weekly sales/orders trend has no backend equivalent
 // yet (there's no orders history endpoint), so it stays synthetic for now.
@@ -127,13 +128,23 @@ export function computeRecentAlerts(
   devices: Device[],
   lowStockItems: LowStockRow[],
   recentEbayOrders: EbayOrderRow[],
-  notify: { lowStock: boolean; qcFailures: boolean; icloudLocked: boolean }
+  notify: { lowStock: boolean; qcFailures: boolean; icloudLocked: boolean; dwfOverdue: boolean }
 ): AlertRow[] {
   const lockedCount = devices.filter((d) => d.icloudStatus === "LOCKED").length
   const qcFailedCount = devices.filter((d) => d.status === "qc_failed").length
   const criticalStock = lowStockItems.filter((r) => r.status === "Critical").length
+  const dwfOverdueCount = devices.filter(isDwfOverdue).length
 
   const alerts: AlertRow[] = []
+
+  if (notify.dwfOverdue && dwfOverdueCount > 0) {
+    alerts.push({
+      id: "alert-dwf",
+      icon: "warning",
+      title: `${dwfOverdueCount} device${dwfOverdueCount === 1 ? "" : "s"} overdue for data wipe`,
+      subtitle: "Past their DWF deadline — see Data Wipe",
+    })
+  }
 
   if (notify.lowStock) {
     alerts.push({

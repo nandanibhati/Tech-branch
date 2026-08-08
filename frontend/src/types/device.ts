@@ -60,6 +60,7 @@ export interface Device {
   purchaseOrderId?: string
   enteredBy?: string
   dataWipeStatus: DataWipeStatus
+  dataWipeDeadline?: string
 
   manufacturer: string
   model: string
@@ -105,6 +106,9 @@ export interface Device {
   returnDetails?: string
 
   imageUrl?: string
+
+  createdAt?: string
+  updatedAt?: string
 }
 
 export const DEVICE_STATUS_META: Record<

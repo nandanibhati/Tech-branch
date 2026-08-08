@@ -1,0 +1,176 @@
+import { useMemo, useState } from "react"
+import { CheckCircle2, ShieldAlert } from "lucide-react"
+
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Toast, type ToastState } from "@/components/ui/toast"
+import { DeviceImage } from "@/components/stock/device-image"
+import { DeviceDrawer } from "@/components/stock/device-drawer"
+import { daysUntilDeadline, dwfState } from "@/lib/dwf"
+import { useDeviceStore } from "@/lib/device-store"
+import type { Device } from "@/types/device"
+
+function DeadlineNote({ deadline }: { deadline: string }) {
+  const days = daysUntilDeadline(deadline)
+  if (days < 0) return <span className="text-danger-600">Overdue by {Math.abs(days)} day{Math.abs(days) === 1 ? "" : "s"}</span>
+  if (days === 0) return <span className="text-warning-600">Due today</span>
+  return <span className="text-muted-foreground">Due in {days} day{days === 1 ? "" : "s"}</span>
+}
+
+export function DataWipePage() {
+  const { devices, updateDevice } = useDeviceStore()
+  const [toast, setToast] = useState<ToastState | null>(null)
+  const [drawerDeviceId, setDrawerDeviceId] = useState<string | null>(null)
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const notify = (message: string, variant: ToastState["variant"] = "success") =>
+    setToast({ id: Date.now(), message, variant })
+
+  const pending = useMemo(
+    () =>
+      devices
+        .filter((d) => dwfState(d) === "overdue" || dwfState(d) === "pending")
+        .sort((a, b) => {
+          const aDeadline = a.dataWipeDeadline ?? "9999-99-99"
+          const bDeadline = b.dataWipeDeadline ?? "9999-99-99"
+          return aDeadline.localeCompare(bDeadline)
+        }),
+    [devices]
+  )
+
+  const overdueCount = pending.filter((d) => dwfState(d) === "overdue").length
+
+  const recentlyDone = useMemo(
+    () =>
+      devices
+        .filter((d) => dwfState(d) === "done")
+        .sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""))
+        .slice(0, 10),
+    [devices]
+  )
+
+  const drawerDevice = useMemo(() => devices.find((d) => d.id === drawerDeviceId) ?? null, [devices, drawerDeviceId])
+
+  const openDevice = (device: Device) => {
+    setDrawerDeviceId(device.id)
+    setDrawerOpen(true)
+  }
+
+  const handleDeadlineChange = (device: Device, deadline: string) => {
+    updateDevice(device.id, { dataWipeDeadline: deadline }).catch((err) =>
+      notify(err instanceof Error ? err.message : "Failed to update deadline.", "info")
+    )
+  }
+
+  const handleMarkDone = (device: Device) => {
+    updateDevice(device.id, { dataWipeStatus: "DWP" })
+      .then(() => notify(`${device.model} marked as wiped.`))
+      .catch((err) => notify(err instanceof Error ? err.message : "Failed to update device.", "info"))
+  }
+
+  const handleUpdateDevice = (id: string, patch: Partial<Device>) => {
+    updateDevice(id, patch).catch((err) => notify(err instanceof Error ? err.message : "Failed to update device.", "info"))
+  }
+
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="mx-auto flex max-w-4xl flex-col gap-5 px-6 py-6">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-surface-900">Data Wipe</h1>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            {pending.length} device{pending.length === 1 ? "" : "s"} awaiting data wipe.
+            {overdueCount > 0 && <span className="text-danger-600"> {overdueCount} overdue.</span>}
+          </p>
+        </div>
+
+        {pending.length === 0 ? (
+          <p className="rounded-xl border border-surface-200 bg-card p-6 text-center text-sm text-muted-foreground shadow-soft">
+            Nothing waiting — every DWF device has a clean deadline or has been wiped.
+          </p>
+        ) : (
+          <div className="flex flex-col gap-2">
+            {pending.map((device) => {
+              const state = dwfState(device)
+              return (
+                <div
+                  key={device.id}
+                  className="flex items-center gap-3 rounded-xl border border-surface-200 bg-card p-3 shadow-soft"
+                >
+                  <button type="button" onClick={() => openDevice(device)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+                    <DeviceImage manufacturer={device.manufacturer} className="size-12 shrink-0" />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-medium text-surface-900">{device.model}</div>
+                      <div className="mt-0.5 flex items-center gap-1.5 text-xs text-surface-500">
+                        <span className="font-mono">{device.imei}</span>
+                        <span>·</span>
+                        <span>{device.sku}</span>
+                      </div>
+                    </div>
+                  </button>
+
+                  <div className="flex shrink-0 items-center gap-3">
+                    <div className="flex flex-col items-end gap-0.5">
+                      <Input
+                        type="date"
+                        value={device.dataWipeDeadline ?? ""}
+                        onChange={(e) => handleDeadlineChange(device, e.target.value)}
+                        onClick={(e) => e.stopPropagation()}
+                        className="h-7 w-[140px] text-xs"
+                      />
+                      {device.dataWipeDeadline && (
+                        <span className="text-[11px]">
+                          <DeadlineNote deadline={device.dataWipeDeadline} />
+                        </span>
+                      )}
+                    </div>
+                    <Badge variant={state === "overdue" ? "danger" : "warning"} className="rounded-full">
+                      {state === "overdue" ? <ShieldAlert className="size-3" /> : null}
+                      {state === "overdue" ? "Overdue" : "Pending"}
+                    </Badge>
+                    <Button size="sm" variant="secondary" onClick={() => handleMarkDone(device)}>
+                      <CheckCircle2 className="size-3.5" /> Mark Done
+                    </Button>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
+
+        {recentlyDone.length > 0 && (
+          <div className="mt-2">
+            <h2 className="mb-2 text-sm font-semibold text-surface-700">Recently Completed</h2>
+            <div className="flex flex-col gap-1.5">
+              {recentlyDone.map((device) => (
+                <button
+                  key={device.id}
+                  type="button"
+                  onClick={() => openDevice(device)}
+                  className="flex items-center gap-3 rounded-lg border border-surface-200 bg-surface-50 px-3 py-2 text-left hover:bg-surface-100"
+                >
+                  <div className="min-w-0 flex-1">
+                    <span className="truncate text-sm text-surface-700">{device.model}</span>
+                    <span className="ml-2 font-mono text-xs text-surface-400">{device.imei}</span>
+                  </div>
+                  <Badge variant="success" className="rounded-full">
+                    <CheckCircle2 className="size-3" /> Done
+                  </Badge>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <DeviceDrawer
+        device={drawerDevice}
+        open={drawerOpen}
+        onOpenChange={setDrawerOpen}
+        initialTab="device"
+        onUpdateDevice={handleUpdateDevice}
+      />
+
+      {toast && <Toast toast={toast} onDismiss={() => setToast(null)} />}
+    </div>
+  )
+}

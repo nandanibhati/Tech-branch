@@ -12,6 +12,7 @@ import {
   ShoppingBag,
   Smartphone,
   Tag,
+  Timer,
   Truck,
   Users,
   Wallet,
@@ -39,6 +40,7 @@ export const TILE_ICONS: Record<TileIconKey, LucideIcon> = {
   Wallet,
   ShoppingBag,
   ShieldAlert,
+  Timer,
 }
 
 export const TILE_ICON_KEYS = Object.keys(TILE_ICONS) as TileIconKey[]

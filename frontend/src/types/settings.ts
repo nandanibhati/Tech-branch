@@ -12,10 +12,12 @@ export interface Settings {
   dateFormat: DateFormat
   defaultWarranty: "In Warranty" | "Out of Warranty"
   lowStockThreshold: number
+  dataWipeDeadlineDays: number
 
   notifyLowStock: boolean
   notifyQcFailures: boolean
   notifyIcloudLocked: boolean
+  notifyDwfOverdue: boolean
 
   technicians: string[]
   suppliers: string[]

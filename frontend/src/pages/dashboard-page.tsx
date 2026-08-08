@@ -155,8 +155,17 @@ export function DashboardPage() {
         lowStock: settings.notifyLowStock,
         qcFailures: settings.notifyQcFailures,
         icloudLocked: settings.notifyIcloudLocked,
+        dwfOverdue: settings.notifyDwfOverdue,
       }),
-    [devices, lowStockItems, recentEbayOrders, settings.notifyLowStock, settings.notifyQcFailures, settings.notifyIcloudLocked]
+    [
+      devices,
+      lowStockItems,
+      recentEbayOrders,
+      settings.notifyLowStock,
+      settings.notifyQcFailures,
+      settings.notifyIcloudLocked,
+      settings.notifyDwfOverdue,
+    ]
   )
 
   return (

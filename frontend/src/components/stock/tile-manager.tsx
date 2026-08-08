@@ -37,6 +37,7 @@ const METRIC_TYPE_OPTIONS: { value: TileMetric["type"]; label: string }[] = [
   { value: "grade", label: "Grade" },
   { value: "soldTo", label: "Sold To Channel" },
   { value: "totalPurchaseCost", label: "Total Purchase Cost (£)" },
+  { value: "dwfOverdue", label: "Data Wipe Overdue" },
 ]
 
 function optionsForType(type: TileMetric["type"]): { value: string; label: string }[] {
@@ -67,12 +68,13 @@ function optionsForType(type: TileMetric["type"]): { value: string; label: strin
       }))
     case "total":
     case "totalPurchaseCost":
+    case "dwfOverdue":
       return []
   }
 }
 
 function metricNeedsValue(type: TileMetric["type"]): boolean {
-  return type !== "total" && type !== "totalPurchaseCost"
+  return type !== "total" && type !== "totalPurchaseCost" && type !== "dwfOverdue"
 }
 
 function buildMetric(type: TileMetric["type"], value: string): TileMetric {

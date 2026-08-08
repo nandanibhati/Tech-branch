@@ -9,9 +9,11 @@ const DEFAULT_SETTINGS: Settings = {
   dateFormat: "DD/MM/YYYY",
   defaultWarranty: "Out of Warranty",
   lowStockThreshold: 3,
+  dataWipeDeadlineDays: 3,
   notifyLowStock: true,
   notifyQcFailures: true,
   notifyIcloudLocked: true,
+  notifyDwfOverdue: true,
   technicians: ["Adam Kowalski", "Callum Reed", "Priya Shah", "Dan Whitfield"],
   suppliers: [
     "CellXchange Wholesale Ltd",

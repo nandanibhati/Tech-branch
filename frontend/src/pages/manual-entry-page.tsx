@@ -28,6 +28,7 @@ import {
   WarrantyBadge,
 } from "@/components/stock/device-badges"
 import { useDeviceStore } from "@/lib/device-store"
+import { addDaysFromToday } from "@/lib/dwf"
 import { useSettingsStore } from "@/lib/settings-store"
 import { statusLabel, visibleDataWipeStatuses, visibleGrades, visibleStatuses, visibleWarrantyStatuses } from "@/lib/status-options"
 import { cn } from "@/lib/utils"
@@ -59,6 +60,7 @@ interface FormState {
   sku: string
   imei: string
   dataWipeStatus: DataWipeStatus
+  dataWipeDeadline: string
   manufacturer: string
   model: string
   capacity: string
@@ -98,6 +100,7 @@ const INITIAL_FORM: FormState = {
   sku: "",
   imei: "",
   dataWipeStatus: "DWP",
+  dataWipeDeadline: "",
   manufacturer: "",
   model: "",
   capacity: "",
@@ -270,6 +273,7 @@ export function ManualEntryPage() {
       purchaseOrderId: fromPurchaseOrder?.id,
       enteredBy,
       dataWipeStatus: form.dataWipeStatus,
+      dataWipeDeadline: form.dataWipeStatus === "DWF" ? form.dataWipeDeadline || undefined : undefined,
       manufacturer: manufacturer.toUpperCase(),
       model,
       capacity: form.capacity.trim() || "unspecified",
@@ -423,7 +427,15 @@ export function ManualEntryPage() {
                 htmlFor="dataWipeStatus"
                 preview={<DataWipeBadge status={form.dataWipeStatus} />}
               >
-                <Select value={form.dataWipeStatus} onValueChange={(v) => set("dataWipeStatus", v as DataWipeStatus)}>
+                <Select
+                  value={form.dataWipeStatus}
+                  onValueChange={(v) => {
+                    set("dataWipeStatus", v as DataWipeStatus)
+                    if (v === "DWF" && !form.dataWipeDeadline) {
+                      set("dataWipeDeadline", addDaysFromToday(settings.dataWipeDeadlineDays))
+                    }
+                  }}
+                >
                   <SelectTrigger id="dataWipeStatus" className="w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {visibleDataWipeStatuses(settings).map((v) => (
@@ -432,6 +444,16 @@ export function ManualEntryPage() {
                   </SelectContent>
                 </Select>
               </FormRow>
+              {form.dataWipeStatus === "DWF" && (
+                <FormRow label="Data Wipe Deadline" htmlFor="dataWipeDeadline">
+                  <Input
+                    id="dataWipeDeadline"
+                    type="date"
+                    value={form.dataWipeDeadline}
+                    onChange={(e) => set("dataWipeDeadline", e.target.value)}
+                  />
+                </FormRow>
+              )}
               <FormRow label="Manufacturer" htmlFor="manufacturer" required>
                 <Input
                   id="manufacturer"
