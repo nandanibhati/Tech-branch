@@ -4,12 +4,8 @@ export type ICloudStatus = "LOCKED" | "UNLOCKED"
 
 export type WarrantyStatus = "In Warranty" | "Out of Warranty"
 
-export type SoldToChannel =
-  | "eBay"
-  | "Back Market"
-  | "Facebook Marketplace"
-  | "Trade Shopkeeper"
-  | "Private Customer"
+// Not a fixed union — the list of channels is managed as CMS content in Settings.
+export type SoldToChannel = string
 
 /**
  * Client's "Action" column is really a workflow stage. We keep Action as the

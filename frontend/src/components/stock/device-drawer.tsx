@@ -29,7 +29,7 @@ import {
   StatusChip,
   WarrantyBadge,
 } from "@/components/stock/device-badges"
-import { TECHNICIAN_NAMES } from "@/data/mock-devices"
+import { useSettingsStore } from "@/lib/settings-store"
 import {
   DEVICE_STATUS_META,
   type DataWipeStatus,
@@ -42,14 +42,6 @@ import {
   type SoldToChannel,
   type WarrantyStatus,
 } from "@/types/device"
-
-const SOLD_TO_CHANNELS: SoldToChannel[] = [
-  "eBay",
-  "Back Market",
-  "Facebook Marketplace",
-  "Trade Shopkeeper",
-  "Private Customer",
-]
 
 interface EditableFields {
   // Overview
@@ -382,6 +374,7 @@ function RepairTab({
   form: EditableFields | null
   onFormChange: FormChange
 }) {
+  const { settings } = useSettingsStore()
   return (
     <div className="flex flex-col gap-6 px-6 py-5">
       <div>
@@ -397,7 +390,7 @@ function RepairTab({
                   <SelectValue placeholder="Internal Repair" />
                 </SelectTrigger>
                 <SelectContent>
-                  {TECHNICIAN_NAMES.map((name) => (
+                  {settings.technicians.map((name) => (
                     <SelectItem key={name} value={name}>{name}</SelectItem>
                   ))}
                 </SelectContent>
@@ -675,6 +668,7 @@ function SalesTab({
   form: EditableFields | null
   onFormChange: FormChange
 }) {
+  const { settings } = useSettingsStore()
   if (editMode && form) {
     return (
       <div className="flex flex-col gap-6 px-6 py-5">
@@ -702,7 +696,7 @@ function SalesTab({
             >
               <SelectTrigger id="edit-sold-to" className="w-full"><SelectValue placeholder="Not sold" /></SelectTrigger>
               <SelectContent>
-                {SOLD_TO_CHANNELS.map((c) => (
+                {settings.soldToChannels.map((c) => (
                   <SelectItem key={c} value={c}>{c}</SelectItem>
                 ))}
               </SelectContent>

@@ -28,8 +28,8 @@ import {
   WarrantyBadge,
 } from "@/components/stock/device-badges"
 import { useDeviceStore } from "@/lib/device-store"
+import { useSettingsStore } from "@/lib/settings-store"
 import { cn } from "@/lib/utils"
-import { TECHNICIAN_NAMES } from "@/data/mock-devices"
 import {
   DEVICE_STATUS_META,
   type DataWipeStatus,
@@ -43,14 +43,6 @@ import {
 } from "@/types/device"
 
 const GRADE_LETTERS: GradeLetter[] = ["A", "B", "C", "D", "E"]
-
-const SOLD_TO_CHANNELS: SoldToChannel[] = [
-  "eBay",
-  "Back Market",
-  "Facebook Marketplace",
-  "Trade Shopkeeper",
-  "Private Customer",
-]
 
 type Tone = "blue" | "green" | "orange" | "purple" | "cyan"
 
@@ -216,6 +208,7 @@ export function ManualEntryPage() {
   const backTarget = fromPurchaseOrder ? `/purchase/${encodeURIComponent(fromPurchaseOrder.id)}` : "/stock"
 
   const { devices, addDevice } = useDeviceStore()
+  const { settings } = useSettingsStore()
   const [form, setForm] = useState<FormState>(() =>
     fromPurchaseOrder
       ? { ...INITIAL_FORM, batchNo: fromPurchaseOrder.poNumber, supplier: fromPurchaseOrder.supplier }
@@ -302,7 +295,7 @@ export function ManualEntryPage() {
       repairLabourCost,
       partsUsed: [],
       repairTimeline,
-      qcChecklist: [],
+      qcChecklist: settings.qcChecklistLabels.map((label, i) => ({ id: `qc-${i}`, label, passed: null })),
       qcResult: "Pending",
       dateSold: form.dateSold || undefined,
       salePrice: form.salePrice ? Number(form.salePrice) : undefined,
@@ -487,7 +480,17 @@ export function ManualEntryPage() {
           <SectionCard title="Purchase & Cost" icon={Wallet} tone="green">
             <div className="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-3">
               <FormRow label="Supplier" htmlFor="supplier">
-                <Input id="supplier" value={form.supplier} onChange={(e) => set("supplier", e.target.value)} />
+                <Input
+                  id="supplier"
+                  list="supplier-options"
+                  value={form.supplier}
+                  onChange={(e) => set("supplier", e.target.value)}
+                />
+                <datalist id="supplier-options">
+                  {settings.suppliers.map((s) => (
+                    <option key={s} value={s} />
+                  ))}
+                </datalist>
               </FormRow>
               <FormRow label="Price" htmlFor="purchasePrice">
                 <Input
@@ -545,7 +548,7 @@ export function ManualEntryPage() {
                     <SelectValue placeholder="Internal Repair" />
                   </SelectTrigger>
                   <SelectContent>
-                    {TECHNICIAN_NAMES.map((name) => (
+                    {settings.technicians.map((name) => (
                       <SelectItem key={name} value={name}>{name}</SelectItem>
                     ))}
                   </SelectContent>
@@ -685,7 +688,7 @@ export function ManualEntryPage() {
                 <Select value={form.soldTo || undefined} onValueChange={(v) => set("soldTo", v as SoldToChannel)}>
                   <SelectTrigger id="soldTo" className="w-full"><SelectValue placeholder="Not sold" /></SelectTrigger>
                   <SelectContent>
-                    {SOLD_TO_CHANNELS.map((c) => (
+                    {settings.soldToChannels.map((c) => (
                       <SelectItem key={c} value={c}>{c}</SelectItem>
                     ))}
                   </SelectContent>

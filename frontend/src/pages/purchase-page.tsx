@@ -20,6 +20,7 @@ import { Toast, type ToastState } from "@/components/ui/toast"
 import { PurchaseOrderStatusChip } from "@/components/purchase/purchase-order-badges"
 import { useDeviceStore } from "@/lib/device-store"
 import { usePurchaseOrderStore } from "@/lib/purchase-order-store"
+import { useSettingsStore } from "@/lib/settings-store"
 import { formatDate, formatGBP } from "@/lib/format"
 import { PURCHASE_ORDER_STATUS_META, type PurchaseOrder, type PurchaseOrderStatus } from "@/types/purchase-order"
 
@@ -59,6 +60,7 @@ export function PurchasePage() {
   const navigate = useNavigate()
   const { devices } = useDeviceStore()
   const { purchaseOrders, addPurchaseOrder, updatePurchaseOrder } = usePurchaseOrderStore()
+  const { settings } = useSettingsStore()
   const [sheetOpen, setSheetOpen] = useState(false)
   const [form, setForm] = useState<FormState>(() => initialForm(purchaseOrders))
   const [error, setError] = useState<string | null>(null)
@@ -218,11 +220,17 @@ export function PurchasePage() {
                 <Label htmlFor="supplier">Supplier *</Label>
                 <Input
                   id="supplier"
+                  list="po-supplier-options"
                   value={form.supplier}
                   onChange={(e) => set("supplier", e.target.value)}
                   placeholder="e.g. CellXchange Wholesale Ltd"
                   required
                 />
+                <datalist id="po-supplier-options">
+                  {settings.suppliers.map((s) => (
+                    <option key={s} value={s} />
+                  ))}
+                </datalist>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">

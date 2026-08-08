@@ -2,6 +2,7 @@ import type { Device } from "@/types/device"
 import type { Order } from "@/types/order"
 import type { Part } from "@/types/part"
 import type { PurchaseOrder } from "@/types/purchase-order"
+import type { Settings } from "@/types/settings"
 import type { Template } from "@/types/template"
 
 const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8080"
@@ -59,6 +60,11 @@ export const ordersApi = {
   remove: (id: string) => request<void>(`/orders/${encodeURIComponent(id)}`, { method: "DELETE" }),
   bulkImport: (rows: Record<string, unknown>[]) =>
     request<{ success: boolean; count: number }>("/orders/bulk", { method: "POST", body: JSON.stringify(rows) }),
+}
+
+export const settingsApi = {
+  get: () => request<Settings>("/settings"),
+  update: (patch: Partial<Settings>) => request<Settings>("/settings", { method: "PUT", body: JSON.stringify(patch) }),
 }
 
 export const templatesApi = {

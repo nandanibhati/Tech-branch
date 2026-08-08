@@ -14,8 +14,8 @@ import { exportDevicesToCsv } from "@/lib/csv"
 import { useDeviceStore } from "@/lib/device-store"
 import { importDevicesFromWorkbook } from "@/lib/import-excel"
 import { TILE_ICONS } from "@/lib/tile-icons"
+import { useSettingsStore } from "@/lib/settings-store"
 import { loadTileConfigs, saveTileConfigs } from "@/lib/tile-store"
-import { TECHNICIAN_NAMES } from "@/data/mock-devices"
 import type { Device } from "@/types/device"
 import { EMPTY_FILTERS, type StockFilters } from "@/types/filters"
 import { computeTileValue, formatTileValue, STOCK_DEFAULT_TILE_CONFIGS, type TileConfig } from "@/types/tiles"
@@ -53,6 +53,7 @@ export function StockListPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const { devices: allDevices, updateDevice, removeDevices, importDevices } = useDeviceStore()
+  const { settings } = useSettingsStore()
   // Devices marked "Parts Only" move to Parts Inventory instead of staying in the sellable stock list.
   const devices = useMemo(() => allDevices.filter((d) => d.status !== "parts_only"), [allDevices])
   const [search, setSearch] = useState("")
@@ -90,7 +91,7 @@ export function StockListPage() {
     const manufacturers = new Set<string>()
     const capacities = new Set<string>()
     const colours = new Set<string>()
-    const technicians = new Set<string>(TECHNICIAN_NAMES)
+    const technicians = new Set<string>(settings.technicians)
     for (const d of devices) {
       manufacturers.add(d.manufacturer)
       capacities.add(d.capacity)
@@ -103,7 +104,7 @@ export function StockListPage() {
       colours: [...colours].sort(),
       technicians: [...technicians].sort(),
     }
-  }, [devices])
+  }, [devices, settings.technicians])
 
   const filteredDevices = useMemo(
     () => devices.filter((d) => matchesFilters(d, search, filters)),

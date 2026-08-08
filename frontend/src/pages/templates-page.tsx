@@ -16,9 +16,10 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
+import { useSettingsStore } from "@/lib/settings-store"
 import { useTemplateStore } from "@/lib/template-store"
 import { cn } from "@/lib/utils"
-import { TEMPLATE_CATEGORIES, type Template } from "@/types/template"
+import type { Template } from "@/types/template"
 
 interface FormState {
   title: string
@@ -91,6 +92,7 @@ function TemplateCard({
 
 export function TemplatesPage() {
   const { templates, addTemplate, updateTemplate, removeTemplate } = useTemplateStore()
+  const { settings } = useSettingsStore()
   const [toast, setToast] = useState<ToastState | null>(null)
   const notify = (message: string, variant: ToastState["variant"] = "success") =>
     setToast({ id: Date.now(), message, variant })
@@ -191,7 +193,7 @@ export function TemplatesPage() {
         </div>
 
         <div className="flex flex-wrap gap-1.5">
-          {["All", ...TEMPLATE_CATEGORIES].map((c) => (
+          {["All", ...settings.templateCategories].map((c) => (
             <button
               key={c}
               type="button"
@@ -248,7 +250,7 @@ export function TemplatesPage() {
                 <Select value={form.category} onValueChange={(v) => set("category", v)}>
                   <SelectTrigger id="templateCategory" className="w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {TEMPLATE_CATEGORIES.map((c) => (
+                    {settings.templateCategories.map((c) => (
                       <SelectItem key={c} value={c}>{c}</SelectItem>
                     ))}
                   </SelectContent>

@@ -99,10 +99,8 @@ const DeviceSchema = new Schema(
 
     dateSold: String,
     salePrice: Number,
-    soldTo: {
-      type: String,
-      enum: ["eBay", "Back Market", "Facebook Marketplace", "Trade Shopkeeper", "Private Customer"],
-    },
+    // Not a fixed enum — the list of channels is managed as CMS content via Setting.soldToChannels.
+    soldTo: String,
     customerName: String,
     trackingNumber: String,
     returnDetails: String,

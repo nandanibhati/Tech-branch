@@ -59,7 +59,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Templates", icon: MessageSquareText, path: "/templates" },
   { label: "Reports", icon: FileText, path: "/reports" },
   { label: "Employees", icon: Users },
-  { label: "Settings", icon: Settings },
+  { label: "Settings", icon: Settings, path: "/settings" },
 ]
 
 function Sidebar({ collapsed }: { collapsed: boolean }) {
