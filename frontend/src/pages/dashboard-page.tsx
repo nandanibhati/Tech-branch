@@ -22,6 +22,7 @@ import { TileManagerSheet } from "@/components/stock/tile-manager"
 import { formatGBP } from "@/lib/format"
 import { useDeviceStore } from "@/lib/device-store"
 import { usePurchaseOrderStore } from "@/lib/purchase-order-store"
+import { useSettingsStore } from "@/lib/settings-store"
 import { TILE_ICONS } from "@/lib/tile-icons"
 import { loadTileConfigs, saveTileConfigs } from "@/lib/tile-store"
 import {
@@ -91,6 +92,7 @@ export function DashboardPage() {
   const navigate = useNavigate()
   const { devices } = useDeviceStore()
   const { purchaseOrders } = usePurchaseOrderStore()
+  const { settings } = useSettingsStore()
   const [tileConfigs, setTileConfigs] = useState<TileConfig[]>(() =>
     loadTileConfigs(DASHBOARD_TILES_STORAGE_KEY, DASHBOARD_DEFAULT_TILE_CONFIGS)
   )
@@ -129,7 +131,10 @@ export function DashboardPage() {
 
   const ordersByChannel = useMemo(() => computeOrdersByChannel(devices), [devices])
   const recentEbayOrders = useMemo(() => computeRecentEbayOrders(devices), [devices])
-  const lowStockItems = useMemo(() => computeLowStockItems(devices), [devices])
+  const lowStockItems = useMemo(
+    () => computeLowStockItems(devices, settings.lowStockThreshold),
+    [devices, settings.lowStockThreshold]
+  )
   const recentPurchaseOrders = useMemo(
     () =>
       purchaseOrders
@@ -145,8 +150,13 @@ export function DashboardPage() {
     [purchaseOrders]
   )
   const recentAlerts = useMemo(
-    () => computeRecentAlerts(devices, lowStockItems, recentEbayOrders),
-    [devices, lowStockItems, recentEbayOrders]
+    () =>
+      computeRecentAlerts(devices, lowStockItems, recentEbayOrders, {
+        lowStock: settings.notifyLowStock,
+        qcFailures: settings.notifyQcFailures,
+        icloudLocked: settings.notifyIcloudLocked,
+      }),
+    [devices, lowStockItems, recentEbayOrders, settings.notifyLowStock, settings.notifyQcFailures, settings.notifyIcloudLocked]
   )
 
   return (

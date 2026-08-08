@@ -97,7 +97,7 @@ export interface LowStockRow {
   status: "Critical" | "Low"
 }
 
-export function computeLowStockItems(devices: Device[]): LowStockRow[] {
+export function computeLowStockItems(devices: Device[], threshold: number): LowStockRow[] {
   const available = devices.filter((d) => !["sold", "returned", "parts_only"].includes(d.status))
   const groups = new Map<string, number>()
   for (const d of available) {
@@ -105,7 +105,7 @@ export function computeLowStockItems(devices: Device[]): LowStockRow[] {
     groups.set(key, (groups.get(key) ?? 0) + 1)
   }
   return [...groups.entries()]
-    .filter(([, count]) => count <= 3)
+    .filter(([, count]) => count <= threshold)
     .sort((a, b) => a[1] - b[1])
     .slice(0, 5)
     .map(([productName, count], i) => ({
@@ -126,36 +126,48 @@ export interface AlertRow {
 export function computeRecentAlerts(
   devices: Device[],
   lowStockItems: LowStockRow[],
-  recentEbayOrders: EbayOrderRow[]
+  recentEbayOrders: EbayOrderRow[],
+  notify: { lowStock: boolean; qcFailures: boolean; icloudLocked: boolean }
 ): AlertRow[] {
   const lockedCount = devices.filter((d) => d.icloudStatus === "LOCKED").length
   const qcFailedCount = devices.filter((d) => d.status === "qc_failed").length
   const criticalStock = lowStockItems.filter((r) => r.status === "Critical").length
 
-  return [
-    {
+  const alerts: AlertRow[] = []
+
+  if (notify.lowStock) {
+    alerts.push({
       id: "alert-stock",
       icon: "warning",
       title: criticalStock > 0 ? `Low stock on ${criticalStock} model${criticalStock === 1 ? "" : "s"}` : "Stock levels healthy",
       subtitle: lowStockItems[0] ? `${lowStockItems[0].productName} — ${lowStockItems[0].stock} left` : "No critical items",
-    },
-    {
-      id: "alert-ebay",
-      icon: "info",
-      title: recentEbayOrders[0] ? `eBay order ${recentEbayOrders[0].orderId}` : "No recent eBay orders",
-      subtitle: recentEbayOrders[0]?.status ?? "—",
-    },
-    {
+    })
+  }
+
+  alerts.push({
+    id: "alert-ebay",
+    icon: "info",
+    title: recentEbayOrders[0] ? `eBay order ${recentEbayOrders[0].orderId}` : "No recent eBay orders",
+    subtitle: recentEbayOrders[0]?.status ?? "—",
+  })
+
+  if (notify.icloudLocked) {
+    alerts.push({
       id: "alert-icloud",
       icon: "warning",
       title: `${lockedCount} device${lockedCount === 1 ? "" : "s"} iCloud locked`,
       subtitle: "Blocked from listing until unlocked",
-    },
-    {
+    })
+  }
+
+  if (notify.qcFailures) {
+    alerts.push({
       id: "alert-qc",
       icon: qcFailedCount > 0 ? "warning" : "success",
       title: qcFailedCount > 0 ? `${qcFailedCount} device${qcFailedCount === 1 ? "" : "s"} failed QC` : "All QC checks passing",
       subtitle: qcFailedCount > 0 ? "Returned to repair queue" : "No action needed",
-    },
-  ]
+    })
+  }
+
+  return alerts
 }
