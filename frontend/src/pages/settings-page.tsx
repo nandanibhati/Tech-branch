@@ -9,8 +9,24 @@ import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Toast, type ToastState } from "@/components/ui/toast"
 import { EditableList } from "@/components/settings/editable-list"
+import { OptionVisibilityList } from "@/components/settings/option-visibility-list"
 import { useSettingsStore } from "@/lib/settings-store"
+import { DEVICE_STATUS_META } from "@/types/device"
 import { CURRENCIES, DATE_FORMATS, type Settings } from "@/types/settings"
+
+const STATUS_OPTIONS = Object.entries(DEVICE_STATUS_META).map(([value, meta]) => ({
+  value,
+  defaultLabel: meta.label,
+}))
+const GRADE_OPTIONS = ["A", "B", "C", "D", "E"].map((g) => ({ value: g, defaultLabel: `Grade ${g}` }))
+const DATA_WIPE_OPTIONS = [
+  { value: "DWP", defaultLabel: "DWP" },
+  { value: "DWF", defaultLabel: "DWF" },
+]
+const WARRANTY_OPTIONS = [
+  { value: "In Warranty", defaultLabel: "In Warranty" },
+  { value: "Out of Warranty", defaultLabel: "Out of Warranty" },
+]
 
 function SettingsSection({
   title,
@@ -100,6 +116,7 @@ export function SettingsPage() {
           <TabsList>
             <TabsTrigger value="general">General</TabsTrigger>
             <TabsTrigger value="lists">Dropdowns & Lists</TabsTrigger>
+            <TabsTrigger value="filters">Status & Filters</TabsTrigger>
           </TabsList>
 
           <TabsContent value="general" className="mt-5">
@@ -268,6 +285,52 @@ export function SettingsPage() {
                   items={form.qcChecklistLabels}
                   onChange={(items) => set("qcChecklistLabels", items)}
                   placeholder="Add a checklist item…"
+                />
+              </SettingsSection>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="filters" className="mt-5">
+            <p className="mb-4 text-xs text-muted-foreground">
+              These stages drive automated behaviour elsewhere (the QC queue, dashboard alerts, stock counts), so
+              they can be hidden from filters and pickers but not renamed at the key level. Status labels can be
+              customized — the underlying stage stays the same.
+            </p>
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+              <SettingsSection
+                title="Device Status Stages"
+                description="Shown in the Stock filter bar and status pickers. Toggle off to hide, or rename the label."
+              >
+                <OptionVisibilityList
+                  options={STATUS_OPTIONS}
+                  hidden={form.hiddenStatuses}
+                  onHiddenChange={(v) => set("hiddenStatuses", v)}
+                  labels={form.statusLabels}
+                  onLabelsChange={(v) => set("statusLabels", v)}
+                />
+              </SettingsSection>
+
+              <SettingsSection title="Grade Letters" description="Screen/body condition grades used across grading and filters.">
+                <OptionVisibilityList
+                  options={GRADE_OPTIONS}
+                  hidden={form.hiddenGrades}
+                  onHiddenChange={(v) => set("hiddenGrades", v)}
+                />
+              </SettingsSection>
+
+              <SettingsSection title="Data Wipe Status" description="DWP/DWF options shown in filters and stock entry.">
+                <OptionVisibilityList
+                  options={DATA_WIPE_OPTIONS}
+                  hidden={form.hiddenDataWipeStatuses}
+                  onHiddenChange={(v) => set("hiddenDataWipeStatuses", v)}
+                />
+              </SettingsSection>
+
+              <SettingsSection title="Warranty Status" description="Options shown in filters and stock entry.">
+                <OptionVisibilityList
+                  options={WARRANTY_OPTIONS}
+                  hidden={form.hiddenWarrantyStatuses}
+                  onHiddenChange={(v) => set("hiddenWarrantyStatuses", v)}
                 />
               </SettingsSection>
             </div>

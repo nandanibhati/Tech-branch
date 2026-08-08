@@ -18,7 +18,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { DateRangePopover, FilterPopover, RangePopover } from "@/components/stock/filter-popover"
-import { DEVICE_STATUS_META, type DeviceStatus, type GradeLetter } from "@/types/device"
+import { useSettingsStore } from "@/lib/settings-store"
+import { visibleDataWipeStatuses, visibleGrades, visibleStatusOptions, visibleWarrantyStatuses } from "@/lib/status-options"
+import { type DeviceStatus, type GradeLetter } from "@/types/device"
 import { countActiveFilters, EMPTY_FILTERS, type StockFilters } from "@/types/filters"
 
 interface FilterOptions {
@@ -54,6 +56,7 @@ export function StockToolbar({
   onBulkDelete: () => void
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const { settings } = useSettingsStore()
   const activeCount = countActiveFilters(filters)
 
   const set = <K extends keyof StockFilters>(key: K, value: StockFilters[K]) =>
@@ -127,22 +130,19 @@ export function StockToolbar({
 
         <FilterPopover
           label="Status"
-          options={Object.entries(DEVICE_STATUS_META).map(([value, m]) => ({ value, label: m.label }))}
+          options={visibleStatusOptions(settings)}
           selected={filters.status}
           onChange={(v) => set("status", v as DeviceStatus[])}
         />
         <FilterPopover
           label="Grade"
-          options={["A", "B", "C", "D", "E"].map((g) => ({ value: g, label: `Grade ${g}` }))}
+          options={visibleGrades(settings).map((g) => ({ value: g, label: `Grade ${g}` }))}
           selected={filters.grade}
           onChange={(v) => set("grade", v as GradeLetter[])}
         />
         <FilterPopover
           label="Data Wipe"
-          options={[
-            { value: "DWP", label: "DWP" },
-            { value: "DWF", label: "DWF" },
-          ]}
+          options={visibleDataWipeStatuses(settings).map((v) => ({ value: v, label: v }))}
           selected={filters.dataWipeStatus}
           onChange={(v) => set("dataWipeStatus", v as StockFilters["dataWipeStatus"])}
         />
@@ -179,10 +179,7 @@ export function StockToolbar({
         />
         <FilterPopover
           label="Warranty"
-          options={[
-            { value: "In Warranty", label: "In Warranty" },
-            { value: "Out of Warranty", label: "Out of Warranty" },
-          ]}
+          options={visibleWarrantyStatuses(settings).map((v) => ({ value: v, label: v }))}
           selected={filters.warranty}
           onChange={(v) => set("warranty", v as StockFilters["warranty"])}
         />

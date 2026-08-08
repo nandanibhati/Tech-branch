@@ -111,7 +111,7 @@ export const DEVICE_STATUS_META: Record<
   DeviceStatus,
   { label: string; tone: "neutral" | "info" | "warning" | "success" | "danger" | "brand" }
 > = {
-  intake: { label: "Internal Repair", tone: "neutral" },
+  intake: { label: "Intake", tone: "neutral" },
   testing: { label: "Testing", tone: "info" },
   awaiting_repair: { label: "Awaiting Repair", tone: "warning" },
   in_repair: { label: "In Repair", tone: "warning" },

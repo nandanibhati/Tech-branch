@@ -2,6 +2,8 @@ import { Lock, LockOpen, ShieldCheck, ShieldOff } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
+import { useSettingsStore } from "@/lib/settings-store"
+import { statusLabel } from "@/lib/status-options"
 import {
   DEVICE_STATUS_META,
   type Device,
@@ -19,6 +21,7 @@ const TONE_VARIANT = {
 } as const
 
 export function StatusChip({ status }: { status: DeviceStatus }) {
+  const { settings } = useSettingsStore()
   const meta = DEVICE_STATUS_META[status]
   return (
     <Badge variant={TONE_VARIANT[meta.tone]} className="rounded-full px-2.5">
@@ -33,7 +36,7 @@ export function StatusChip({ status }: { status: DeviceStatus }) {
           meta.tone === "neutral" && "bg-surface-400"
         )}
       />
-      {meta.label}
+      {statusLabel(settings, status)}
     </Badge>
   )
 }

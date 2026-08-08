@@ -22,6 +22,14 @@ export interface Settings {
   soldToChannels: string[]
   templateCategories: string[]
   qcChecklistLabels: string[]
+
+  // Status/Grade/Data Wipe/Warranty keys are fixed (other logic matches them by exact
+  // value) — only visibility and, for Status, the display label are client-editable.
+  hiddenStatuses: string[]
+  statusLabels: Record<string, string>
+  hiddenGrades: string[]
+  hiddenDataWipeStatuses: string[]
+  hiddenWarrantyStatuses: string[]
 }
 
 export const CURRENCIES: Currency[] = ["GBP", "USD", "EUR"]

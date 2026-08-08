@@ -34,6 +34,11 @@ const DEFAULT_SETTINGS: Settings = {
     "Factory reset & data wipe confirmed",
     "Cosmetic grading matches listing",
   ],
+  hiddenStatuses: [],
+  statusLabels: {},
+  hiddenGrades: [],
+  hiddenDataWipeStatuses: [],
+  hiddenWarrantyStatuses: [],
 }
 
 interface SettingsStoreValue {
@@ -54,15 +59,19 @@ export function SettingsStoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     settingsApi
       .get()
-      .then((data) => setSettings(data))
+      // Merge over defaults, not replace — a document saved before a settings field
+      // existed won't have it, and Mongoose doesn't backfill schema defaults onto
+      // already-stored documents.
+      .then((data) => setSettings({ ...DEFAULT_SETTINGS, ...data }))
       .catch(() => {})
       .finally(() => setLoaded(true))
   }, [])
 
   const updateSettings = useCallback(async (patch: Partial<Settings>) => {
     const updated = await settingsApi.update(patch)
-    setSettings(updated)
-    return updated
+    const merged = { ...DEFAULT_SETTINGS, ...updated }
+    setSettings(merged)
+    return merged
   }, [])
 
   const value = useMemo(() => ({ settings, loaded, updateSettings }), [settings, loaded, updateSettings])

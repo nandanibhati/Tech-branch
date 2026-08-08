@@ -29,9 +29,9 @@ import {
 } from "@/components/stock/device-badges"
 import { useDeviceStore } from "@/lib/device-store"
 import { useSettingsStore } from "@/lib/settings-store"
+import { statusLabel, visibleDataWipeStatuses, visibleGrades, visibleStatuses, visibleWarrantyStatuses } from "@/lib/status-options"
 import { cn } from "@/lib/utils"
 import {
-  DEVICE_STATUS_META,
   type DataWipeStatus,
   type Device,
   type DeviceStatus,
@@ -41,8 +41,6 @@ import {
   type SoldToChannel,
   type WarrantyStatus,
 } from "@/types/device"
-
-const GRADE_LETTERS: GradeLetter[] = ["A", "B", "C", "D", "E"]
 
 type Tone = "blue" | "green" | "orange" | "purple" | "cyan"
 
@@ -428,8 +426,9 @@ export function ManualEntryPage() {
                 <Select value={form.dataWipeStatus} onValueChange={(v) => set("dataWipeStatus", v as DataWipeStatus)}>
                   <SelectTrigger id="dataWipeStatus" className="w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="DWP">DWP</SelectItem>
-                    <SelectItem value="DWF">DWF</SelectItem>
+                    {visibleDataWipeStatuses(settings).map((v) => (
+                      <SelectItem key={v} value={v}>{v}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </FormRow>
@@ -622,7 +621,7 @@ export function ManualEntryPage() {
                 <Select value={form.gradeScreen} onValueChange={(v) => set("gradeScreen", v as GradeLetter)}>
                   <SelectTrigger id="gradeScreen" className="w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {GRADE_LETTERS.map((g) => (
+                    {visibleGrades(settings).map((g) => (
                       <SelectItem key={g} value={g}>Grade {g}</SelectItem>
                     ))}
                   </SelectContent>
@@ -632,7 +631,7 @@ export function ManualEntryPage() {
                 <Select value={form.gradeBody} onValueChange={(v) => set("gradeBody", v as GradeLetter)}>
                   <SelectTrigger id="gradeBody" className="w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {GRADE_LETTERS.map((g) => (
+                    {visibleGrades(settings).map((g) => (
                       <SelectItem key={g} value={g}>Grade {g}</SelectItem>
                     ))}
                   </SelectContent>
@@ -642,8 +641,8 @@ export function ManualEntryPage() {
                 <Select value={form.status} onValueChange={(v) => set("status", v as DeviceStatus)}>
                   <SelectTrigger id="status" className="w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {Object.entries(DEVICE_STATUS_META).map(([value, meta]) => (
-                      <SelectItem key={value} value={value}>{meta.label}</SelectItem>
+                    {visibleStatuses(settings).map((value) => (
+                      <SelectItem key={value} value={value}>{statusLabel(settings, value)}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -661,8 +660,9 @@ export function ManualEntryPage() {
                 <Select value={form.warranty} onValueChange={(v) => set("warranty", v as WarrantyStatus)}>
                   <SelectTrigger id="warranty" className="w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="In Warranty">In Warranty</SelectItem>
-                    <SelectItem value="Out of Warranty">Out of Warranty</SelectItem>
+                    {visibleWarrantyStatuses(settings).map((v) => (
+                      <SelectItem key={v} value={v}>{v}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </FormRow>

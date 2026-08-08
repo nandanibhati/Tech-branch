@@ -55,6 +55,16 @@ const SettingSchema = new Schema(
         "Cosmetic grading matches listing",
       ],
     },
+
+    // Status/Grade/Data Wipe/Warranty are workflow enums that other logic (the QC queue,
+    // dashboard alerts, low-stock counts) matches by exact value — so clients can hide
+    // values they don't use and relabel statuses, but can't rename/remove the underlying
+    // keys, which would silently break that logic.
+    hiddenStatuses: { type: [String], default: [] },
+    statusLabels: { type: Object, default: {} },
+    hiddenGrades: { type: [String], default: [] },
+    hiddenDataWipeStatuses: { type: [String], default: [] },
+    hiddenWarrantyStatuses: { type: [String], default: [] },
   },
   {
     timestamps: true,

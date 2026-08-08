@@ -31,7 +31,13 @@ import {
 } from "@/components/stock/device-badges"
 import { useSettingsStore } from "@/lib/settings-store"
 import {
-  DEVICE_STATUS_META,
+  statusLabel,
+  visibleDataWipeStatuses,
+  visibleGrades,
+  visibleStatuses,
+  visibleWarrantyStatuses,
+} from "@/lib/status-options"
+import {
   type DataWipeStatus,
   type Device,
   type DeviceStatus,
@@ -176,6 +182,7 @@ function OverviewTab({
   form: EditableFields | null
   onFormChange: FormChange
 }) {
+  const { settings } = useSettingsStore()
   if (editMode && form) {
     return (
       <div className="flex flex-col gap-6 px-6 py-5">
@@ -280,8 +287,9 @@ function OverviewTab({
             <Select value={form.dataWipeStatus} onValueChange={(v) => onFormChange("dataWipeStatus", v as DataWipeStatus)}>
               <SelectTrigger id="edit-dwp" className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="DWP">DWP</SelectItem>
-                <SelectItem value="DWF">DWF</SelectItem>
+                {visibleDataWipeStatuses(settings).map((v) => (
+                  <SelectItem key={v} value={v}>{v}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </EditField>
@@ -289,8 +297,8 @@ function OverviewTab({
             <Select value={form.status} onValueChange={(v) => onFormChange("status", v as DeviceStatus)}>
               <SelectTrigger id="edit-status" className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
-                {Object.entries(DEVICE_STATUS_META).map(([value, meta]) => (
-                  <SelectItem key={value} value={value}>{meta.label}</SelectItem>
+                {visibleStatuses(settings).map((value) => (
+                  <SelectItem key={value} value={value}>{statusLabel(settings, value)}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -308,8 +316,9 @@ function OverviewTab({
             <Select value={form.warranty} onValueChange={(v) => onFormChange("warranty", v as WarrantyStatus)}>
               <SelectTrigger id="edit-warranty" className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="In Warranty">In Warranty</SelectItem>
-                <SelectItem value="Out of Warranty">Out of Warranty</SelectItem>
+                {visibleWarrantyStatuses(settings).map((v) => (
+                  <SelectItem key={v} value={v}>{v}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </EditField>
@@ -529,7 +538,6 @@ function RepairTab({
 }
 
 const QC_RESULT_OPTIONS: EditableFields["qcResult"][] = ["Pending", "Pass", "Fail"]
-const GRADE_LETTERS: GradeLetter[] = ["A", "B", "C", "D", "E"]
 
 function QcTab({
   device,
@@ -542,6 +550,7 @@ function QcTab({
   form: EditableFields | null
   onFormChange: FormChange
 }) {
+  const { settings } = useSettingsStore()
   if (editMode && form) {
     const setChecklistItem = (id: string, passed: boolean | null) => {
       onFormChange(
@@ -559,7 +568,7 @@ function QcTab({
               <Select value={form.gradeScreen} onValueChange={(v) => onFormChange("gradeScreen", v as GradeLetter)}>
                 <SelectTrigger id="edit-grade-screen" className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {GRADE_LETTERS.map((g) => (
+                  {visibleGrades(settings).map((g) => (
                     <SelectItem key={g} value={g}>Grade {g}</SelectItem>
                   ))}
                 </SelectContent>
@@ -569,7 +578,7 @@ function QcTab({
               <Select value={form.gradeBody} onValueChange={(v) => onFormChange("gradeBody", v as GradeLetter)}>
                 <SelectTrigger id="edit-grade-body" className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {GRADE_LETTERS.map((g) => (
+                  {visibleGrades(settings).map((g) => (
                     <SelectItem key={g} value={g}>Grade {g}</SelectItem>
                   ))}
                 </SelectContent>
