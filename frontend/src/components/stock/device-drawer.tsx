@@ -829,17 +829,23 @@ export function DeviceDrawer({
   open: boolean
   onOpenChange: (open: boolean) => void
   initialTab: string
-  onUpdateDevice: (id: string, patch: Partial<Device>) => void
+  // Resolves to whether the save succeeded — never rejects, so callers that fire this
+  // off without awaiting (e.g. the inline table editors in columns.tsx) stay safe, while
+  // handleSave below can still tell whether to keep the form open on failure.
+  onUpdateDevice: (id: string, patch: Partial<Device>) => Promise<boolean>
 }) {
   const [tab, setTab] = useState(initialTab)
   const [editMode, setEditMode] = useState(false)
   const [form, setForm] = useState<EditableFields | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
 
   useEffect(() => {
     if (open) {
       setTab(initialTab)
       setEditMode(false)
       setForm(null)
+      setSaveError(null)
     }
   }, [open, initialTab, device?.id])
 
@@ -847,13 +853,14 @@ export function DeviceDrawer({
     if (!device) return
     setForm(formFromDevice(device))
     setEditMode(true)
+    setSaveError(null)
   }
 
   const handleFormChange: FormChange = (key, value) => {
     setForm((prev) => (prev ? { ...prev, [key]: value } : prev))
   }
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!device || !form) return
 
     const repairPartsCost = Number(form.repairPartsCost) || 0
@@ -881,7 +888,9 @@ export function DeviceDrawer({
       ]
     }
 
-    onUpdateDevice(device.id, {
+    setSaving(true)
+    setSaveError(null)
+    const ok = await onUpdateDevice(device.id, {
       repairTimeline,
       manufacturer: form.manufacturer.trim().toUpperCase() || device.manufacturer,
       model: form.model.trim() || device.model,
@@ -918,7 +927,12 @@ export function DeviceDrawer({
       trackingNumber: form.trackingNumber.trim() || undefined,
       returnDetails: form.returnDetails.trim() || undefined,
     })
-    setEditMode(false)
+    setSaving(false)
+    if (ok) {
+      setEditMode(false)
+    } else {
+      setSaveError("Couldn't save — your edits are still here. Try again.")
+    }
   }
 
   return (
@@ -945,11 +959,12 @@ export function DeviceDrawer({
             <div className="flex items-center justify-end gap-2 border-b border-surface-200 px-6 py-2.5">
               {editMode ? (
                 <>
-                  <Button variant="secondary" size="sm" onClick={() => setEditMode(false)}>
+                  {saveError && <span className="mr-auto text-xs text-danger-600">{saveError}</span>}
+                  <Button variant="secondary" size="sm" onClick={() => setEditMode(false)} disabled={saving}>
                     Cancel
                   </Button>
-                  <Button size="sm" onClick={handleSave}>
-                    Save Changes
+                  <Button size="sm" onClick={handleSave} disabled={saving}>
+                    {saving ? "Saving…" : "Save Changes"}
                   </Button>
                 </>
               ) : (

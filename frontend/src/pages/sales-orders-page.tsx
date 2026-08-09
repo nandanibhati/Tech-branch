@@ -136,9 +136,13 @@ export function SalesOrdersPage() {
       if (siteFilter !== "all" && o.site !== siteFilter) return false
       if (statusFilter !== "all" && o.status !== statusFilter) return false
       if (o.date) {
-        const d = new Date(o.date)
-        if (dateFrom && d < new Date(`${dateFrom}T00:00:00`)) return false
-        if (dateTo && d > new Date(`${dateTo}T23:59:59`)) return false
+        // Compare as plain "YYYY-MM-DD" strings, not Date objects — o.date parses as UTC
+        // midnight while `${dateFrom}T00:00:00` parses in local time, so mixing the two
+        // could wrongly include/exclude orders right at the start/end of the range
+        // depending on the browser's timezone offset. Lexicographic comparison sidesteps
+        // that entirely since ISO dates sort the same way as strings and as calendar days.
+        if (dateFrom && o.date < dateFrom) return false
+        if (dateTo && o.date > dateTo) return false
       } else if (dateFrom || dateTo) {
         return false
       }

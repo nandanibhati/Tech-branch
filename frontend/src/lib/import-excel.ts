@@ -88,7 +88,10 @@ function rowToDevice(row: unknown[], index: Map<string, number[]>, fallbackBatch
   const batteryHealth = parseNumber(cellAt(row, index, ["battery health"])) ?? 85
 
   const sku = cellAt(row, index, ["sku", "sku no"]) || `${fallbackBatch}-${String(seq).padStart(3, "0")}`
-  const batchNo = cellAt(row, index, ["boxid", "batch no"]) || fallbackBatch
+  // Only use the real Box/Batch column — falling back to fallbackBatch (derived from the
+  // sheet's tab name, e.g. "Sheet1" → "SHEE") would show a meaningless batch number on
+  // sheets that don't track one, which is worse than leaving it blank.
+  const batchNo = cellAt(row, index, ["boxid", "batch no"])
 
   const faultMentioned = cellAt(row, index, ["fault mentioned"]) || cellAt(row, index, ["faultno"], 0)
   const faultIdentified = cellAt(row, index, ["fault identified"]) || cellAt(row, index, ["faultno"], 1)

@@ -44,6 +44,18 @@ function nextPoNumber(existing: PurchaseOrder[]): string {
   return `PO-${year}-${String(next).padStart(3, "0")}`
 }
 
+// The next-number suggestion is computed client-side from whatever's currently loaded,
+// so two POs created close together (or from stale state in two tabs) can collide — the
+// id is unique server-side, so a collision fails loudly rather than overwriting anything,
+// but we can just retry with the next number instead of making the user do it by hand.
+function bumpPoNumber(poNumber: string): string {
+  const match = poNumber.match(/^(.*?)(\d+)$/)
+  if (!match) return `${poNumber}-2`
+  const [, prefix, digits] = match
+  const next = String(Number(digits) + 1).padStart(digits.length, "0")
+  return `${prefix}${next}`
+}
+
 function initialForm(existing: PurchaseOrder[]): FormState {
   return {
     poNumber: nextPoNumber(existing),
@@ -88,28 +100,37 @@ export function PurchasePage() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    const poNumber = form.poNumber.trim()
     const supplier = form.supplier.trim()
+    let poNumber = form.poNumber.trim()
     if (!poNumber || !supplier) {
       setError("PO Number and Supplier are required.")
       return
     }
 
-    const po: PurchaseOrder = {
-      id: poNumber,
-      poNumber,
-      supplier,
-      status: "pending",
-      orderDate: form.orderDate || new Date().toISOString().slice(0, 10),
-      expectedDate: form.expectedDate || undefined,
-      expectedQuantity: Number(form.expectedQuantity) || 1,
-      expectedCost: Number(form.expectedCost) || 0,
-      notes: form.notes.trim() || undefined,
-    }
-
     setSubmitting(true)
+    setError(null)
     try {
-      const created = await addPurchaseOrder(po)
+      let created: PurchaseOrder | null = null
+      for (let attempt = 0; attempt < 5 && !created; attempt++) {
+        try {
+          created = await addPurchaseOrder({
+            id: poNumber,
+            poNumber,
+            supplier,
+            status: "pending",
+            orderDate: form.orderDate || new Date().toISOString().slice(0, 10),
+            expectedDate: form.expectedDate || undefined,
+            expectedQuantity: Number(form.expectedQuantity) || 1,
+            expectedCost: Number(form.expectedCost) || 0,
+            notes: form.notes.trim() || undefined,
+          })
+        } catch (err) {
+          const isDuplicate = err instanceof Error && /already exists/i.test(err.message)
+          if (!isDuplicate) throw err
+          poNumber = bumpPoNumber(poNumber)
+        }
+      }
+      if (!created) throw new Error(`PO number was taken and retrying didn't find a free one — try "${poNumber}".`)
       setSheetOpen(false)
       navigate(`/purchase/${encodeURIComponent(created.id)}`)
     } catch (err) {

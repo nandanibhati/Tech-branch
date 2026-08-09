@@ -34,8 +34,14 @@ export function QualityCheckPage() {
     [devices, drawerDeviceId]
   )
 
-  const handleUpdateDevice = (id: string, patch: Partial<Device>) => {
-    updateDevice(id, patch).catch((err) => console.error("Failed to update device:", err))
+  const handleUpdateDevice = async (id: string, patch: Partial<Device>) => {
+    try {
+      await updateDevice(id, patch)
+      return true
+    } catch (err) {
+      console.error("Failed to update device:", err)
+      return false
+    }
   }
 
   const openDevice = (device: Device) => {

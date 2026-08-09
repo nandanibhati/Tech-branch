@@ -19,8 +19,14 @@ export function ImeiLookupPage() {
     [devices, drawerDeviceId]
   )
 
-  const handleUpdateDevice = (id: string, patch: Partial<Device>) => {
-    updateDevice(id, patch).catch((err) => console.error("Failed to update device:", err))
+  const handleUpdateDevice = async (id: string, patch: Partial<Device>) => {
+    try {
+      await updateDevice(id, patch)
+      return true
+    } catch (err) {
+      console.error("Failed to update device:", err)
+      return false
+    }
   }
 
   const openDevice = (device: Device) => {
@@ -34,12 +40,18 @@ export function ImeiLookupPage() {
     return devices.filter((d) => d.imei.toLowerCase().includes(q)).slice(0, 25)
   }, [query, devices])
 
-  // Exact full-IMEI match — jump straight to the device's history.
+  // Exact full-IMEI match — jump straight to the device's history, then clear the field.
+  // Clearing (rather than leaving the matched IMEI sitting in the box) means re-scanning the
+  // same barcode twice in a row still triggers this effect the second time too — otherwise
+  // `query` would be unchanged between scans and the drawer wouldn't reopen.
   useEffect(() => {
     const q = query.trim()
     if (!q) return
     const exact = devices.find((d) => d.imei === q)
-    if (exact) openDevice(exact)
+    if (exact) {
+      openDevice(exact)
+      setQuery("")
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query])
 

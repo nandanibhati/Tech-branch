@@ -219,10 +219,14 @@ export function PartsPage() {
     setDeviceDrawerId(device.id)
     setDeviceDrawerOpen(true)
   }
-  const handleUpdateDevice = (id: string, patch: Partial<Device>) => {
-    updateDevice(id, patch).catch((err) => {
+  const handleUpdateDevice = async (id: string, patch: Partial<Device>) => {
+    try {
+      await updateDevice(id, patch)
+      return true
+    } catch (err) {
       notify(err instanceof Error ? err.message : "Failed to update device.", "info")
-    })
+      return false
+    }
   }
 
   const tiles: StatTileData[] = [

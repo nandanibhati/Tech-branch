@@ -9,7 +9,7 @@ interface DeviceStoreValue {
   addDevice: (device: Device) => Promise<Device>
   updateDevice: (id: string, patch: Partial<Device>) => Promise<Device>
   removeDevices: (ids: string[]) => Promise<void>
-  importDevices: (devices: Device[]) => Promise<Device[]>
+  importDevices: (devices: Device[]) => Promise<{ saved: Device[]; failed: number }>
 }
 
 const DeviceStoreContext = createContext<DeviceStoreValue | null>(null)
@@ -51,16 +51,22 @@ export function DeviceStoreProvider({ children }: { children: ReactNode }) {
   }, [])
 
   // Upserts by id — used for spreadsheet imports, which may re-import rows that already exist.
+  // Uses allSettled (not all) so one bad row can't take the rest of a large import down with
+  // it: rows that fail both update and create are dropped from the count, but every row that
+  // did save still lands in local state instead of silently vanishing until a manual refresh.
   const importDevices = useCallback(async (incoming: Device[]) => {
-    const saved = await Promise.all(
+    const results = await Promise.allSettled(
       incoming.map((device) => devicesApi.update(device.id, device).catch(() => devicesApi.create(device)))
     )
+    const saved = results.filter((r) => r.status === "fulfilled").map((r) => r.value)
+    const failed = results.length - saved.length
+
     setDevices((prev) => {
       const byId = new Map(prev.map((d) => [d.id, d]))
       for (const d of saved) byId.set(d.id, d)
       return [...byId.values()]
     })
-    return saved
+    return { saved, failed }
   }, [])
 
   const value = useMemo(

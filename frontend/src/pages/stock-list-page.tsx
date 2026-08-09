@@ -134,10 +134,14 @@ export function StockListPage() {
   }, [])
 
   const handleUpdateDevice = useCallback(
-    (id: string, patch: Partial<Device>) => {
-      updateDevice(id, patch).catch((err) => {
+    async (id: string, patch: Partial<Device>) => {
+      try {
+        await updateDevice(id, patch)
+        return true
+      } catch (err) {
         notify(err instanceof Error ? err.message : "Failed to save device.", "info")
-      })
+        return false
+      }
     },
     [updateDevice, notify]
   )
@@ -168,11 +172,12 @@ export function StockListPage() {
         return
       }
       try {
-        const saved = await importDevices(result.devices)
+        const { saved, failed } = await importDevices(result.devices)
+        const skippedNote = result.skippedRows ? `, ${result.skippedRows} row${result.skippedRows === 1 ? "" : "s"} skipped` : ""
+        const failedNote = failed ? `, ${failed} failed to save` : ""
         notify(
-          `Imported ${saved.length} device${saved.length === 1 ? "" : "s"} from ${file.name}${
-            result.skippedRows ? ` (${result.skippedRows} rows skipped)` : ""
-          }.`
+          `Imported ${saved.length} device${saved.length === 1 ? "" : "s"} from ${file.name}${skippedNote}${failedNote}.`,
+          failed ? "info" : "success"
         )
       } catch (err) {
         notify(err instanceof Error ? err.message : `Failed to import devices from ${file.name}.`, "info")

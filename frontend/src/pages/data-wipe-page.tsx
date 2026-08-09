@@ -68,8 +68,14 @@ export function DataWipePage() {
       .catch((err) => notify(err instanceof Error ? err.message : "Failed to update device.", "info"))
   }
 
-  const handleUpdateDevice = (id: string, patch: Partial<Device>) => {
-    updateDevice(id, patch).catch((err) => notify(err instanceof Error ? err.message : "Failed to update device.", "info"))
+  const handleUpdateDevice = async (id: string, patch: Partial<Device>) => {
+    try {
+      await updateDevice(id, patch)
+      return true
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Failed to update device.", "info")
+      return false
+    }
   }
 
   return (

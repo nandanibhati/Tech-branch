@@ -39,20 +39,28 @@ export async function usePart(req, res) {
     return res.status(400).json({ error: "Quantity must be a positive number." })
   }
 
-  const part = await Part.findOne({ id: req.params.id })
-  if (!part) return res.status(404).json({ error: "Part not found" })
-  if (part.quantityInStock < quantity) {
-    return res.status(400).json({ error: `Only ${part.quantityInStock} in stock.` })
-  }
-
-  part.quantityInStock -= quantity
-  part.usageLog.unshift({
+  const usageEntry = {
     id: randomUUID(),
     date: new Date().toISOString().slice(0, 10),
     quantity,
     deviceRef: req.body.deviceRef || undefined,
     note: req.body.note || undefined,
-  })
-  await part.save()
+  }
+
+  // Atomic find-and-update: the quantityInStock check and the decrement happen as one
+  // operation, so two concurrent requests can't both read the same stock count and both
+  // succeed (the read-then-write version of this could take stock negative under load).
+  const part = await Part.findOneAndUpdate(
+    { id: req.params.id, quantityInStock: { $gte: quantity } },
+    { $inc: { quantityInStock: -quantity }, $push: { usageLog: { $each: [usageEntry], $position: 0 } } },
+    { new: true, runValidators: true }
+  )
+
+  if (!part) {
+    const existing = await Part.findOne({ id: req.params.id })
+    if (!existing) return res.status(404).json({ error: "Part not found" })
+    return res.status(400).json({ error: `Only ${existing.quantityInStock} in stock.` })
+  }
+
   res.json(part)
 }

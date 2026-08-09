@@ -28,8 +28,12 @@ const HEADERS = [
 ]
 
 function escapeCsv(value: string) {
-  if (/[",\n]/.test(value)) return `"${value.replace(/"/g, '""')}"`
-  return value
+  // CSV/formula injection guard: a cell starting with =, +, -, or @ runs as a formula when
+  // the export is opened in Excel/Sheets (e.g. a device note of "=CMD(...)"). Prefixing with
+  // a single quote forces it to be read as literal text instead, same as Excel's own guard.
+  const safeValue = /^[=+\-@]/.test(value) ? `'${value}` : value
+  if (/[",\n]/.test(safeValue)) return `"${safeValue.replace(/"/g, '""')}"`
+  return safeValue
 }
 
 function downloadCsv(lines: string, filename: string) {
