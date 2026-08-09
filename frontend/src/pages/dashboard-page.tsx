@@ -1,98 +1,37 @@
 import { useEffect, useMemo, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import {
-  AlertTriangle,
-  ArrowRight,
-  CheckCircle2,
-  Download,
-  Info,
-  Settings2,
-  ShieldAlert,
-  ShoppingBag,
-  ShoppingCart,
-} from "lucide-react"
+import { ArrowRight, Download, Info, Settings2, ShieldAlert, ShoppingBag, ShoppingCart } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { SalesOrdersChart } from "@/components/dashboard/sales-orders-chart"
-import { OrdersDonut, type DonutSlice } from "@/components/dashboard/orders-donut"
+import { ALERT_ICON, CardHeader, CardShell, STATUS_BADGE } from "@/components/dashboard/dashboard-ui"
+import { OrdersDonut } from "@/components/dashboard/orders-donut"
 import { StatTileRow, type StatTileData } from "@/components/stock/stat-tiles"
 import { TileManagerSheet } from "@/components/stock/tile-manager"
 import { formatGBP } from "@/lib/format"
 import { useDeviceStore } from "@/lib/device-store"
-import { usePurchaseOrderStore } from "@/lib/purchase-order-store"
-import { useSettingsStore } from "@/lib/settings-store"
 import { TILE_ICONS } from "@/lib/tile-icons"
 import { loadTileConfigs, saveTileConfigs } from "@/lib/tile-store"
-import {
-  computeLowStockItems,
-  computeOrdersByChannel,
-  computeRecentAlerts,
-  computeRecentEbayOrders,
-  WEEKLY_SALES_ORDERS,
-} from "@/lib/dashboard-metrics"
-import { PURCHASE_ORDER_STATUS_META } from "@/types/purchase-order"
+import { useDashboardData } from "@/lib/use-dashboard-data"
+import { WEEKLY_SALES_ORDERS } from "@/lib/dashboard-metrics"
 import { computeTileValue, DASHBOARD_DEFAULT_TILE_CONFIGS, formatTileValue, type TileConfig } from "@/types/tiles"
-import type { GradeLetter } from "@/types/device"
 
 const DASHBOARD_TILES_STORAGE_KEY = "techbranch:dashboard-stat-tiles"
-
-// Same fixed categorical order already used for Orders by Channel, reused for Brand Distribution.
-const CATEGORY_COLORS = ["#7fa0d6", "#e6ae7b", "#7fb088", "#e0ad63", "#a684c4"]
-const FALLBACK_COLOR = "#8b899f"
-const GRADE_COLORS: Record<GradeLetter, string> = {
-  A: "#7fb088",
-  B: "#7fa0d6",
-  C: "#e0ad63",
-  D: "#d98f8f",
-  E: "#8c7f88",
-}
-
-const STATUS_BADGE: Record<string, "success" | "warning" | "info" | "danger" | "default"> = {
-  Paid: "success",
-  Delivered: "success",
-  Received: "success",
-  Shipped: "info",
-  "In Transit": "info",
-  Pending: "warning",
-  "Payment Pending": "warning",
-  Low: "warning",
-  Cancelled: "danger",
-  Critical: "danger",
-}
-
-function CardShell({ children, className }: { children: React.ReactNode; className?: string }) {
-  return (
-    <div className={`rounded-xl border border-surface-200 bg-card p-4 shadow-soft ${className ?? ""}`}>{children}</div>
-  )
-}
-
-function CardHeader({ title, icon }: { title: string; icon?: React.ReactNode }) {
-  return (
-    <div className="mb-3 flex items-center justify-between">
-      <h3 className="flex items-center gap-1.5 text-sm font-semibold text-surface-900">
-        {icon}
-        {title}
-      </h3>
-      <button type="button" className="flex items-center gap-0.5 text-xs font-medium text-brand-600 hover:text-brand-700">
-        View All <ArrowRight className="size-3" />
-      </button>
-    </div>
-  )
-}
-
-const ALERT_ICON = {
-  warning: <AlertTriangle className="size-4 text-warning-600" />,
-  info: <ShoppingBag className="size-4 text-info-600" />,
-  success: <CheckCircle2 className="size-4 text-success-600" />,
-}
 
 export function DashboardPage() {
   const navigate = useNavigate()
   const { devices } = useDeviceStore()
-  const { purchaseOrders } = usePurchaseOrderStore()
-  const { settings } = useSettingsStore()
+  const {
+    brandSlices,
+    gradeSlices,
+    ordersByChannel,
+    recentEbayOrders,
+    lowStockItems,
+    recentPurchaseOrders,
+    recentAlerts,
+  } = useDashboardData()
   const [tileConfigs, setTileConfigs] = useState<TileConfig[]>(() =>
     loadTileConfigs(DASHBOARD_TILES_STORAGE_KEY, DASHBOARD_DEFAULT_TILE_CONFIGS)
   )
@@ -111,61 +50,6 @@ export function DashboardPage() {
         tone: t.tone,
       })),
     [tileConfigs, devices]
-  )
-
-  const brandSlices: DonutSlice[] = useMemo(() => {
-    const counts = new Map<string, number>()
-    for (const d of devices) counts.set(d.manufacturer, (counts.get(d.manufacturer) ?? 0) + 1)
-    return [...counts.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .map(([label, value], i) => ({ label, value, color: CATEGORY_COLORS[i] ?? FALLBACK_COLOR }))
-  }, [devices])
-
-  const gradeSlices: DonutSlice[] = useMemo(() => {
-    const counts = new Map<GradeLetter, number>()
-    for (const d of devices) counts.set(d.grade.screen, (counts.get(d.grade.screen) ?? 0) + 1)
-    return (["A", "B", "C", "D", "E"] as GradeLetter[])
-      .filter((g) => counts.has(g))
-      .map((g) => ({ label: `Grade ${g}`, value: counts.get(g)!, color: GRADE_COLORS[g] }))
-  }, [devices])
-
-  const ordersByChannel = useMemo(() => computeOrdersByChannel(devices), [devices])
-  const recentEbayOrders = useMemo(() => computeRecentEbayOrders(devices), [devices])
-  const lowStockItems = useMemo(
-    () => computeLowStockItems(devices, settings.lowStockThreshold),
-    [devices, settings.lowStockThreshold]
-  )
-  const recentPurchaseOrders = useMemo(
-    () =>
-      purchaseOrders
-        .slice()
-        .sort((a, b) => b.orderDate.localeCompare(a.orderDate))
-        .slice(0, 5)
-        .map((po) => ({
-          poId: po.poNumber,
-          supplier: po.supplier,
-          amount: po.expectedCost,
-          status: PURCHASE_ORDER_STATUS_META[po.status].label,
-        })),
-    [purchaseOrders]
-  )
-  const recentAlerts = useMemo(
-    () =>
-      computeRecentAlerts(devices, lowStockItems, recentEbayOrders, {
-        lowStock: settings.notifyLowStock,
-        qcFailures: settings.notifyQcFailures,
-        icloudLocked: settings.notifyIcloudLocked,
-        dwfOverdue: settings.notifyDwfOverdue,
-      }),
-    [
-      devices,
-      lowStockItems,
-      recentEbayOrders,
-      settings.notifyLowStock,
-      settings.notifyQcFailures,
-      settings.notifyIcloudLocked,
-      settings.notifyDwfOverdue,
-    ]
   )
 
   return (

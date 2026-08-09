@@ -4,6 +4,7 @@ import {
   Award,
   Bell,
   Boxes,
+  Check,
   ChevronDown,
   ChevronRight,
   ClipboardCheck,
@@ -13,20 +14,23 @@ import {
   MessageCircle,
   MessageSquareText,
   PackageSearch,
-  Plus,
   Receipt,
   Search,
   Settings,
+  ShieldCheck,
   ShoppingBag,
   ShoppingCart,
   Timer,
+  UserCog,
   Users,
 } from "lucide-react"
 
 import logo from "@/assets/tech-branch-logo.jpeg"
 import { cn } from "@/lib/utils"
+import { useRole, type Role } from "@/lib/role-store"
 import { Input } from "@/components/ui/input"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 
 interface SubNavItem {
   label: string
@@ -38,6 +42,9 @@ interface NavItem {
   icon: React.ComponentType<{ className?: string }>
   path?: string
   children?: SubNavItem[]
+  // Omit to show for every role; restrict to a subset when a page shouldn't be visible
+  // to Employees (financial/admin sections) — enforced again at the route level.
+  roles?: Role[]
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -57,16 +64,18 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Quality Check", icon: ClipboardCheck, path: "/quality-check" },
   { label: "Data Wipe", icon: Timer, path: "/data-wipe" },
   { label: "eBay Integration", icon: ShoppingBag },
-  { label: "Sales & Orders", icon: Receipt, path: "/sales-orders" },
+  { label: "Sales & Orders", icon: Receipt, path: "/sales-orders", roles: ["admin"] },
   { label: "Templates", icon: MessageSquareText, path: "/templates" },
-  { label: "Reports", icon: FileText, path: "/reports" },
+  { label: "Reports", icon: FileText, path: "/reports", roles: ["admin"] },
   { label: "Employees", icon: Users },
-  { label: "Settings", icon: Settings, path: "/settings" },
+  { label: "Settings", icon: Settings, path: "/settings", roles: ["admin"] },
 ]
 
 function Sidebar({ collapsed }: { collapsed: boolean }) {
   const location = useLocation()
+  const { role, setRole } = useRole()
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(["Inventory"]))
+  const navItems = NAV_ITEMS.filter((item) => !item.roles || item.roles.includes(role))
 
   const toggleExpanded = (label: string) => {
     setExpanded((prev) => {
@@ -101,7 +110,7 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
 
       <nav className="thin-scrollbar flex-1 overflow-y-auto px-3 py-4">
         <div className="flex flex-col gap-0.5">
-          {NAV_ITEMS.map((item) => {
+          {navItems.map((item) => {
             const hasChildren = !!item.children?.length
             const childActive = item.children?.some((c) => c.path !== undefined && location.pathname === c.path)
             const directActive =
@@ -199,13 +208,15 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
       <div className="border-t border-sidebar-border p-3">
         <div className={cn("flex items-center gap-2.5 rounded-lg px-1.5 py-1.5", collapsed && "justify-center")}>
           <Avatar className="size-9 shrink-0">
-            <AvatarFallback>A</AvatarFallback>
+            <AvatarFallback>{role === "admin" ? "A" : "E"}</AvatarFallback>
           </Avatar>
           {!collapsed && (
             <>
               <div className="min-w-0 flex-1">
-                <div className="truncate text-[13px] font-medium text-sidebar-foreground">Admin User</div>
-                <div className="truncate text-[11px] text-sidebar-muted">Admin</div>
+                <div className="truncate text-[13px] font-medium text-sidebar-foreground">
+                  {role === "admin" ? "Admin User" : "Employee"}
+                </div>
+                <div className="truncate text-[11px] text-sidebar-muted">{role === "admin" ? "Admin" : "Employee"}</div>
               </div>
               <button
                 type="button"
@@ -214,13 +225,27 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
               >
                 <MessageCircle className="size-[15px]" />
               </button>
-              <button
-                type="button"
-                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sidebar-elevated text-sidebar-muted hover:text-sidebar-foreground"
-                title="Quick add"
-              >
-                <Plus className="size-[15px]" />
-              </button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sidebar-elevated text-sidebar-muted hover:text-sidebar-foreground"
+                    title="Switch view (stopgap until login exists)"
+                  >
+                    <UserCog className="size-[15px]" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" side="top">
+                  <DropdownMenuItem onClick={() => setRole("admin")}>
+                    <ShieldCheck /> Admin view
+                    {role === "admin" && <Check className="ml-auto size-3.5" />}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setRole("employee")}>
+                    <Users /> Employee view
+                    {role === "employee" && <Check className="ml-auto size-3.5" />}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </>
           )}
         </div>
@@ -230,6 +255,7 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
 }
 
 function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
+  const { role } = useRole()
   return (
     <header className="flex h-16 shrink-0 items-center gap-3 border-b border-surface-200 bg-card px-4">
       <button
@@ -254,11 +280,11 @@ function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
         <div className="mx-1 h-6 w-px bg-surface-200" />
         <button type="button" className="flex items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-surface-100">
           <Avatar className="size-8">
-            <AvatarFallback>A</AvatarFallback>
+            <AvatarFallback>{role === "admin" ? "A" : "E"}</AvatarFallback>
           </Avatar>
           <div className="hidden text-left leading-tight sm:block">
-            <div className="text-[13px] font-medium text-surface-800">Admin</div>
-            <div className="text-[11px] text-surface-500">Super Admin</div>
+            <div className="text-[13px] font-medium text-surface-800">{role === "admin" ? "Admin" : "Employee"}</div>
+            <div className="text-[11px] text-surface-500">{role === "admin" ? "Super Admin" : "Staff"}</div>
           </div>
           <ChevronDown className="size-3.5 text-surface-400" />
         </button>
