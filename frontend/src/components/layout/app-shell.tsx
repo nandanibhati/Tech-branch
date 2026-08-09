@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from "react"
-import { Link, useLocation } from "react-router-dom"
+import { Link, useLocation, useNavigate } from "react-router-dom"
 import {
   Award,
   Bell,
@@ -28,8 +28,10 @@ import {
 import logo from "@/assets/tech-branch-logo.jpeg"
 import { cn } from "@/lib/utils"
 import { useRole, type Role } from "@/lib/role-store"
+import { useDashboardData } from "@/lib/use-dashboard-data"
 import { Input } from "@/components/ui/input"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { ALERT_ICON } from "@/components/dashboard/dashboard-ui"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 
 interface SubNavItem {
@@ -254,6 +256,61 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
   )
 }
 
+const ALERT_LINK: Record<string, string> = {
+  "alert-dwf": "/data-wipe",
+  "alert-qc": "/quality-check",
+  "alert-stock": "/stock",
+  "alert-icloud": "/stock",
+  "alert-ebay": "/stock",
+}
+
+function NotificationsBell() {
+  const navigate = useNavigate()
+  const { recentAlerts } = useDashboardData()
+  const count = recentAlerts.length
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          className="relative flex size-9 items-center justify-center rounded-lg text-surface-500 hover:bg-surface-100 hover:text-surface-700"
+          title={count > 0 ? `${count} notification${count === 1 ? "" : "s"}` : "No notifications"}
+        >
+          <Bell className="size-[18px]" />
+          {count > 0 && (
+            <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-danger-500 ring-2 ring-card" />
+          )}
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-80">
+        <div className="px-2 py-1.5 text-xs font-semibold tracking-wide text-surface-400 uppercase">
+          Notifications
+        </div>
+        {recentAlerts.length === 0 ? (
+          <p className="px-2 py-3 text-sm text-muted-foreground">You're all caught up.</p>
+        ) : (
+          recentAlerts.map((alert) => (
+            <DropdownMenuItem
+              key={alert.id}
+              className="items-start gap-2.5 py-2"
+              onClick={() => navigate(ALERT_LINK[alert.id] ?? "/")}
+            >
+              <div className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md bg-surface-100">
+                {ALERT_ICON[alert.icon]}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[13px] font-medium text-surface-800">{alert.title}</div>
+                <div className="truncate text-xs text-muted-foreground">{alert.subtitle}</div>
+              </div>
+            </DropdownMenuItem>
+          ))
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
   const { role } = useRole()
   return (
@@ -270,13 +327,7 @@ function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
         <Input placeholder="Search products, orders, SKU, suppliers…" className="h-9 rounded-lg bg-surface-50 pl-9" />
       </div>
       <div className="ml-auto flex items-center gap-2">
-        <button
-          type="button"
-          className="relative flex size-9 items-center justify-center rounded-lg text-surface-500 hover:bg-surface-100 hover:text-surface-700"
-        >
-          <Bell className="size-[18px]" />
-          <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-danger-500 ring-2 ring-card" />
-        </button>
+        <NotificationsBell />
         <div className="mx-1 h-6 w-px bg-surface-200" />
         <button type="button" className="flex items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-surface-100">
           <Avatar className="size-8">
