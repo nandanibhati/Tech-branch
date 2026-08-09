@@ -67,7 +67,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Sales & Orders", icon: Receipt, path: "/sales-orders", roles: ["admin"] },
   { label: "Templates", icon: MessageSquareText, path: "/templates" },
   { label: "Reports", icon: FileText, path: "/reports", roles: ["admin"] },
-  { label: "Employees", icon: Users },
+  { label: "Employees", icon: Users, path: "/employees", roles: ["admin"] },
   { label: "Settings", icon: Settings, path: "/settings", roles: ["admin"] },
 ]
 

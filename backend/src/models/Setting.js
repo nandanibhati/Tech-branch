@@ -42,6 +42,10 @@ const SettingSchema = new Schema(
       type: [String],
       default: ["General", "Customer Reply", "Refund", "Listing"],
     },
+    employeeRoles: {
+      type: [String],
+      default: ["Technician", "Sales", "Warehouse", "Admin"],
+    },
     qcChecklistLabels: {
       type: [String],
       default: [

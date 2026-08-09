@@ -1,4 +1,5 @@
 import type { Device } from "@/types/device"
+import type { Employee } from "@/types/employee"
 import type { Order } from "@/types/order"
 import type { Part } from "@/types/part"
 import type { PurchaseOrder } from "@/types/purchase-order"
@@ -60,6 +61,14 @@ export const ordersApi = {
   remove: (id: string) => request<void>(`/orders/${encodeURIComponent(id)}`, { method: "DELETE" }),
   bulkImport: (rows: Record<string, unknown>[]) =>
     request<{ success: boolean; count: number }>("/orders/bulk", { method: "POST", body: JSON.stringify(rows) }),
+}
+
+export const employeesApi = {
+  list: () => request<Employee[]>("/employees"),
+  create: (employee: Employee) => request<Employee>("/employees", { method: "POST", body: JSON.stringify(employee) }),
+  update: (id: string, patch: Partial<Employee>) =>
+    request<Employee>(`/employees/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(patch) }),
+  remove: (id: string) => request<void>(`/employees/${encodeURIComponent(id)}`, { method: "DELETE" }),
 }
 
 export const settingsApi = {

@@ -297,6 +297,14 @@ export function SettingsPage() {
                 />
               </SettingsSection>
 
+              <SettingsSection title="Employee Roles" description="Options for the Role field on the Employees page.">
+                <EditableList
+                  items={form.employeeRoles}
+                  onChange={(items) => set("employeeRoles", items)}
+                  placeholder="Add a role…"
+                />
+              </SettingsSection>
+
               <SettingsSection
                 title="QC Checklist Items"
                 description="Applied to every device's quality-check checklist when it's added to stock."
