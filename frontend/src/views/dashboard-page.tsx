@@ -17,7 +17,7 @@ import { useDeviceStore } from "@/lib/device-store"
 import { TILE_ICONS } from "@/lib/tile-icons"
 import { loadTileConfigs, saveTileConfigs } from "@/lib/tile-store"
 import { useDashboardData } from "@/lib/use-dashboard-data"
-import { WEEKLY_SALES_ORDERS } from "@/lib/dashboard-metrics"
+import { computeWeeklySalesOrders } from "@/lib/dashboard-metrics"
 import { computeTileValue, DASHBOARD_DEFAULT_TILE_CONFIGS, formatTileValue, type TileConfig } from "@/types/tiles"
 
 const DASHBOARD_TILES_STORAGE_KEY = "techbranch:dashboard-stat-tiles"
@@ -50,6 +50,8 @@ export function DashboardPage() {
     setTileConfigs(next)
     saveTileConfigs(DASHBOARD_TILES_STORAGE_KEY, next)
   }, [])
+
+  const weeklySalesOrders = useMemo(() => computeWeeklySalesOrders(devices), [devices])
 
   const tiles: StatTileData[] = useMemo(
     () =>
@@ -85,7 +87,7 @@ export function DashboardPage() {
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
           <CardShell className="xl:col-span-5">
             <CardHeader title="Sales & Orders Overview" />
-            <SalesOrdersChart data={WEEKLY_SALES_ORDERS} />
+            <SalesOrdersChart data={weeklySalesOrders} />
           </CardShell>
 
           <CardShell className="xl:col-span-4">
@@ -168,7 +170,7 @@ export function DashboardPage() {
               </thead>
               <tbody>
                 {lowStockItems.map((r) => (
-                  <tr key={r.sku} className="border-t border-surface-100">
+                  <tr key={r.productName} className="border-t border-surface-100">
                     <td className="max-w-40 truncate py-2 text-surface-700">{r.productName}</td>
                     <td className="py-2 tabular-nums text-surface-700">{r.stock}</td>
                     <td className="py-2 text-right">

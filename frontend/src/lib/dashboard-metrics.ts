@@ -3,43 +3,28 @@ import type { SalesOrdersPoint } from "@/components/dashboard/sales-orders-chart
 import type { DonutSlice } from "@/components/dashboard/orders-donut"
 import { isDwfOverdue } from "@/lib/dwf"
 
-// Deterministic PRNG — the weekly sales/orders trend has no backend equivalent
-// yet (there's no orders history endpoint), so it stays synthetic for now.
-function mulberry32(seed: number) {
-  let a = seed
-  return function () {
-    a |= 0
-    a = (a + 0x6d2b79f5) | 0
-    let t = Math.imul(a ^ (a >>> 15), 1 | a)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
-const rand = mulberry32(20260805 + 7)
-const int = (min: number, max: number) => Math.floor(rand() * (max - min + 1)) + min
+const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
-const TODAY = new Date("2026-08-05T00:00:00Z")
-const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-
-function dateNDaysAgo(n: number) {
-  const d = new Date(TODAY)
-  d.setDate(d.getDate() - n)
-  return d
+function dateKey(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
 }
 
-export const WEEKLY_SALES_ORDERS: SalesOrdersPoint[] = Array.from({ length: 7 }).map((_, i) => {
-  const d = dateNDaysAgo(6 - i)
-  const weekday = d.getUTCDay()
-  const weekendDip = weekday === 0 || weekday === 6 ? 0.7 : 1
-  const sales = Math.round(int(3200, 9800) * weekendDip)
-  const orders = Math.round(int(12, 32) * weekendDip)
-  return {
-    label: `${DAY_LABELS[(weekday + 6) % 7]} ${d.getUTCDate()}`,
-    date: d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" }),
-    sales,
-    orders,
-  }
-})
+// Real daily sales/units-sold for the last 7 days, bucketed from actual sold devices
+// (there's no separate "order" concept yet — each sold device is one point of sale).
+export function computeWeeklySalesOrders(devices: Device[], today: Date = new Date()): SalesOrdersPoint[] {
+  return Array.from({ length: 7 }).map((_, i) => {
+    const d = new Date(today)
+    d.setDate(d.getDate() - (6 - i))
+    const key = dateKey(d)
+    const soldThatDay = devices.filter((dev) => dev.status === "sold" && dev.dateSold === key)
+    return {
+      label: `${DAY_LABELS[d.getDay()]} ${d.getDate()}`,
+      date: d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" }),
+      sales: soldThatDay.reduce((sum, dev) => sum + (dev.salePrice ?? 0), 0),
+      orders: soldThatDay.length,
+    }
+  })
+}
 
 const CHANNEL_COLORS: Record<string, string> = {
   eBay: "#7fa0d6",
@@ -60,22 +45,11 @@ export function computeOrdersByChannel(devices: Device[]): DonutSlice[] {
     .map(([label, value]) => ({ label, value, color: CHANNEL_COLORS[label] ?? "#8b899f" }))
 }
 
-const BUYER_HANDLES = [
-  "j_doe123",
-  "mobilefan88",
-  "traderdan",
-  "priya.retail",
-  "callum_r",
-  "ukphonebuyer",
-  "shopkeeper_mo",
-  "retro_deals",
-]
-
 export interface EbayOrderRow {
   orderId: string
   buyer: string
   amount: number
-  status: "Payment Pending" | "Paid" | "Shipped" | "Delivered" | "Cancelled"
+  status: "Paid" | "Delivered" | "Cancelled"
 }
 
 export function computeRecentEbayOrders(devices: Device[]): EbayOrderRow[] {
@@ -83,16 +57,17 @@ export function computeRecentEbayOrders(devices: Device[]): EbayOrderRow[] {
     .filter((d) => d.soldTo === "eBay" && d.salePrice)
     .sort((a, b) => (b.dateSold ?? "").localeCompare(a.dateSold ?? ""))
     .slice(0, 5)
-    .map((d, i) => ({
+    .map((d) => ({
       orderId: d.ebayListingId ?? `EBY-${d.sku}`,
-      buyer: BUYER_HANDLES[i % BUYER_HANDLES.length],
+      // No dedicated eBay-buyer field exists — fall back to the customer name entered
+      // at sale time (same field used for private sales) rather than inventing one.
+      buyer: d.customerName?.trim() || "—",
       amount: d.salePrice!,
-      status: d.trackingNumber ? "Delivered" : d.returnDetails ? "Cancelled" : i === 0 ? "Payment Pending" : "Shipped",
+      status: d.returnDetails ? "Cancelled" : d.trackingNumber ? "Delivered" : "Paid",
     }))
 }
 
 export interface LowStockRow {
-  sku: string
   productName: string
   stock: number
   status: "Critical" | "Low"
@@ -109,8 +84,7 @@ export function computeLowStockItems(devices: Device[], threshold: number): LowS
     .filter(([, count]) => count <= threshold)
     .sort((a, b) => a[1] - b[1])
     .slice(0, 5)
-    .map(([productName, count], i) => ({
-      sku: `SKU${1000 + i}`,
+    .map(([productName, count]) => ({
       productName,
       stock: count,
       status: count <= 1 ? "Critical" : "Low",

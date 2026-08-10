@@ -143,7 +143,7 @@ export function EmployeeDashboardPage() {
               </thead>
               <tbody>
                 {lowStockItems.map((r) => (
-                  <tr key={r.sku} className="border-t border-surface-100">
+                  <tr key={r.productName} className="border-t border-surface-100">
                     <td className="max-w-40 truncate py-2 text-surface-700">{r.productName}</td>
                     <td className="py-2 tabular-nums text-surface-700">{r.stock}</td>
                     <td className="py-2 text-right">
