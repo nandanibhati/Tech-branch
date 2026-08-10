@@ -73,9 +73,13 @@ export function StockListPage() {
     setTileConfigs(loadTileConfigs(STOCK_TILES_STORAGE_KEY, STOCK_DEFAULT_TILE_CONFIGS))
   }, [])
 
-  useEffect(() => {
-    saveTileConfigs(STOCK_TILES_STORAGE_KEY, tileConfigs)
-  }, [tileConfigs])
+  // Persists directly on change rather than via a `useEffect` keyed on `tileConfigs` —
+  // that effect would also fire on the mount sync above with the stale default closure,
+  // overwriting the just-loaded saved config (see role-store.tsx for the full race).
+  const handleTileConfigsChange = useCallback((next: TileConfig[]) => {
+    setTileConfigs(next)
+    saveTileConfigs(STOCK_TILES_STORAGE_KEY, next)
+  }, [])
 
   useEffect(() => {
     const presetFilters = popNavState<Partial<StockFilters>>(NAV_STATE_KEYS.presetFilters)
@@ -281,7 +285,7 @@ export function StockListPage() {
         open={tileManagerOpen}
         onOpenChange={setTileManagerOpen}
         tiles={tileConfigs}
-        onChange={setTileConfigs}
+        onChange={handleTileConfigsChange}
         devices={devices}
       />
 

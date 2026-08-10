@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react"
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react"
 
 export type Role = "admin" | "employee"
 
@@ -28,11 +28,18 @@ export function RoleStoreProvider({ children }: { children: ReactNode }) {
     setRoleState(readStoredRole())
   }, [])
 
-  useEffect(() => {
-    localStorage.setItem(ROLE_STORAGE_KEY, role)
-  }, [role])
+  // Persisting here (rather than in a `useEffect` keyed on `role`) is deliberate: an
+  // effect would also fire from the mount sync above, and — since effects in the same
+  // commit close over that render's `role`, not the just-set value — it would write the
+  // stale "admin" default back over the real stored role, undone only by the next
+  // render's effect. React's Strict Mode double-invokes effects on mount in dev, which
+  // let that race actually corrupt the stored value instead of self-correcting.
+  const setRole = useCallback((next: Role) => {
+    setRoleState(next)
+    localStorage.setItem(ROLE_STORAGE_KEY, next)
+  }, [])
 
-  return <RoleStoreContext.Provider value={{ role, setRole: setRoleState }}>{children}</RoleStoreContext.Provider>
+  return <RoleStoreContext.Provider value={{ role, setRole }}>{children}</RoleStoreContext.Provider>
 }
 
 export function useRole() {

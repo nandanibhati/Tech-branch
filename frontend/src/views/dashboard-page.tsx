@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowRight, Download, Info, Settings2, ShieldAlert, ShoppingBag, ShoppingCart } from "lucide-react"
 
@@ -43,9 +43,13 @@ export function DashboardPage() {
     setTileConfigs(loadTileConfigs(DASHBOARD_TILES_STORAGE_KEY, DASHBOARD_DEFAULT_TILE_CONFIGS))
   }, [])
 
-  useEffect(() => {
-    saveTileConfigs(DASHBOARD_TILES_STORAGE_KEY, tileConfigs)
-  }, [tileConfigs])
+  // Persists directly on change rather than via a `useEffect` keyed on `tileConfigs` —
+  // that effect would also fire on the mount sync above with the stale default closure,
+  // overwriting the just-loaded saved config (see role-store.tsx for the full race).
+  const handleTileConfigsChange = useCallback((next: TileConfig[]) => {
+    setTileConfigs(next)
+    saveTileConfigs(DASHBOARD_TILES_STORAGE_KEY, next)
+  }, [])
 
   const tiles: StatTileData[] = useMemo(
     () =>
@@ -230,7 +234,7 @@ export function DashboardPage() {
         open={tileManagerOpen}
         onOpenChange={setTileManagerOpen}
         tiles={tileConfigs}
-        onChange={setTileConfigs}
+        onChange={handleTileConfigsChange}
         devices={devices}
       />
     </ScrollArea>
