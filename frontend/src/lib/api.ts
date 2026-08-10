@@ -6,7 +6,7 @@ import type { PurchaseOrder } from "@/types/purchase-order"
 import type { Settings } from "@/types/settings"
 import type { Template } from "@/types/template"
 
-const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8080"
+const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080"
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}/api${path}`, {

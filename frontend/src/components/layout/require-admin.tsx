@@ -1,5 +1,7 @@
-import type { ReactNode } from "react"
-import { Navigate } from "react-router-dom"
+"use client"
+
+import { useEffect, type ReactNode } from "react"
+import { useRouter } from "next/navigation"
 
 import { useRole } from "@/lib/role-store"
 
@@ -7,6 +9,12 @@ import { useRole } from "@/lib/role-store"
 // route itself must also refuse direct navigation (typing the URL, a stale bookmark).
 export function RequireAdmin({ children }: { children: ReactNode }) {
   const { role } = useRole()
-  if (role !== "admin") return <Navigate to="/" replace />
+  const router = useRouter()
+
+  useEffect(() => {
+    if (role !== "admin") router.replace("/")
+  }, [role, router])
+
+  if (role !== "admin") return null
   return children
 }

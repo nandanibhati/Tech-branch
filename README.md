@@ -1,10 +1,10 @@
 # Tech-branch
 
-Monorepo: React (Vite + TypeScript) frontend, Node.js (Express) backend, MongoDB database.
+Monorepo: Next.js (React + TypeScript) frontend, Node.js (Express) backend, MongoDB database.
 
 ## Structure
 
-- `frontend/` — React + TypeScript app (Vite)
+- `frontend/` — Next.js (App Router) app
 - `backend/` — Express API (Mongoose/MongoDB)
 - `docker-compose.yml` — local MongoDB instance
 
@@ -36,11 +36,11 @@ Monorepo: React (Vite + TypeScript) frontend, Node.js (Express) backend, MongoDB
    npm run dev
    ```
 
-Backend runs on `http://localhost:8080`, frontend on `http://localhost:5173`.
+Backend runs on `http://localhost:8080`, frontend on `http://localhost:3000`.
 
 Database credentials (local dev only, see `docker-compose.yml` and `backend/.env.example`): db `techbranch`, user `techbranch`, password `techbranch`.
 
 ## Deploying
 
-- **Frontend**: Vercel, root directory `frontend`. Set env var `VITE_API_URL` to the deployed backend's URL (e.g. `https://your-app.onrender.com`).
+- **Frontend**: Vercel, root directory `frontend` (zero-config Next.js detection). Set env var `NEXT_PUBLIC_API_URL` to the deployed backend's URL (e.g. `https://your-app.onrender.com`).
 - **Backend**: Render, root directory `backend`, runtime Node (no Dockerfile needed — Render's native Node buildpack picks up `package.json`). Set env vars `MONGODB_URI` (from a MongoDB Atlas cluster or Render-hosted Mongo) and `PORT` is provided automatically by Render.

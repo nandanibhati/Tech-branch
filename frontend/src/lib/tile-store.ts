@@ -1,6 +1,7 @@
 import type { TileConfig } from "@/types/tiles"
 
 export function loadTileConfigs(storageKey: string, defaults: TileConfig[]): TileConfig[] {
+  if (typeof window === "undefined") return defaults
   try {
     const raw = localStorage.getItem(storageKey)
     if (raw) {

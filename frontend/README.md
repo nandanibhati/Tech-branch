@@ -1,32 +1,19 @@
-# React + TypeScript + Vite
+# Tech Branch frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Next.js (App Router) frontend for the Tech Branch phone refurbishment system. All pages are Client Components — data comes from the backend API (`src/lib/api.ts`) via Context stores in `src/lib`, there's no server-side data fetching.
 
-Currently, two official plugins are available:
+## Development
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Set `NEXT_PUBLIC_API_URL` in `.env` (see `.env.example`) if the backend isn't running at `http://localhost:8080`.
+
+## Structure
+
+- `src/app` — route files (App Router). Each `page.tsx` is a thin wrapper around a component in `src/views`.
+- `src/views` — the actual page components (kept out of `src/app` because Next.js treats a top-level `pages/` directory specially).
+- `src/components`, `src/lib`, `src/types` — shared UI, Context stores/utilities, and types.
+- `src/app-providers.tsx` — wraps every route in the app's Context providers and the app shell (sidebar/topbar).

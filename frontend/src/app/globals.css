@@ -1,0 +1,173 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  /* Pastel sage-green brand ramp, matching the logo */
+  --color-brand-50: #f3f8f1;
+  --color-brand-100: #e6f0e1;
+  --color-brand-200: #cde1c4;
+  --color-brand-300: #b0cea3;
+  --color-brand-400: #97bd88;
+  --color-brand-500: #7fab72;
+  --color-brand-600: #6b9260;
+  --color-brand-700: #577a4d;
+  --color-brand-800: #46613e;
+  --color-brand-900: #384d32;
+
+  --color-accent-blue-50: #eef7f6;
+  --color-accent-blue-500: #5fada3;
+  --color-accent-blue-600: #4b8f86;
+
+  /* Neutral surface scale */
+  --color-surface-0: #ffffff;
+  --color-surface-50: #f8f8fb;
+  --color-surface-100: #f1f1f7;
+  --color-surface-200: #e6e6f0;
+  --color-surface-300: #d6d5e3;
+  --color-surface-400: #aeadc4;
+  --color-surface-500: #8b899f;
+  --color-surface-600: #6a6880;
+  --color-surface-700: #4d4b63;
+  --color-surface-800: #322f47;
+  --color-surface-900: #1c1a2b;
+
+  /* Pastel semantic status colors */
+  --color-success-50: #eef7ec;
+  --color-success-500: #7fb088;
+  --color-success-600: #63976f;
+  --color-success-700: #4e7a5a;
+
+  --color-warning-50: #fdf6ea;
+  --color-warning-500: #e0ad63;
+  --color-warning-600: #c8944a;
+  --color-warning-700: #a97a39;
+
+  --color-danger-50: #fbeeee;
+  --color-danger-500: #d98f8f;
+  --color-danger-600: #c26e6e;
+  --color-danger-700: #a25555;
+
+  --color-info-50: #eef4fb;
+  --color-info-500: #7fa8d9;
+  --color-info-600: #5f89c2;
+
+  /* White app-shell sidebar with the logo's pastel green accent */
+  --color-sidebar: #ffffff;
+  --color-sidebar-elevated: #f2f7f0;
+  --color-sidebar-border: #e6e6f0;
+  --color-sidebar-foreground: #1c1a2b;
+  --color-sidebar-muted: #6a6880;
+  --color-sidebar-active: #83ab78;
+  --color-sidebar-accent: #4b7043;
+
+  /* Soft pastel gradient tiles (stat cards) */
+  --color-tile-blue-from: #e6eefb;
+  --color-tile-blue-to: #cbdaf3;
+  --color-tile-blue-chip-from: #9fbbe6;
+  --color-tile-blue-chip-to: #7fa0d6;
+
+  --color-tile-purple-from: #f1e9f7;
+  --color-tile-purple-to: #ddc9ec;
+  --color-tile-purple-chip-from: #c3a3d9;
+  --color-tile-purple-chip-to: #a684c4;
+
+  --color-tile-cyan-from: #e1f2f4;
+  --color-tile-cyan-to: #c2e2e6;
+  --color-tile-cyan-chip-from: #82bfc9;
+  --color-tile-cyan-chip-to: #63a3ad;
+
+  --color-tile-orange-from: #faedde;
+  --color-tile-orange-to: #f3d7b8;
+  --color-tile-orange-chip-from: #e6ae7b;
+  --color-tile-orange-chip-to: #d5915b;
+
+  --color-tile-green-from: #e6f2e6;
+  --color-tile-green-to: #c9e5c9;
+  --color-tile-green-chip-from: #93c399;
+  --color-tile-green-chip-to: #72aa7a;
+
+  /* shadcn-style semantic tokens (light theme only) */
+  --color-background: var(--color-surface-50);
+  --color-foreground: var(--color-surface-900);
+  --color-card: var(--color-surface-0);
+  --color-card-foreground: var(--color-surface-900);
+  --color-popover: var(--color-surface-0);
+  --color-popover-foreground: var(--color-surface-900);
+  --color-primary: var(--color-brand-600);
+  --color-primary-foreground: #ffffff;
+  --color-secondary: var(--color-surface-100);
+  --color-secondary-foreground: var(--color-surface-800);
+  --color-muted: var(--color-surface-100);
+  --color-muted-foreground: var(--color-surface-500);
+  --color-accent: var(--color-brand-50);
+  --color-accent-foreground: var(--color-brand-700);
+  --color-destructive: var(--color-danger-600);
+  --color-destructive-foreground: #ffffff;
+  --color-border: var(--color-surface-200);
+  --color-input: var(--color-surface-200);
+  --color-ring: var(--color-brand-400);
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+
+  --shadow-soft: 0 1px 2px 0 rgb(28 26 43 / 0.04), 0 1px 6px -1px rgb(28 26 43 / 0.06);
+  --shadow-medium: 0 4px 12px -2px rgb(28 26 43 / 0.08), 0 2px 4px -2px rgb(28 26 43 / 0.06);
+  --shadow-elevated: 0 12px 32px -8px rgb(28 26 43 / 0.16), 0 4px 8px -4px rgb(28 26 43 / 0.08);
+
+  --animate-fade-in: fade-in 150ms ease-out;
+  --animate-scale-in: scale-in 120ms ease-out;
+  --animate-slide-in-right: slide-in-right 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-slide-in-top: slide-in-top 150ms ease-out;
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes scale-in {
+    from { opacity: 0; transform: scale(0.96); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  @keyframes slide-in-right {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+  }
+  @keyframes slide-in-top {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+  html, body {
+    height: 100%;
+  }
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+/* Slim, unobtrusive scrollbars for the data grid and drawer */
+.thin-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-surface-300) transparent;
+}
+.thin-scrollbar::-webkit-scrollbar {
+  height: 8px;
+  width: 8px;
+}
+.thin-scrollbar::-webkit-scrollbar-thumb {
+  background-color: var(--color-surface-300);
+  border-radius: 9999px;
+}
+.thin-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}

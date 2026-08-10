@@ -1,5 +1,8 @@
+"use client"
+
 import { type ReactNode, useState } from "react"
-import { Link, useLocation, useNavigate } from "react-router-dom"
+import Link from "next/link"
+import { usePathname, useRouter } from "next/navigation"
 import {
   Award,
   Bell,
@@ -74,7 +77,7 @@ const NAV_ITEMS: NavItem[] = [
 ]
 
 function Sidebar({ collapsed }: { collapsed: boolean }) {
-  const location = useLocation()
+  const pathname = usePathname() ?? ""
   const { role, setRole } = useRole()
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(["Inventory"]))
   const navItems = NAV_ITEMS.filter((item) => !item.roles || item.roles.includes(role))
@@ -97,7 +100,7 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
     >
       <div className="flex h-16 items-center gap-2.5 border-b border-sidebar-border px-4">
         <img
-          src={logo}
+          src={logo.src}
           alt="Tech Branch"
           style={{ objectPosition: "50% 15%" }}
           className="size-14 shrink-0 rounded-lg object-cover"
@@ -114,11 +117,11 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
         <div className="flex flex-col gap-0.5">
           {navItems.map((item) => {
             const hasChildren = !!item.children?.length
-            const childActive = item.children?.some((c) => c.path !== undefined && location.pathname === c.path)
+            const childActive = item.children?.some((c) => c.path !== undefined && pathname === c.path)
             const directActive =
               item.path !== undefined &&
-              (location.pathname === item.path ||
-                (item.path !== "/" && location.pathname.startsWith(`${item.path}/`)))
+              (pathname === item.path ||
+                (item.path !== "/" && pathname.startsWith(`${item.path}/`)))
             const active = directActive || childActive
             const isOpen = expanded.has(item.label)
 
@@ -153,7 +156,7 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
             return (
               <div key={item.label}>
                 {item.path && !hasChildren ? (
-                  <Link to={item.path} className={itemClassName} title={collapsed ? item.label : undefined}>
+                  <Link href={item.path} className={itemClassName} title={collapsed ? item.label : undefined}>
                     {rowContent}
                   </Link>
                 ) : (
@@ -170,7 +173,7 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
                 {!collapsed && hasChildren && isOpen && (
                   <div className="mt-0.5 mb-1 ml-[27px] flex flex-col gap-0.5 border-l border-sidebar-border pl-3.5">
                     {item.children!.map((child) => {
-                      const childIsActive = child.path !== undefined && location.pathname === child.path
+                      const childIsActive = child.path !== undefined && pathname === child.path
                       const childClassName = cn(
                         "flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] transition-colors",
                         childIsActive
@@ -188,7 +191,7 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
                         />
                       )
                       return child.path ? (
-                        <Link key={child.label} to={child.path} className={childClassName}>
+                        <Link key={child.label} href={child.path} className={childClassName}>
                           {dot}
                           <span className="truncate">{child.label}</span>
                         </Link>
@@ -265,7 +268,7 @@ const ALERT_LINK: Record<string, string> = {
 }
 
 function NotificationsBell() {
-  const navigate = useNavigate()
+  const router = useRouter()
   const { recentAlerts } = useDashboardData()
   const count = recentAlerts.length
 
@@ -294,7 +297,7 @@ function NotificationsBell() {
             <DropdownMenuItem
               key={alert.id}
               className="items-start gap-2.5 py-2"
-              onClick={() => navigate(ALERT_LINK[alert.id] ?? "/")}
+              onClick={() => router.push(ALERT_LINK[alert.id] ?? "/")}
             >
               <div className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md bg-surface-100">
                 {ALERT_ICON[alert.icon]}
