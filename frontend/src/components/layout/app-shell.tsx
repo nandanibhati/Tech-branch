@@ -1,8 +1,9 @@
 "use client"
 
-import { type ReactNode, useState } from "react"
+import { type ReactNode, useEffect, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
+import { useTheme } from "next-themes"
 import {
   Award,
   Bell,
@@ -16,6 +17,7 @@ import {
   Menu,
   MessageCircle,
   MessageSquareText,
+  Moon,
   PackageSearch,
   Receipt,
   Search,
@@ -23,6 +25,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   ShoppingCart,
+  Sun,
   Timer,
   UserCog,
   Users,
@@ -314,6 +317,28 @@ function NotificationsBell() {
   )
 }
 
+function ThemeToggle() {
+  const { resolvedTheme, setTheme } = useTheme()
+  // resolvedTheme is unknown on the server and during the first client render
+  // (next-themes only resolves "system" after mount) — render a neutral icon
+  // until then instead of guessing, to avoid a hydration mismatch.
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
+
+  const isDark = mounted && resolvedTheme === "dark"
+
+  return (
+    <button
+      type="button"
+      onClick={() => setTheme(isDark ? "light" : "dark")}
+      className="flex size-9 items-center justify-center rounded-lg text-surface-500 hover:bg-surface-100 hover:text-surface-700"
+      title={mounted ? (isDark ? "Switch to light mode" : "Switch to dark mode") : undefined}
+    >
+      {isDark ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}
+    </button>
+  )
+}
+
 function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
   const { role } = useRole()
   return (
@@ -330,6 +355,7 @@ function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
         <Input placeholder="Search products, orders, SKU, suppliers…" className="h-9 rounded-lg bg-surface-50 pl-9" />
       </div>
       <div className="ml-auto flex items-center gap-2">
+        <ThemeToggle />
         <NotificationsBell />
         <div className="mx-1 h-6 w-px bg-surface-200" />
         <button type="button" className="flex items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-surface-100">

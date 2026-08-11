@@ -75,7 +75,7 @@ export function SalesOrdersChart({ data }: { data: SalesOrdersPoint[] }) {
             x2={WIDTH - PAD_R}
             y1={yAtPct(pct)}
             y2={yAtPct(pct)}
-            stroke="#e1e0d9"
+            stroke="var(--color-surface-200)"
             strokeWidth={1}
           />
         ))}
@@ -94,7 +94,7 @@ export function SalesOrdersChart({ data }: { data: SalesOrdersPoint[] }) {
         ))}
 
         {activeX !== null && (
-          <line x1={activeX} x2={activeX} y1={PAD_T} y2={PAD_T + plotH} stroke="#c3c2b7" strokeWidth={1} />
+          <line x1={activeX} x2={activeX} y1={PAD_T} y2={PAD_T + plotH} stroke="var(--color-surface-300)" strokeWidth={1} />
         )}
 
         <path d={salesPath} fill="none" stroke={SALES_COLOR} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />

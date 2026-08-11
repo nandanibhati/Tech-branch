@@ -20,7 +20,7 @@ export function AuthBrandPanel({
   footer?: ReactNode
 }) {
   return (
-    <div className="relative hidden flex-col overflow-hidden bg-gradient-to-br from-brand-50 via-brand-50 to-white px-12 py-10 lg:flex">
+    <div className="relative hidden flex-col overflow-hidden bg-gradient-to-br from-brand-50 via-brand-50 to-background px-12 py-10 lg:flex">
       <div
         className="pointer-events-none absolute inset-0 opacity-40"
         style={{
