@@ -6,8 +6,6 @@ import "@fontsource/inter/600.css"
 import "@fontsource/inter/700.css"
 import "./globals.css"
 
-import { AppProviders } from "@/app-providers"
-
 export const metadata: Metadata = {
   title: "Tech Branch",
   icons: { icon: "/favicon.png" },
@@ -16,9 +14,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body>
-        <AppProviders>{children}</AppProviders>
-      </body>
+      <body>{children}</body>
     </html>
   )
 }
