@@ -5,6 +5,7 @@ import express from "express"
 import { connectDB } from "./config/db.js"
 import { requireAuth } from "./middleware/requireAuth.js"
 import { authRouter } from "./routes/auth.js"
+import { seedAdminFromEnv } from "./startup/seedAdmin.js"
 import { devicesRouter } from "./routes/devices.js"
 import { employeesRouter } from "./routes/employees.js"
 import { ordersRouter } from "./routes/orders.js"
@@ -45,6 +46,7 @@ app.use((err, req, res, next) => {
 const PORT = process.env.PORT ?? 8080
 
 connectDB()
+  .then(() => seedAdminFromEnv())
   .then(() => {
     app.listen(PORT, () => console.log(`Backend listening on port ${PORT}`))
   })
