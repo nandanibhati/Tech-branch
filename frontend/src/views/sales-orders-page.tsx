@@ -203,7 +203,7 @@ export function SalesOrdersPage() {
     const ebayFee = Number(form.ebayFee) || 0
     const adFee = Number(form.adFee) || 0
     const deliveryCost = Number(form.deliveryCost) || 0
-    const revenue = sellingPrice
+    const revenue = quantity * sellingPrice
     const totalCost = quantity * costPrice + ebayFee + adFee + deliveryCost
     const profit = revenue - totalCost
     const margin = revenue > 0 ? Number(((profit / revenue) * 100).toFixed(2)) : 0

@@ -42,6 +42,7 @@ interface DataTableProps {
   data: Device[]
   onOpenDevice: (device: Device, tab?: string) => void
   onUpdateDevice: (id: string, patch: Partial<Device>) => void
+  onDeleteDevice: (device: Device) => void
   rowSelection: RowSelectionState
   onRowSelectionChange: OnChangeFn<RowSelectionState>
   columnVisibility: VisibilityState
@@ -83,12 +84,16 @@ export function useStockTable({
   data,
   onOpenDevice,
   onUpdateDevice,
+  onDeleteDevice,
   rowSelection,
   onRowSelectionChange,
   columnVisibility,
   onColumnVisibilityChange,
 }: DataTableProps) {
-  const columns = useMemo(() => buildColumns(onOpenDevice, onUpdateDevice), [onOpenDevice, onUpdateDevice])
+  const columns = useMemo(
+    () => buildColumns(onOpenDevice, onUpdateDevice, onDeleteDevice),
+    [onOpenDevice, onUpdateDevice, onDeleteDevice]
+  )
   const [sorting, setSorting] = useState<SortingState>([])
   const [columnSizing, setColumnSizing] = useState<ColumnSizingState>({})
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 25 })

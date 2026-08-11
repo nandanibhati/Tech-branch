@@ -132,7 +132,7 @@ export function EmployeeDashboardPage() {
           </CardShell>
 
           <CardShell>
-            <CardHeader title="Low Stock Items" icon={<ShieldAlert className="size-4 text-warning-600" />} />
+            <CardHeader title="Low Stock Items" icon={<ShieldAlert className="size-4 text-warning-600" />} viewAllHref="/stock" />
             <table className="w-full text-left text-[13px]">
               <thead>
                 <tr className="text-[10.5px] tracking-wide text-surface-400 uppercase">
@@ -163,7 +163,7 @@ export function EmployeeDashboardPage() {
           </CardShell>
 
           <CardShell>
-            <CardHeader title="Recent Purchase Orders" icon={<ShoppingCart className="size-4 text-success-600" />} />
+            <CardHeader title="Recent Purchase Orders" icon={<ShoppingCart className="size-4 text-success-600" />} viewAllHref="/purchase" />
             <table className="w-full text-left text-[13px]">
               <thead>
                 <tr className="text-[10.5px] tracking-wide text-surface-400 uppercase">

@@ -8,6 +8,7 @@ export const NAV_STATE_KEYS = {
   fromPurchaseOrder: "fromPurchaseOrder",
   addedDeviceLabel: "addedDeviceLabel",
   presetFilters: "presetFilters",
+  presetSearch: "presetSearch",
 } as const
 
 export function pushNavState<T>(key: string, value: T) {

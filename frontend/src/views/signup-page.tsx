@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation"
 import { BarChart3, Eye, EyeOff, History, Lock, Mail, Phone, ShieldCheck, User, UserPlus } from "lucide-react"
 
 import { AuthBrandPanel, type AuthFeature } from "@/components/auth/auth-brand-panel"
-import { GoogleIcon, MicrosoftIcon } from "@/components/auth/brand-icons"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
@@ -207,13 +206,13 @@ export function SignupPage() {
                 />
                 <span>
                   I agree to the{" "}
-                  <span className="cursor-default font-medium text-brand-600 hover:text-brand-700">
+                  <Link href="/terms" target="_blank" className="font-medium text-brand-600 hover:text-brand-700">
                     Terms of Service
-                  </span>{" "}
+                  </Link>{" "}
                   and{" "}
-                  <span className="cursor-default font-medium text-brand-600 hover:text-brand-700">
+                  <Link href="/privacy" target="_blank" className="font-medium text-brand-600 hover:text-brand-700">
                     Privacy Policy
-                  </span>
+                  </Link>
                 </span>
               </label>
 
@@ -223,23 +222,6 @@ export function SignupPage() {
                 {submitting ? "Creating account…" : "Create Account"}
               </Button>
             </form>
-
-            <div className="my-6 flex items-center gap-3">
-              <div className="h-px flex-1 bg-surface-200" />
-              <span className="text-xs text-surface-400">or sign up with</span>
-              <div className="h-px flex-1 bg-surface-200" />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <Button variant="secondary" className="h-11 w-full justify-center gap-2 text-[13px] font-semibold">
-                <GoogleIcon />
-                Sign up with Google
-              </Button>
-              <Button variant="secondary" className="h-11 w-full justify-center gap-2 text-[13px] font-semibold">
-                <MicrosoftIcon />
-                Sign up with Microsoft
-              </Button>
-            </div>
 
             <p className="mt-6 text-center text-sm text-muted-foreground">
               Already have an account?{" "}

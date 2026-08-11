@@ -84,7 +84,7 @@ public class OrderService {
     BigDecimal adFee = toNumber(pick(row, "adFee", "Ad Fee"));
     BigDecimal deliveryCost = toNumber(pick(row, "deliveryCost", "Delivery Cost", "delivery", "Delivery"));
 
-    BigDecimal revenue = sellingPrice;
+    BigDecimal revenue = quantity.multiply(sellingPrice);
     BigDecimal totalCost = quantity.multiply(costPrice).add(ebayFee).add(adFee).add(deliveryCost);
     BigDecimal profit = revenue.subtract(totalCost);
     BigDecimal margin = revenue.signum() > 0

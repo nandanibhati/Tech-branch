@@ -87,12 +87,12 @@ export function DashboardPage() {
 
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
           <CardShell className="xl:col-span-5">
-            <CardHeader title="Sales & Orders Overview" />
+            <CardHeader title="Sales & Orders Overview" viewAllHref="/sales-orders" />
             <SalesOrdersChart data={weeklySalesOrders} />
           </CardShell>
 
           <CardShell className="xl:col-span-4">
-            <CardHeader title="Orders by Channel" />
+            <CardHeader title="Orders by Channel" viewAllHref="/sales-orders" />
             <OrdersDonut slices={ordersByChannel} centerLabel="Total Sold" />
           </CardShell>
 
@@ -136,7 +136,7 @@ export function DashboardPage() {
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <CardShell>
-            <CardHeader title="Recent eBay Orders" icon={<ShoppingBag className="size-4 text-info-600" />} />
+            <CardHeader title="Recent eBay Orders" icon={<ShoppingBag className="size-4 text-info-600" />} viewAllHref="/sales-orders" />
             <table className="w-full text-left text-[13px]">
               <thead>
                 <tr className="text-[10.5px] tracking-wide text-surface-400 uppercase">
@@ -160,7 +160,7 @@ export function DashboardPage() {
           </CardShell>
 
           <CardShell>
-            <CardHeader title="Low Stock Items" icon={<ShieldAlert className="size-4 text-warning-600" />} />
+            <CardHeader title="Low Stock Items" icon={<ShieldAlert className="size-4 text-warning-600" />} viewAllHref="/stock" />
             <table className="w-full text-left text-[13px]">
               <thead>
                 <tr className="text-[10.5px] tracking-wide text-surface-400 uppercase">
@@ -191,7 +191,7 @@ export function DashboardPage() {
           </CardShell>
 
           <CardShell>
-            <CardHeader title="Recent Purchase Orders" icon={<ShoppingCart className="size-4 text-success-600" />} />
+            <CardHeader title="Recent Purchase Orders" icon={<ShoppingCart className="size-4 text-success-600" />} viewAllHref="/purchase" />
             <table className="w-full text-left text-[13px]">
               <thead>
                 <tr className="text-[10.5px] tracking-wide text-surface-400 uppercase">
@@ -227,7 +227,12 @@ export function DashboardPage() {
             <Info className="size-5 shrink-0" />
             <div className="text-sm font-medium">Scale your business with Tech Branch — real-time eBay sync, smarter inventory control.</div>
           </div>
-          <Button variant="secondary" size="sm" className="shrink-0 border-0 bg-white text-brand-700 hover:bg-white/90">
+          <Button
+            variant="secondary"
+            size="sm"
+            className="shrink-0 border-0 bg-white text-brand-700 hover:bg-white/90"
+            onClick={() => router.push("/reports")}
+          >
             View Detailed Analytics <ArrowRight className="size-3.5" />
           </Button>
         </div>

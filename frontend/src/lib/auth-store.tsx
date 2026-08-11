@@ -16,7 +16,7 @@ interface SignupPayload {
 interface AuthStoreValue {
   user: AuthUser | null
   status: "loading" | "ready"
-  login: (email: string, password: string) => Promise<void>
+  login: (email: string, password: string, rememberMe?: boolean) => Promise<void>
   signup: (payload: SignupPayload) => Promise<void>
   logout: () => void
 }
@@ -43,9 +43,9 @@ export function AuthStoreProvider({ children }: { children: ReactNode }) {
       .finally(() => setStatus("ready"))
   }, [])
 
-  const login = useCallback(async (email: string, password: string) => {
+  const login = useCallback(async (email: string, password: string, rememberMe = true) => {
     const { token, user } = await authApi.login({ email, password })
-    setAuthToken(token)
+    setAuthToken(token, rememberMe)
     setUser(user)
   }, [])
 

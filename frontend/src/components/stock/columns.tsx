@@ -137,7 +137,8 @@ function GradeCell({
 
 export function buildColumns(
   onOpenDevice: (device: Device) => void,
-  onUpdateDevice: (id: string, patch: Partial<Device>) => void
+  onUpdateDevice: (id: string, patch: Partial<Device>) => void,
+  onDeleteDevice: (device: Device) => void
 ) {
   return [
     columnHelper.display({
@@ -331,7 +332,7 @@ export function buildColumns(
       size: 56,
       enableResizing: false,
       cell: ({ row }) => (
-        <RowActionsMenu device={row.original} onOpenDevice={onOpenDevice} />
+        <RowActionsMenu device={row.original} onOpenDevice={onOpenDevice} onDeleteDevice={onDeleteDevice} />
       ),
     }),
   ]

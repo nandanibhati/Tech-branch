@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { ArrowRight, CheckCircle2, AlertTriangle, ShoppingBag } from "lucide-react"
 
 import type { GradeLetter } from "@/types/device"
@@ -32,16 +33,21 @@ export function CardShell({ children, className }: { children: React.ReactNode; 
   )
 }
 
-export function CardHeader({ title, icon }: { title: string; icon?: React.ReactNode }) {
+export function CardHeader({ title, icon, viewAllHref }: { title: string; icon?: React.ReactNode; viewAllHref?: string }) {
   return (
     <div className="mb-3 flex items-center justify-between">
       <h3 className="flex items-center gap-1.5 text-sm font-semibold text-surface-900">
         {icon}
         {title}
       </h3>
-      <button type="button" className="flex items-center gap-0.5 text-xs font-medium text-brand-600 hover:text-brand-700">
-        View All <ArrowRight className="size-3" />
-      </button>
+      {viewAllHref && (
+        <Link
+          href={viewAllHref}
+          className="flex items-center gap-0.5 text-xs font-medium text-brand-600 hover:text-brand-700"
+        >
+          View All <ArrowRight className="size-3" />
+        </Link>
+      )}
     </div>
   )
 }

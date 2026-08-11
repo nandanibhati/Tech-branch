@@ -55,7 +55,7 @@ function normalizeImportRow(row) {
   const ebayFee = toNumber(pick(row, "ebayFee", "eBay Fee", "Platform Fee", "platformFee"))
   const adFee = toNumber(pick(row, "adFee", "Ad Fee"))
   const deliveryCost = toNumber(pick(row, "deliveryCost", "Delivery Cost", "delivery", "Delivery"))
-  const revenue = sellingPrice
+  const revenue = quantity * sellingPrice
   const totalCost = quantity * costPrice + ebayFee + adFee + deliveryCost
   const profit = revenue - totalCost
   const margin = revenue > 0 ? Number(((profit / revenue) * 100).toFixed(2)) : 0

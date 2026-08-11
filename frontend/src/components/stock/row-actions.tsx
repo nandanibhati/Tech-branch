@@ -1,5 +1,4 @@
 import {
-  Clock,
   Eye,
   MoreHorizontal,
   Pencil,
@@ -22,9 +21,11 @@ import type { Device } from "@/types/device"
 export function RowActionsMenu({
   device,
   onOpenDevice,
+  onDeleteDevice,
 }: {
   device: Device
   onOpenDevice: (device: Device, tab?: string) => void
+  onDeleteDevice: (device: Device) => void
 }) {
   return (
     <DropdownMenu>
@@ -46,9 +47,6 @@ export function RowActionsMenu({
           <Pencil /> Edit
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => onOpenDevice(device, "repair")}>
-          <Clock /> Timeline
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => onOpenDevice(device, "repair")}>
           <Wrench /> Repair History
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => onOpenDevice(device, "qc")}>
@@ -58,7 +56,7 @@ export function RowActionsMenu({
           <ShoppingBag /> eBay Listing
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem variant="destructive">
+        <DropdownMenuItem variant="destructive" onClick={() => onDeleteDevice(device)}>
           <Trash2 /> Delete
         </DropdownMenuItem>
       </DropdownMenuContent>

@@ -85,6 +85,8 @@ export function StockListPage() {
   useEffect(() => {
     const presetFilters = popNavState<Partial<StockFilters>>(NAV_STATE_KEYS.presetFilters)
     if (presetFilters) setFilters({ ...EMPTY_FILTERS, ...presetFilters })
+    const presetSearch = popNavState<string>(NAV_STATE_KEYS.presetSearch)
+    if (presetSearch) setSearch(presetSearch)
   }, [])
 
   const [drawerDeviceId, setDrawerDeviceId] = useState<string | null>(null)
@@ -217,6 +219,19 @@ export function StockListPage() {
     }
   }, [selectedDevices, removeDevices, notify])
 
+  const handleDeleteDevice = useCallback(
+    async (device: Device) => {
+      if (!window.confirm(`Delete device ${device.sku}? This can't be undone.`)) return
+      try {
+        await removeDevices([device.id])
+        notify(`${device.sku} deleted.`)
+      } catch (err) {
+        notify(err instanceof Error ? err.message : "Failed to delete device.", "info")
+      }
+    },
+    [removeDevices, notify]
+  )
+
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       <StockToolbar
@@ -266,6 +281,7 @@ export function StockListPage() {
           data={filteredDevices}
           onOpenDevice={openDevice}
           onUpdateDevice={handleUpdateDevice}
+          onDeleteDevice={handleDeleteDevice}
           rowSelection={rowSelection}
           onRowSelectionChange={setRowSelection}
           columnVisibility={columnVisibility}

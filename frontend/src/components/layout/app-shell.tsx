@@ -15,7 +15,6 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
-  MessageCircle,
   MessageSquareText,
   Moon,
   PackageSearch,
@@ -34,6 +33,7 @@ import { cn } from "@/lib/utils"
 import { useAuth } from "@/lib/auth-store"
 import type { UserRole } from "@/types/auth"
 import { useDashboardData } from "@/lib/use-dashboard-data"
+import { NAV_STATE_KEYS, pushNavState } from "@/lib/nav-state"
 import { Input } from "@/components/ui/input"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { ALERT_ICON } from "@/components/dashboard/dashboard-ui"
@@ -234,13 +234,6 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
               </div>
               <button
                 type="button"
-                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sidebar-elevated text-sidebar-muted hover:text-sidebar-foreground"
-                title="Messages"
-              >
-                <MessageCircle className="size-[15px]" />
-              </button>
-              <button
-                type="button"
                 onClick={handleLogout}
                 className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sidebar-elevated text-sidebar-muted hover:text-sidebar-foreground"
                 title="Log out"
@@ -333,8 +326,23 @@ function ThemeToggle() {
 }
 
 function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
-  const { user } = useAuth()
+  const router = useRouter()
+  const { user, logout } = useAuth()
   const role = user?.role ?? "employee"
+  const [searchValue, setSearchValue] = useState("")
+
+  const runSearch = () => {
+    const term = searchValue.trim()
+    if (!term) return
+    pushNavState(NAV_STATE_KEYS.presetSearch, term)
+    router.push("/stock")
+  }
+
+  const handleLogout = () => {
+    logout()
+    router.push("/login")
+  }
+
   return (
     <header className="flex h-16 shrink-0 items-center gap-3 border-b border-surface-200 bg-card px-4">
       <button
@@ -346,22 +354,44 @@ function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
       </button>
       <div className="relative w-full max-w-md">
         <Search className="pointer-events-none absolute top-1/2 left-3 size-[15px] -translate-y-1/2 text-surface-400" />
-        <Input placeholder="Search products, orders, SKU, suppliers…" className="h-9 rounded-lg bg-surface-50 pl-9" />
+        <Input
+          placeholder="Search devices by SKU, IMEI, model, supplier…"
+          className="h-9 rounded-lg bg-surface-50 pl-9"
+          value={searchValue}
+          onChange={(e) => setSearchValue(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") runSearch()
+          }}
+        />
       </div>
       <div className="ml-auto flex items-center gap-2">
         <ThemeToggle />
         <NotificationsBell />
         <div className="mx-1 h-6 w-px bg-surface-200" />
-        <button type="button" className="flex items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-surface-100">
-          <Avatar className="size-8">
-            <AvatarFallback>{(user?.fullName?.trim()?.[0] ?? "?").toUpperCase()}</AvatarFallback>
-          </Avatar>
-          <div className="hidden text-left leading-tight sm:block">
-            <div className="text-[13px] font-medium text-surface-800">{user?.fullName ?? "—"}</div>
-            <div className="text-[11px] text-surface-500">{role === "admin" ? "Super Admin" : "Staff"}</div>
-          </div>
-          <ChevronDown className="size-3.5 text-surface-400" />
-        </button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button type="button" className="flex items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-surface-100">
+              <Avatar className="size-8">
+                <AvatarFallback>{(user?.fullName?.trim()?.[0] ?? "?").toUpperCase()}</AvatarFallback>
+              </Avatar>
+              <div className="hidden text-left leading-tight sm:block">
+                <div className="text-[13px] font-medium text-surface-800">{user?.fullName ?? "—"}</div>
+                <div className="text-[11px] text-surface-500">{role === "admin" ? "Super Admin" : "Staff"}</div>
+              </div>
+              <ChevronDown className="size-3.5 text-surface-400" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48">
+            {role === "admin" && (
+              <DropdownMenuItem onClick={() => router.push("/settings")}>
+                <Settings /> Account Settings
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem onClick={handleLogout}>
+              <LogOut /> Log out
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </header>
   )

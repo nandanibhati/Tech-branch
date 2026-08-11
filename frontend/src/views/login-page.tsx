@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation"
 import { BarChart3, ClipboardCheck, Eye, EyeOff, Lock, Mail, Settings2, ShieldCheck } from "lucide-react"
 
 import { AuthBrandPanel, type AuthFeature } from "@/components/auth/auth-brand-panel"
-import { GoogleIcon, MicrosoftIcon } from "@/components/auth/brand-icons"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
@@ -36,11 +35,11 @@ function Footer() {
     <div className="relative z-10 mt-6 flex items-center justify-between text-xs text-surface-500">
       <span>&copy; {new Date().getFullYear()} Tech Branch. All rights reserved.</span>
       <div className="flex items-center gap-3">
-        <span className="cursor-default hover:text-surface-700">Privacy Policy</span>
+        <Link href="/privacy" className="hover:text-surface-700">Privacy Policy</Link>
         <span>&middot;</span>
-        <span className="cursor-default hover:text-surface-700">Terms of Service</span>
+        <Link href="/terms" className="hover:text-surface-700">Terms of Service</Link>
         <span>&middot;</span>
-        <span className="cursor-default hover:text-surface-700">Support</span>
+        <Link href="/support" className="hover:text-surface-700">Support</Link>
       </div>
     </div>
   )
@@ -66,7 +65,7 @@ export function LoginPage() {
     setError(null)
     setSubmitting(true)
     try {
-      await login(email, password)
+      await login(email, password, rememberMe)
       router.push("/")
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to sign in.")
@@ -140,15 +139,10 @@ export function LoginPage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between">
-              <label className="flex items-center gap-2 text-sm text-surface-600">
-                <Checkbox checked={rememberMe} onCheckedChange={(v) => setRememberMe(v === true)} />
-                Remember me
-              </label>
-              <span className="cursor-default text-sm font-medium text-brand-600 hover:text-brand-700">
-                Forgot Password?
-              </span>
-            </div>
+            <label className="flex items-center gap-2 text-sm text-surface-600">
+              <Checkbox checked={rememberMe} onCheckedChange={(v) => setRememberMe(v === true)} />
+              Remember me
+            </label>
 
             {error && <p className="text-sm text-danger-600">{error}</p>}
 
@@ -156,23 +150,6 @@ export function LoginPage() {
               {submitting ? "Signing in…" : "Sign In"}
             </Button>
           </form>
-
-          <div className="my-6 flex items-center gap-3">
-            <div className="h-px flex-1 bg-surface-200" />
-            <span className="text-xs text-surface-400">or continue with</span>
-            <div className="h-px flex-1 bg-surface-200" />
-          </div>
-
-          <div className="flex flex-col gap-3">
-            <Button variant="secondary" className="h-11 w-full justify-center gap-2.5 text-[13.5px] font-semibold">
-              <GoogleIcon />
-              Sign in with Google
-            </Button>
-            <Button variant="secondary" className="h-11 w-full justify-center gap-2.5 text-[13.5px] font-semibold">
-              <MicrosoftIcon />
-              Sign in with Microsoft
-            </Button>
-          </div>
 
           <div className="mt-6 flex items-center justify-center gap-2 rounded-xl bg-brand-50 px-4 py-2.5 text-xs font-medium text-brand-700">
             <ShieldCheck className="size-3.5" />
