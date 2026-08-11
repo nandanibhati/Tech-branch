@@ -71,19 +71,7 @@ export function AuthBrandPanel({
         </div>
       </div>
 
-      <div className="relative z-10 mt-auto flex items-end justify-between pt-10">
-        <div className="flex h-40 w-full max-w-[280px] items-end justify-center gap-3">
-          {["bg-brand-700", "bg-brand-400", "bg-surface-700"].map((tone, i) => (
-            <div
-              key={tone}
-              className={`w-14 rounded-2xl shadow-elevated ${tone}`}
-              style={{ height: `${86 + (i === 1 ? 20 : 0)}px` }}
-            />
-          ))}
-        </div>
-      </div>
-
-      {footer}
+      <div className="relative z-10 mt-auto pt-10">{footer}</div>
     </div>
   )
 }
