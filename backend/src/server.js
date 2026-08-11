@@ -3,6 +3,8 @@ import cors from "cors"
 import express from "express"
 
 import { connectDB } from "./config/db.js"
+import { requireAuth } from "./middleware/requireAuth.js"
+import { authRouter } from "./routes/auth.js"
 import { devicesRouter } from "./routes/devices.js"
 import { employeesRouter } from "./routes/employees.js"
 import { ordersRouter } from "./routes/orders.js"
@@ -20,13 +22,15 @@ app.get("/health", (req, res) => {
   res.json({ status: "ok" })
 })
 
-app.use("/api/devices", devicesRouter)
-app.use("/api/employees", employeesRouter)
-app.use("/api/purchase-orders", purchaseOrdersRouter)
-app.use("/api/parts", partsRouter)
-app.use("/api/orders", ordersRouter)
-app.use("/api/templates", templatesRouter)
-app.use("/api/settings", settingsRouter)
+app.use("/api/auth", authRouter)
+
+app.use("/api/devices", requireAuth, devicesRouter)
+app.use("/api/employees", requireAuth, employeesRouter)
+app.use("/api/purchase-orders", requireAuth, purchaseOrdersRouter)
+app.use("/api/parts", requireAuth, partsRouter)
+app.use("/api/orders", requireAuth, ordersRouter)
+app.use("/api/templates", requireAuth, templatesRouter)
+app.use("/api/settings", requireAuth, settingsRouter)
 
 app.use((err, req, res, next) => {
   console.error(err)

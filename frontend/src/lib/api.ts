@@ -1,3 +1,5 @@
+import { clearAuthToken, getAuthToken } from "@/lib/auth-token"
+import type { AuthUser } from "@/types/auth"
 import type { Device } from "@/types/device"
 import type { Employee } from "@/types/employee"
 import type { Order } from "@/types/order"
@@ -9,10 +11,20 @@ import type { Template } from "@/types/template"
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080"
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const token = getAuthToken()
   const res = await fetch(`${API_BASE}/api${path}`, {
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
     ...options,
   })
+
+  if (res.status === 401) {
+    // Stale or expired session — drop the token so the next page load treats
+    // this as logged out instead of silently failing every request.
+    clearAuthToken()
+  }
 
   if (!res.ok) {
     const body = await res.json().catch(() => null)
@@ -21,6 +33,14 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 
   if (res.status === 204) return undefined as T
   return res.json()
+}
+
+export const authApi = {
+  signup: (payload: { fullName: string; email: string; password: string; phone?: string }) =>
+    request<{ token: string; user: AuthUser }>("/auth/signup", { method: "POST", body: JSON.stringify(payload) }),
+  login: (payload: { email: string; password: string }) =>
+    request<{ token: string; user: AuthUser }>("/auth/login", { method: "POST", body: JSON.stringify(payload) }),
+  me: () => request<{ user: AuthUser }>("/auth/me"),
 }
 
 export const devicesApi = {

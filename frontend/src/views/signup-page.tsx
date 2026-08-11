@@ -1,7 +1,8 @@
 "use client"
 
-import { type FormEvent, useState } from "react"
+import { type FormEvent, useEffect, useState } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { BarChart3, Eye, EyeOff, History, Lock, Mail, Phone, ShieldCheck, User, UserPlus } from "lucide-react"
 
 import { AuthBrandPanel, type AuthFeature } from "@/components/auth/auth-brand-panel"
@@ -10,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { useAuth } from "@/lib/auth-store"
 
 const FEATURES: AuthFeature[] = [
   {
@@ -30,6 +32,8 @@ const FEATURES: AuthFeature[] = [
 ]
 
 export function SignupPage() {
+  const router = useRouter()
+  const { user, status, signup } = useAuth()
   const [fullName, setFullName] = useState("")
   const [email, setEmail] = useState("")
   const [phone, setPhone] = useState("")
@@ -38,10 +42,34 @@ export function SignupPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [agreed, setAgreed] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
 
-  // UI only — not wired up to real authentication yet.
-  const handleSubmit = (e: FormEvent) => {
+  useEffect(() => {
+    if (status === "ready" && user) router.replace("/")
+  }, [status, user, router])
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
+    setError(null)
+
+    if (password !== confirmPassword) {
+      setError("Passwords don't match.")
+      return
+    }
+    if (!agreed) {
+      setError("You need to agree to the Terms of Service and Privacy Policy.")
+      return
+    }
+
+    setSubmitting(true)
+    try {
+      await signup({ fullName, email, password, phone: phone.trim() || undefined })
+      router.push("/")
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to create your account.")
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -79,6 +107,7 @@ export function SignupPage() {
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     className="h-11 pl-9"
+                    required
                   />
                 </div>
               </div>
@@ -95,6 +124,7 @@ export function SignupPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="h-11 pl-9"
+                    required
                   />
                 </div>
               </div>
@@ -129,6 +159,8 @@ export function SignupPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="h-11 pr-10 pl-9"
+                    minLength={8}
+                    required
                   />
                   <button
                     type="button"
@@ -153,6 +185,8 @@ export function SignupPage() {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     className="h-11 pr-10 pl-9"
+                    minLength={8}
+                    required
                   />
                   <button
                     type="button"
@@ -183,8 +217,10 @@ export function SignupPage() {
                 </span>
               </label>
 
-              <Button type="submit" size="lg" className="mt-1 h-11 w-full text-[15px]">
-                Create Account
+              {error && <p className="text-sm text-danger-600">{error}</p>}
+
+              <Button type="submit" size="lg" className="mt-1 h-11 w-full text-[15px]" disabled={submitting}>
+                {submitting ? "Creating account…" : "Create Account"}
               </Button>
             </form>
 

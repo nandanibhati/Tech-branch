@@ -1,10 +1,10 @@
 "use client"
 
-import { useRole } from "@/lib/role-store"
+import { useAuth } from "@/lib/auth-store"
 import { DashboardPage } from "@/views/dashboard-page"
 import { EmployeeDashboardPage } from "@/views/employee-dashboard-page"
 
 export function HomeRoute() {
-  const { role } = useRole()
-  return role === "admin" ? <DashboardPage /> : <EmployeeDashboardPage />
+  const { user } = useAuth()
+  return user?.role === "admin" ? <DashboardPage /> : <EmployeeDashboardPage />
 }

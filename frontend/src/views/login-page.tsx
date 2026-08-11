@@ -1,7 +1,8 @@
 "use client"
 
-import { type FormEvent, useState } from "react"
+import { type FormEvent, useEffect, useState } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { BarChart3, ClipboardCheck, Eye, EyeOff, Lock, Mail, Settings2, ShieldCheck } from "lucide-react"
 
 import { AuthBrandPanel, type AuthFeature } from "@/components/auth/auth-brand-panel"
@@ -10,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { useAuth } from "@/lib/auth-store"
 
 const FEATURES: AuthFeature[] = [
   {
@@ -45,14 +47,31 @@ function Footer() {
 }
 
 export function LoginPage() {
+  const router = useRouter()
+  const { user, status, login } = useAuth()
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
   const [rememberMe, setRememberMe] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
 
-  // UI only — not wired up to real authentication yet.
-  const handleSubmit = (e: FormEvent) => {
+  // Already signed in (e.g. opened /login from a bookmark) — skip straight to the app.
+  useEffect(() => {
+    if (status === "ready" && user) router.replace("/")
+  }, [status, user, router])
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
+    setError(null)
+    setSubmitting(true)
+    try {
+      await login(email, password)
+      router.push("/")
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to sign in.")
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -91,6 +110,7 @@ export function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="h-11 pl-9"
+                  required
                 />
               </div>
             </div>
@@ -107,6 +127,7 @@ export function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="h-11 pr-10 pl-9"
+                  required
                 />
                 <button
                   type="button"
@@ -129,8 +150,10 @@ export function LoginPage() {
               </span>
             </div>
 
-            <Button type="submit" size="lg" className="mt-1 h-11 w-full text-[15px]">
-              Sign In
+            {error && <p className="text-sm text-danger-600">{error}</p>}
+
+            <Button type="submit" size="lg" className="mt-1 h-11 w-full text-[15px]" disabled={submitting}>
+              {submitting ? "Signing in…" : "Sign In"}
             </Button>
           </form>
 

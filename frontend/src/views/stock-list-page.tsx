@@ -75,7 +75,8 @@ export function StockListPage() {
 
   // Persists directly on change rather than via a `useEffect` keyed on `tileConfigs` —
   // that effect would also fire on the mount sync above with the stale default closure,
-  // overwriting the just-loaded saved config (see role-store.tsx for the full race).
+  // overwriting the just-loaded saved config (a mount effect + a persist effect keyed on
+  // the same state race each other otherwise — see git history on this file for details).
   const handleTileConfigsChange = useCallback((next: TileConfig[]) => {
     setTileConfigs(next)
     saveTileConfigs(STOCK_TILES_STORAGE_KEY, next)

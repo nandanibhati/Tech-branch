@@ -8,12 +8,12 @@ import {
   Award,
   Bell,
   Boxes,
-  Check,
   ChevronDown,
   ChevronRight,
   ClipboardCheck,
   FileText,
   LayoutDashboard,
+  LogOut,
   Menu,
   MessageCircle,
   MessageSquareText,
@@ -22,18 +22,17 @@ import {
   Receipt,
   Search,
   Settings,
-  ShieldCheck,
   ShoppingBag,
   ShoppingCart,
   Sun,
   Timer,
-  UserCog,
   Users,
 } from "lucide-react"
 
 import logo from "@/assets/tech-branch-logo.jpeg"
 import { cn } from "@/lib/utils"
-import { useRole, type Role } from "@/lib/role-store"
+import { useAuth } from "@/lib/auth-store"
+import type { UserRole } from "@/types/auth"
 import { useDashboardData } from "@/lib/use-dashboard-data"
 import { Input } from "@/components/ui/input"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -52,7 +51,7 @@ interface NavItem {
   children?: SubNavItem[]
   // Omit to show for every role; restrict to a subset when a page shouldn't be visible
   // to Employees (financial/admin sections) — enforced again at the route level.
-  roles?: Role[]
+  roles?: UserRole[]
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -81,9 +80,16 @@ const NAV_ITEMS: NavItem[] = [
 
 function Sidebar({ collapsed }: { collapsed: boolean }) {
   const pathname = usePathname() ?? ""
-  const { role, setRole } = useRole()
+  const router = useRouter()
+  const { user, logout } = useAuth()
+  const role = user?.role ?? "employee"
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(["Inventory"]))
   const navItems = NAV_ITEMS.filter((item) => !item.roles || item.roles.includes(role))
+
+  const handleLogout = () => {
+    logout()
+    router.push("/login")
+  }
 
   const toggleExpanded = (label: string) => {
     setExpanded((prev) => {
@@ -216,13 +222,13 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
       <div className="border-t border-sidebar-border p-3">
         <div className={cn("flex items-center gap-2.5 rounded-lg px-1.5 py-1.5", collapsed && "justify-center")}>
           <Avatar className="size-9 shrink-0">
-            <AvatarFallback>{role === "admin" ? "A" : "E"}</AvatarFallback>
+            <AvatarFallback>{(user?.fullName?.trim()?.[0] ?? "?").toUpperCase()}</AvatarFallback>
           </Avatar>
           {!collapsed && (
             <>
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[13px] font-medium text-sidebar-foreground">
-                  {role === "admin" ? "Admin User" : "Employee"}
+                  {user?.fullName ?? "—"}
                 </div>
                 <div className="truncate text-[11px] text-sidebar-muted">{role === "admin" ? "Admin" : "Employee"}</div>
               </div>
@@ -233,27 +239,14 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
               >
                 <MessageCircle className="size-[15px]" />
               </button>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    type="button"
-                    className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sidebar-elevated text-sidebar-muted hover:text-sidebar-foreground"
-                    title="Switch view (stopgap until login exists)"
-                  >
-                    <UserCog className="size-[15px]" />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" side="top">
-                  <DropdownMenuItem onClick={() => setRole("admin")}>
-                    <ShieldCheck /> Admin view
-                    {role === "admin" && <Check className="ml-auto size-3.5" />}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setRole("employee")}>
-                    <Users /> Employee view
-                    {role === "employee" && <Check className="ml-auto size-3.5" />}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sidebar-elevated text-sidebar-muted hover:text-sidebar-foreground"
+                title="Log out"
+              >
+                <LogOut className="size-[15px]" />
+              </button>
             </>
           )}
         </div>
@@ -340,7 +333,8 @@ function ThemeToggle() {
 }
 
 function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
-  const { role } = useRole()
+  const { user } = useAuth()
+  const role = user?.role ?? "employee"
   return (
     <header className="flex h-16 shrink-0 items-center gap-3 border-b border-surface-200 bg-card px-4">
       <button
@@ -360,10 +354,10 @@ function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
         <div className="mx-1 h-6 w-px bg-surface-200" />
         <button type="button" className="flex items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-surface-100">
           <Avatar className="size-8">
-            <AvatarFallback>{role === "admin" ? "A" : "E"}</AvatarFallback>
+            <AvatarFallback>{(user?.fullName?.trim()?.[0] ?? "?").toUpperCase()}</AvatarFallback>
           </Avatar>
           <div className="hidden text-left leading-tight sm:block">
-            <div className="text-[13px] font-medium text-surface-800">{role === "admin" ? "Admin" : "Employee"}</div>
+            <div className="text-[13px] font-medium text-surface-800">{user?.fullName ?? "—"}</div>
             <div className="text-[11px] text-surface-500">{role === "admin" ? "Super Admin" : "Staff"}</div>
           </div>
           <ChevronDown className="size-3.5 text-surface-400" />
