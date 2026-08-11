@@ -6,6 +6,8 @@ frontend/out/
 # Java / backend
 backend/target/
 backend/.mvn/wrapper/maven-wrapper.jar
+backend-java/target/
+backend-java/.mvn/wrapper/maven-wrapper.jar
 
 # IDE
 .idea/
