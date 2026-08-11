@@ -1,0 +1,229 @@
+"use client"
+
+import { type FormEvent, useState } from "react"
+import Link from "next/link"
+import { BarChart3, Eye, EyeOff, History, Lock, Mail, Phone, ShieldCheck, User, UserPlus } from "lucide-react"
+
+import { AuthBrandPanel, type AuthFeature } from "@/components/auth/auth-brand-panel"
+import { GoogleIcon, MicrosoftIcon } from "@/components/auth/brand-icons"
+import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+
+const FEATURES: AuthFeature[] = [
+  {
+    icon: ShieldCheck,
+    title: "Secure & Reliable",
+    description: "Enterprise grade security to keep your data safe.",
+  },
+  {
+    icon: BarChart3,
+    title: "All-in-One Platform",
+    description: "Inventory, repairs, QC, sales and integrations in one place.",
+  },
+  {
+    icon: History,
+    title: "Built for Efficiency",
+    description: "Automate workflows and save valuable time every day.",
+  },
+]
+
+export function SignupPage() {
+  const [fullName, setFullName] = useState("")
+  const [email, setEmail] = useState("")
+  const [phone, setPhone] = useState("")
+  const [password, setPassword] = useState("")
+  const [confirmPassword, setConfirmPassword] = useState("")
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+  const [agreed, setAgreed] = useState(true)
+
+  // UI only — not wired up to real authentication yet.
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault()
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <div className="grid flex-1 grid-cols-1 lg:grid-cols-2">
+        <AuthBrandPanel
+          headline={["Smart Refurbishment.", "Better Business."]}
+          description="Manage every device through its entire lifecycle with speed, accuracy and intelligence."
+          features={FEATURES}
+        />
+
+        <div className="flex items-center justify-center bg-surface-50 px-6 py-10">
+          <div className="w-full max-w-md rounded-3xl bg-card p-8 shadow-elevated sm:p-10">
+            <div className="flex flex-col items-center text-center">
+              <div className="relative flex size-16 items-center justify-center rounded-full bg-brand-50">
+                <UserPlus className="size-7 text-brand-600" />
+              </div>
+              <h2 className="mt-5 text-2xl font-bold tracking-tight text-surface-900">
+                Create Your <span className="text-brand-600">Account</span>
+              </h2>
+              <p className="mt-1.5 text-sm text-muted-foreground">
+                Sign up to access your Tech Branch dashboard
+              </p>
+            </div>
+
+            <form onSubmit={handleSubmit} className="mt-7 flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="fullName">Full Name</Label>
+                <div className="relative">
+                  <User className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-surface-400" />
+                  <Input
+                    id="fullName"
+                    autoComplete="name"
+                    placeholder="Enter your full name"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    className="h-11 pl-9"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="workEmail">Work Email</Label>
+                <div className="relative">
+                  <Mail className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-surface-400" />
+                  <Input
+                    id="workEmail"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="Enter your work email address"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="h-11 pl-9"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="phone">
+                  Phone Number <span className="font-normal text-muted-foreground">(Optional)</span>
+                </Label>
+                <div className="relative">
+                  <Phone className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-surface-400" />
+                  <Input
+                    id="phone"
+                    type="tel"
+                    autoComplete="tel"
+                    placeholder="Enter your phone number"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    className="h-11 pl-9"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="password">Password</Label>
+                <div className="relative">
+                  <Lock className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-surface-400" />
+                  <Input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    placeholder="Create a password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="h-11 pr-10 pl-9"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    className="absolute top-1/2 right-3 -translate-y-1/2 text-surface-400 hover:text-surface-600"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                  >
+                    {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="confirmPassword">Confirm Password</Label>
+                <div className="relative">
+                  <Lock className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-surface-400" />
+                  <Input
+                    id="confirmPassword"
+                    type={showConfirmPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    placeholder="Confirm your password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    className="h-11 pr-10 pl-9"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword((v) => !v)}
+                    className="absolute top-1/2 right-3 -translate-y-1/2 text-surface-400 hover:text-surface-600"
+                    aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                  >
+                    {showConfirmPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <label className="flex items-start gap-2 text-sm text-surface-600">
+                <Checkbox
+                  checked={agreed}
+                  onCheckedChange={(v) => setAgreed(v === true)}
+                  className="mt-0.5"
+                />
+                <span>
+                  I agree to the{" "}
+                  <span className="cursor-default font-medium text-brand-600 hover:text-brand-700">
+                    Terms of Service
+                  </span>{" "}
+                  and{" "}
+                  <span className="cursor-default font-medium text-brand-600 hover:text-brand-700">
+                    Privacy Policy
+                  </span>
+                </span>
+              </label>
+
+              <Button type="submit" size="lg" className="mt-1 h-11 w-full text-[15px]">
+                Create Account
+              </Button>
+            </form>
+
+            <div className="my-6 flex items-center gap-3">
+              <div className="h-px flex-1 bg-surface-200" />
+              <span className="text-xs text-surface-400">or sign up with</span>
+              <div className="h-px flex-1 bg-surface-200" />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <Button variant="secondary" className="h-11 w-full justify-center gap-2 text-[13px] font-semibold">
+                <GoogleIcon />
+                Sign up with Google
+              </Button>
+              <Button variant="secondary" className="h-11 w-full justify-center gap-2 text-[13px] font-semibold">
+                <MicrosoftIcon />
+                Sign up with Microsoft
+              </Button>
+            </div>
+
+            <p className="mt-6 text-center text-sm text-muted-foreground">
+              Already have an account?{" "}
+              <Link href="/login" className="font-medium text-brand-600 hover:text-brand-700">
+                Sign in
+              </Link>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex flex-col items-center gap-2 bg-surface-50 py-6 lg:bg-transparent">
+        <div className="flex items-center gap-2 text-xs font-medium text-brand-700">
+          <ShieldCheck className="size-3.5" />
+          Your data is 100% secure and encrypted
+        </div>
+        <span className="text-xs text-surface-500">
+          &copy; {new Date().getFullYear()} Tech Branch. All rights reserved.
+        </span>
+      </div>
+    </div>
+  )
+}
