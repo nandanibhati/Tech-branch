@@ -120,8 +120,12 @@ function rowToDevice(
   // sheets that don't track one, which is worse than leaving it blank.
   const batchNo = cellAt(row, index, ["boxid", "batch no"])
 
-  const faultMentioned = cellAt(row, index, ["fault mentioned"]) || cellAt(row, index, ["faultno"], 0)
-  const faultIdentified = cellAt(row, index, ["fault identified"]) || cellAt(row, index, ["faultno"], 1)
+  // Some sheets use two identically-named "Fault" columns (one for the fault reported at
+  // intake, one for what the technician actually found) rather than distinctly-named ones —
+  // buildHeaderIndex tracks every occurrence of a repeated header, so occurrence 0/1 reaches
+  // the first and second "Fault"/"FaultNo" column respectively.
+  const faultMentioned = cellAt(row, index, ["fault mentioned"]) || cellAt(row, index, ["fault", "faultno"], 0)
+  const faultIdentified = cellAt(row, index, ["fault identified"]) || cellAt(row, index, ["fault", "faultno"], 1)
 
   const packaging = cellAt(row, index, ["packaging"])
   const furtherNotes = [cellAt(row, index, ["further notes"]), packaging ? `Packaging: ${packaging}` : ""]
