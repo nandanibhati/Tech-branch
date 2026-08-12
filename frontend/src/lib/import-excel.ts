@@ -118,7 +118,7 @@ function rowToDevice(
   // Only use the real Box/Batch column — falling back to fallbackBatch (derived from the
   // sheet's tab name, e.g. "Sheet1" → "SHEE") would show a meaningless batch number on
   // sheets that don't track one, which is worse than leaving it blank.
-  const batchNo = cellAt(row, index, ["boxid", "batch no"])
+  const batchNo = cellAt(row, index, ["boxid", "batch no", "job number"])
 
   // Some sheets use two identically-named "Fault" columns (one for the fault reported at
   // intake, one for what the technician actually found) rather than distinctly-named ones —
@@ -220,9 +220,16 @@ export async function importDevicesFromWorkbook(file: File, dataWipeDeadlineDays
     const fallbackBatch = sheetName.replace(/\s+/g, "").slice(0, 4).toUpperCase() || "IMP"
     sheetsRead.push(sheetName)
 
+    // The batch/job-number column is often only filled in on the first row of each batch
+    // (a merged cell in the original spreadsheet) — carry the last seen value forward onto
+    // the blank rows below it rather than leaving them with no batch number at all.
+    let lastBatchNo = ""
+
     for (let r = headerRowIdx + 1; r < rows.length; r++) {
       const device = rowToDevice(rows[r], index, fallbackBatch, seq, dataWipeDeadlineDays)
       if (device) {
+        if (device.batchNo) lastBatchNo = device.batchNo
+        else device.batchNo = lastBatchNo
         devices.push(device)
         seq++
       } else if (rows[r].some((c) => String(c).trim() !== "")) {
