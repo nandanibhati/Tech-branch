@@ -1,5 +1,6 @@
 import * as XLSX from "xlsx"
 
+import { addDaysFromToday } from "@/lib/dwf"
 import type { Device, DeviceStatus, GradeLetter } from "@/types/device"
 
 export interface ImportResult {
@@ -70,16 +71,42 @@ function cellAt(row: unknown[], index: Map<string, number[]>, names: string[], o
   return ""
 }
 
+// Accepts numeric IMEIs (14-16 digits) as well as alphanumeric serial numbers — tablets and
+// laptops (iPad, MacBook, etc.) are tracked by serial, not IMEI, and a real device identifier
+// never contains whitespace, so that's what separates a real value from placeholder text like
+// "no imei" or "unknown serial".
 function looksLikeImei(value: string) {
-  return /^\d{14,16}$/.test(value.replace(/\s/g, ""))
+  const v = value.trim()
+  if (!v || /\s/.test(v)) return false
+  return v.length >= 5 && v.length <= 20 && /\d/.test(v)
 }
 
-function rowToDevice(row: unknown[], index: Map<string, number[]>, fallbackBatch: string, seq: number): Device | null {
+// Devices needing a data wipe are sometimes tracked via a dedicated DWP/DWF column, but some
+// suppliers' sheets only note it as free text in the fault/notes column (e.g. "Faulty DWF UP",
+// "Data wipe Fail") — fall back to scanning those when there's no dedicated column, rather than
+// silently defaulting every device to "wiped" (DWP).
+const DWF_TEXT_PATTERN = /dwf|data\s*wipe\s*fail|can'?t\s*data\s*wipe/i
+
+function rowToDevice(
+  row: unknown[],
+  index: Map<string, number[]>,
+  fallbackBatch: string,
+  seq: number,
+  dataWipeDeadlineDays: number
+): Device | null {
   const imei = cellAt(row, index, ["imei"])
   if (!looksLikeImei(imei)) return null
 
   const dwpRaw = cellAt(row, index, ["dwp/dwf"])
-  const dataWipeStatus = /dwf/i.test(dwpRaw) ? "DWF" : "DWP"
+  const faultCodeRaw = cellAt(row, index, ["faultcode", "fault code"])
+  const dataWipeStatus: Device["dataWipeStatus"] = index.has("dwp/dwf")
+    ? /dwf/i.test(dwpRaw)
+      ? "DWF"
+      : "DWP"
+    : DWF_TEXT_PATTERN.test(faultCodeRaw)
+      ? "DWF"
+      : "DWP"
+  const dataWipeDeadline = dataWipeStatus === "DWF" ? addDaysFromToday(dataWipeDeadlineDays) : undefined
 
   const manufacturer = cellAt(row, index, ["manufacturer"]).toUpperCase() || "UNKNOWN"
   const model = cellAt(row, index, ["model"])
@@ -133,6 +160,7 @@ function rowToDevice(row: unknown[], index: Map<string, number[]>, fallbackBatch
     imei,
     batchNo,
     dataWipeStatus,
+    dataWipeDeadline,
     manufacturer,
     model: model || "Unknown Model",
     capacity,
@@ -167,7 +195,7 @@ function rowToDevice(row: unknown[], index: Map<string, number[]>, fallbackBatch
   }
 }
 
-export async function importDevicesFromWorkbook(file: File): Promise<ImportResult> {
+export async function importDevicesFromWorkbook(file: File, dataWipeDeadlineDays: number): Promise<ImportResult> {
   const buffer = await file.arrayBuffer()
   const workbook = XLSX.read(buffer, { type: "array" })
 
@@ -189,7 +217,7 @@ export async function importDevicesFromWorkbook(file: File): Promise<ImportResul
     sheetsRead.push(sheetName)
 
     for (let r = headerRowIdx + 1; r < rows.length; r++) {
-      const device = rowToDevice(rows[r], index, fallbackBatch, seq)
+      const device = rowToDevice(rows[r], index, fallbackBatch, seq, dataWipeDeadlineDays)
       if (device) {
         devices.push(device)
         seq++

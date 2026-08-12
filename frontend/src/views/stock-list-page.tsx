@@ -174,7 +174,7 @@ export function StockListPage() {
     async (file: File) => {
       let result
       try {
-        result = await importDevicesFromWorkbook(file)
+        result = await importDevicesFromWorkbook(file, settings.dataWipeDeadlineDays)
       } catch {
         notify(`Couldn't read ${file.name} — check it's a valid .xlsx file.`, "info")
         return
