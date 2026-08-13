@@ -63,7 +63,7 @@ function deviceToRow(d: Device): string[] {
     d.model,
     d.capacity,
     d.colour,
-    `${d.batteryHealth}%`,
+    d.batteryHealth !== undefined ? `${d.batteryHealth}%` : "Not tested",
     d.imei,
     String(d.quantity),
     d.purchasePrice.toFixed(2),

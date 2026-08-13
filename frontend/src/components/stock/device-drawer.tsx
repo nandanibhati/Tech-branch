@@ -99,7 +99,7 @@ function formFromDevice(device: Device): EditableFields {
     model: device.model,
     capacity: device.capacity,
     colour: device.colour,
-    batteryHealth: String(device.batteryHealth),
+    batteryHealth: device.batteryHealth !== undefined ? String(device.batteryHealth) : "",
     purchasePrice: String(device.purchasePrice),
     supplier: device.supplier,
     purchaseDate: device.purchaseDate,
@@ -220,6 +220,7 @@ function OverviewTab({
                   type="number"
                   min={0}
                   max={100}
+                  placeholder="Not tested"
                   value={form.batteryHealth}
                   onChange={(e) => onFormChange("batteryHealth", e.target.value)}
                 />
@@ -363,7 +364,9 @@ function OverviewTab({
             <Field label="Model">{device.model}</Field>
             <Field label="Storage">{device.capacity.toUpperCase()}</Field>
             <Field label="Colour">{device.colour}</Field>
-            <Field label="Battery Health">{device.batteryHealth}%</Field>
+            <Field label="Battery Health">
+              {device.batteryHealth !== undefined ? `${device.batteryHealth}%` : "Not tested"}
+            </Field>
             <Field label="Purchase Price">{formatGBP(device.purchasePrice)}</Field>
             <Field label="Supplier">{device.supplier}</Field>
             <Field label="Purchase Date">{formatDate(device.purchaseDate)}</Field>
@@ -896,7 +899,7 @@ export function DeviceDrawer({
       model: form.model.trim() || device.model,
       capacity: form.capacity.trim(),
       colour: form.colour.trim(),
-      batteryHealth: Number(form.batteryHealth) || 0,
+      batteryHealth: form.batteryHealth.trim() ? Number(form.batteryHealth) : undefined,
       purchasePrice: Number(form.purchasePrice) || 0,
       supplier: form.supplier.trim(),
       purchaseDate: form.purchaseDate,

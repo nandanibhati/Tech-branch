@@ -66,7 +66,7 @@ export interface Device {
   model: string
   capacity: string
   colour: string
-  batteryHealth: number
+  batteryHealth?: number
   quantity: number
 
   purchasePrice: number

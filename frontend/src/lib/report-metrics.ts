@@ -93,13 +93,17 @@ export function computeInventorySummary(devices: Device[], today = new Date()): 
   const byGrade = new Map<string, number>()
   let totalValue = 0
   let totalBattery = 0
+  let testedBatteryCount = 0
 
   for (const d of inStock) {
     byStatus.set(d.status, (byStatus.get(d.status) ?? 0) + 1)
     byManufacturer.set(d.manufacturer, (byManufacturer.get(d.manufacturer) ?? 0) + 1)
     byGrade.set(d.grade.screen, (byGrade.get(d.grade.screen) ?? 0) + 1)
     totalValue += d.purchasePrice + d.additionalCost
-    totalBattery += d.batteryHealth
+    if (d.batteryHealth !== undefined) {
+      totalBattery += d.batteryHealth
+      testedBatteryCount++
+    }
   }
 
   const toBreakdown = (m: Map<string, number>): CountBreakdown[] =>
@@ -108,7 +112,7 @@ export function computeInventorySummary(devices: Device[], today = new Date()): 
   return {
     totalUnits: inStock.length,
     totalValue,
-    avgBatteryHealth: inStock.length ? totalBattery / inStock.length : 0,
+    avgBatteryHealth: testedBatteryCount ? totalBattery / testedBatteryCount : 0,
     byStatus: toBreakdown(byStatus),
     byManufacturer: toBreakdown(byManufacturer),
     byGrade: toBreakdown(byGrade),

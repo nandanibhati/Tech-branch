@@ -112,7 +112,9 @@ function rowToDevice(
   const model = cellAt(row, index, ["model"])
   const capacity = parseCapacity(cellAt(row, index, ["capacity"]), model)
   const colour = cellAt(row, index, ["colour", "color"]) || "Unspecified"
-  const batteryHealth = parseNumber(cellAt(row, index, ["battery health"])) ?? 85
+  // Leave undefined (shown as "Not tested") rather than guessing a number when the sheet
+  // doesn't track it — a fabricated 85% would look like a real measurement.
+  const batteryHealth = parseNumber(cellAt(row, index, ["battery health"]))
 
   const sku = cellAt(row, index, ["sku", "sku no"]) || `${fallbackBatch}-${String(seq).padStart(3, "0")}`
   // Only use the real Box/Batch column — falling back to fallbackBatch (derived from the

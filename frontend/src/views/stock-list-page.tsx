@@ -44,7 +44,13 @@ function matchesFilters(device: Device, search: string, filters: StockFilters): 
     return false
   if (filters.warranty.length && !filters.warranty.includes(device.warranty)) return false
   if (filters.dataWipeStatus.length && !filters.dataWipeStatus.includes(device.dataWipeStatus)) return false
-  if (device.batteryHealth < filters.batteryHealth[0] || device.batteryHealth > filters.batteryHealth[1]) return false
+  // Untested devices (no batteryHealth) aren't excluded by a battery range filter — there's
+  // no reading to compare against, so hiding them would be misleading rather than helpful.
+  if (
+    device.batteryHealth !== undefined &&
+    (device.batteryHealth < filters.batteryHealth[0] || device.batteryHealth > filters.batteryHealth[1])
+  )
+    return false
   if (filters.purchaseDateFrom && device.purchaseDate < filters.purchaseDateFrom) return false
   if (filters.purchaseDateTo && device.purchaseDate > filters.purchaseDateTo) return false
   if (filters.saleDateFrom && (!device.dateSold || device.dateSold < filters.saleDateFrom)) return false

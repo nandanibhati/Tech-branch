@@ -351,7 +351,7 @@ export function PartsPage() {
                     <TableCell>{d.sku}</TableCell>
                     <TableCell className="font-mono text-xs">{d.imei}</TableCell>
                     <TableCell>{d.colour || "—"}</TableCell>
-                    <TableCell>{d.batteryHealth}%</TableCell>
+                    <TableCell>{d.batteryHealth !== undefined ? `${d.batteryHealth}%` : "—"}</TableCell>
                     <TableCell className="text-surface-500">{d.faultIdentified || d.faultMentioned || "—"}</TableCell>
                   </TableRow>
                 ))}

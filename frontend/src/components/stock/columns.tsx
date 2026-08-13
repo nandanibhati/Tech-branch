@@ -20,7 +20,10 @@ import { RowActionsMenu } from "@/components/stock/row-actions"
 
 const columnHelper = createColumnHelper<Device>()
 
-function BatteryHealthCell({ value }: { value: number }) {
+function BatteryHealthCell({ value }: { value: number | undefined }) {
+  if (value === undefined) {
+    return <span className="text-surface-400 italic">Not tested</span>
+  }
   const tone = value >= 90 ? "bg-success-500" : value >= 80 ? "bg-warning-500" : "bg-danger-500"
   return (
     <div className="flex items-center gap-2">
