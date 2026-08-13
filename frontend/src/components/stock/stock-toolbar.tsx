@@ -2,6 +2,7 @@ import { useRef } from "react"
 import {
   ClipboardList,
   Download,
+  Loader2,
   Plus,
   Search,
   Trash2,
@@ -39,6 +40,7 @@ export function StockToolbar({
   selectedCount,
   onAddDevice,
   onImportFile,
+  importing,
   onExportAll,
   onExportSelected,
   onBulkDelete,
@@ -51,6 +53,7 @@ export function StockToolbar({
   selectedCount: number
   onAddDevice: () => void
   onImportFile: (file: File) => void
+  importing: boolean
   onExportAll: () => void
   onExportSelected: () => void
   onBulkDelete: () => void
@@ -83,8 +86,14 @@ export function StockToolbar({
               e.target.value = ""
             }}
           />
-          <Button variant="secondary" size="sm" onClick={() => fileInputRef.current?.click()}>
-            <Upload className="size-4" /> Import Excel
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={importing}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            {importing ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />}
+            {importing ? "Importing…" : "Import Excel"}
           </Button>
           <Button variant="secondary" size="sm" onClick={onExportAll}>
             <Download className="size-4" /> Export

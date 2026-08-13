@@ -62,6 +62,7 @@ export function StockListPage() {
   const [filters, setFilters] = useState<StockFilters>(EMPTY_FILTERS)
   const [density, setDensity] = useState<Density>("comfortable")
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
+  const [importing, setImporting] = useState(false)
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
   const [toast, setToast] = useState<ToastState | null>(null)
   // Starts from the defaults (matching the server-rendered output), then syncs the
@@ -172,27 +173,32 @@ export function StockListPage() {
 
   const handleImportFile = useCallback(
     async (file: File) => {
-      let result
+      setImporting(true)
       try {
-        result = await importDevicesFromWorkbook(file, settings.dataWipeDeadlineDays)
-      } catch {
-        notify(`Couldn't read ${file.name} — check it's a valid .xlsx file.`, "info")
-        return
-      }
-      if (result.devices.length === 0) {
-        notify(`No recognizable stock rows found in ${file.name}.`, "info")
-        return
-      }
-      try {
-        const { saved, failed } = await importDevices(result.devices)
-        const skippedNote = result.skippedRows ? `, ${result.skippedRows} row${result.skippedRows === 1 ? "" : "s"} skipped` : ""
-        const failedNote = failed ? `, ${failed} failed to save` : ""
-        notify(
-          `Imported ${saved.length} device${saved.length === 1 ? "" : "s"} from ${file.name}${skippedNote}${failedNote}.`,
-          failed ? "info" : "success"
-        )
-      } catch (err) {
-        notify(err instanceof Error ? err.message : `Failed to import devices from ${file.name}.`, "info")
+        let result
+        try {
+          result = await importDevicesFromWorkbook(file, settings.dataWipeDeadlineDays)
+        } catch {
+          notify(`Couldn't read ${file.name} — check it's a valid .xlsx file.`, "info")
+          return
+        }
+        if (result.devices.length === 0) {
+          notify(`No recognizable stock rows found in ${file.name}.`, "info")
+          return
+        }
+        try {
+          const { saved, failed } = await importDevices(result.devices)
+          const skippedNote = result.skippedRows ? `, ${result.skippedRows} row${result.skippedRows === 1 ? "" : "s"} skipped` : ""
+          const failedNote = failed ? `, ${failed} failed to save` : ""
+          notify(
+            `Imported ${saved.length} device${saved.length === 1 ? "" : "s"} from ${file.name}${skippedNote}${failedNote}.`,
+            failed ? "info" : "success"
+          )
+        } catch (err) {
+          notify(err instanceof Error ? err.message : `Failed to import devices from ${file.name}.`, "info")
+        }
+      } finally {
+        setImporting(false)
       }
     },
     [importDevices, notify]
@@ -243,6 +249,7 @@ export function StockListPage() {
         selectedCount={selectedDevices.length}
         onAddDevice={handleAddDevice}
         onImportFile={handleImportFile}
+        importing={importing}
         onExportAll={handleExportAll}
         onExportSelected={handleExportSelected}
         onBulkDelete={handleBulkDelete}
