@@ -27,6 +27,7 @@ import {
   Sun,
   Timer,
   Users,
+  Wrench,
 } from "lucide-react"
 
 import logo from "@/assets/tech-branch-logo.jpeg"
@@ -62,6 +63,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "IMEI Lookup", icon: Search, path: "/stock/imei-lookup" },
   { label: "Purchase", icon: ShoppingCart, path: "/purchase" },
   { label: "Grading", icon: Award, path: "/grading" },
+  { label: "Repair", icon: Wrench, path: "/repair" },
   { label: "Parts Inventory", icon: PackageSearch, path: "/parts" },
   { label: "Quality Check", icon: ClipboardCheck, path: "/quality-check" },
   { label: "Data Wipe", icon: Timer, path: "/data-wipe" },
