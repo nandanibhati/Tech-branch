@@ -118,7 +118,7 @@ export function DashboardPage() {
           <CardShell>
             <h3 className="mb-3 text-sm font-semibold text-surface-900">Brand Distribution</h3>
             {brandSlices.length ? (
-              <OrdersDonut slices={brandSlices} centerLabel="Devices" />
+              <OrdersDonut slices={brandSlices} centerLabel="Devices" legendValue="count" />
             ) : (
               <p className="text-sm text-muted-foreground">No devices in stock yet.</p>
             )}
@@ -127,7 +127,7 @@ export function DashboardPage() {
           <CardShell>
             <h3 className="mb-3 text-sm font-semibold text-surface-900">Grade Distribution</h3>
             {gradeSlices.length ? (
-              <OrdersDonut slices={gradeSlices} centerLabel="Devices" />
+              <OrdersDonut slices={gradeSlices} centerLabel="Devices" legendValue="count" />
             ) : (
               <p className="text-sm text-muted-foreground">No devices in stock yet.</p>
             )}

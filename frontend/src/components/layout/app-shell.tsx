@@ -11,6 +11,7 @@ import {
   ChevronDown,
   ChevronRight,
   ClipboardCheck,
+  FilePlus,
   FileText,
   LayoutDashboard,
   LogOut,
@@ -56,15 +57,9 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { label: "Dashboard", icon: LayoutDashboard, path: "/" },
-  {
-    label: "Inventory",
-    icon: Boxes,
-    children: [
-      { label: "All Devices", path: "/stock" },
-      { label: "Manual Entry", path: "/stock/new" },
-      { label: "IMEI Lookup", path: "/stock/imei-lookup" },
-    ],
-  },
+  { label: "All Devices", icon: Boxes, path: "/stock" },
+  { label: "Manual Entry", icon: FilePlus, path: "/stock/new" },
+  { label: "IMEI Lookup", icon: Search, path: "/stock/imei-lookup" },
   { label: "Purchase", icon: ShoppingCart, path: "/purchase" },
   { label: "Grading", icon: Award, path: "/grading" },
   { label: "Parts Inventory", icon: PackageSearch, path: "/parts" },
@@ -83,7 +78,7 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
   const router = useRouter()
   const { user, logout } = useAuth()
   const role = user?.role ?? "employee"
-  const [expanded, setExpanded] = useState<Set<string>>(() => new Set(["Inventory"]))
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
   const navItems = NAV_ITEMS.filter((item) => !item.roles || item.roles.includes(role))
 
   const handleLogout = () => {

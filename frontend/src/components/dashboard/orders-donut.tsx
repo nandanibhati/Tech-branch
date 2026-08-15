@@ -35,7 +35,15 @@ function describeSegment(startAngle: number, endAngle: number) {
   ].join(" ")
 }
 
-export function OrdersDonut({ slices, centerLabel }: { slices: DonutSlice[]; centerLabel: string }) {
+export function OrdersDonut({
+  slices,
+  centerLabel,
+  legendValue = "percent",
+}: {
+  slices: DonutSlice[]
+  centerLabel: string
+  legendValue?: "percent" | "count"
+}) {
   const [hovered, setHovered] = useState<number | null>(null)
   const total = slices.reduce((s, d) => s + d.value, 0)
 
@@ -90,7 +98,9 @@ export function OrdersDonut({ slices, centerLabel }: { slices: DonutSlice[]; cen
               <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: seg.color }} />
               {seg.label}
             </span>
-            <span className="font-medium text-surface-800 tabular-nums">{seg.pct.toFixed(1)}%</span>
+            <span className="font-medium text-surface-800 tabular-nums">
+              {legendValue === "count" ? seg.value : `${seg.pct.toFixed(1)}%`}
+            </span>
           </div>
         ))}
       </div>
