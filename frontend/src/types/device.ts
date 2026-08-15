@@ -118,7 +118,7 @@ export const DEVICE_STATUS_META: Record<
   intake: { label: "Intake", tone: "neutral" },
   testing: { label: "Testing", tone: "info" },
   awaiting_repair: { label: "Awaiting Repair", tone: "warning" },
-  in_repair: { label: "In Repair", tone: "warning" },
+  in_repair: { label: "Internal Repair", tone: "warning" },
   ready_for_data_wipe: { label: "Ready for Data Wipe", tone: "info" },
   ready_for_qc: { label: "Ready for QC", tone: "info" },
   qc_failed: { label: "QC Failed", tone: "danger" },

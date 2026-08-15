@@ -94,8 +94,18 @@ function rowToDevice(
   seq: number,
   dataWipeDeadlineDays: number
 ): Device | null {
-  const imei = cellAt(row, index, ["imei"])
-  if (!looksLikeImei(imei)) return null
+  // Some rows have placeholder text instead of a real IMEI (e.g. "no imei" — the technician
+  // genuinely didn't have it on hand at intake). Fall back to the sheet's own SKU value as the
+  // identifier rather than dropping the device entirely — it's still unique, just not a real
+  // IMEI. Must be the SKU as actually written in the sheet, not the auto-generated fallback
+  // below — otherwise a completely blank row would "have" a SKU and get imported as a phantom
+  // device with no real data at all.
+  const skuRaw = cellAt(row, index, ["sku", "sku no"])
+  const imeiRaw = cellAt(row, index, ["imei"])
+  const imei = looksLikeImei(imeiRaw) ? imeiRaw : skuRaw
+  if (!imei) return null
+
+  const sku = skuRaw || `${fallbackBatch}-${String(seq).padStart(3, "0")}`
 
   const dwpRaw = cellAt(row, index, ["dwp/dwf"])
   const faultCodeRaw = cellAt(row, index, ["faultcode", "fault code"])
@@ -116,7 +126,6 @@ function rowToDevice(
   // doesn't track it — a fabricated 85% would look like a real measurement.
   const batteryHealth = parseNumber(cellAt(row, index, ["battery health"]))
 
-  const sku = cellAt(row, index, ["sku", "sku no"]) || `${fallbackBatch}-${String(seq).padStart(3, "0")}`
   // Only use the real Box/Batch column — falling back to fallbackBatch (derived from the
   // sheet's tab name, e.g. "Sheet1" → "SHEE") would show a meaningless batch number on
   // sheets that don't track one, which is worse than leaving it blank.

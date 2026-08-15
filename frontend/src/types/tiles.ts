@@ -108,7 +108,7 @@ export function describeMetric(metric: TileMetric): string {
 
 export const STOCK_DEFAULT_TILE_CONFIGS: TileConfig[] = [
   { id: "tile-in-stock", label: "Devices in Stock", icon: "Boxes", tone: "blue", metric: { type: "total" } },
-  { id: "tile-in-repair", label: "In Repair", icon: "Wrench", tone: "purple", metric: { type: "status", value: "in_repair" } },
+  { id: "tile-in-repair", label: "Internal Repair", icon: "Wrench", tone: "purple", metric: { type: "status", value: "in_repair" } },
   { id: "tile-listed", label: "Items Listed", icon: "Tag", tone: "orange", metric: { type: "status", value: "listed" } },
   { id: "tile-sold", label: "Sold", icon: "PackageCheck", tone: "green", metric: { type: "status", value: "sold" } },
 ]
@@ -116,7 +116,7 @@ export const STOCK_DEFAULT_TILE_CONFIGS: TileConfig[] = [
 export const DASHBOARD_DEFAULT_TILE_CONFIGS: TileConfig[] = [
   { id: "tile-dash-in-stock", label: "Devices in Stock", icon: "Boxes", tone: "blue", metric: { type: "total" } },
   { id: "tile-dash-ebay", label: "eBay Orders", icon: "ShoppingBag", tone: "cyan", metric: { type: "soldTo", value: "eBay" } },
-  { id: "tile-dash-in-repair", label: "In Repair", icon: "Wrench", tone: "purple", metric: { type: "status", value: "in_repair" } },
+  { id: "tile-dash-in-repair", label: "Internal Repair", icon: "Wrench", tone: "purple", metric: { type: "status", value: "in_repair" } },
   { id: "tile-dash-sold", label: "Sold", icon: "PackageCheck", tone: "green", metric: { type: "status", value: "sold" } },
   { id: "tile-dash-purchases", label: "Total Purchases", icon: "Wallet", tone: "orange", metric: { type: "totalPurchaseCost" } },
 ]

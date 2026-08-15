@@ -21,7 +21,7 @@ function employeeTiles(devices: Device[]): StatTileData[] {
       tone: "blue",
     },
     {
-      label: "In Repair",
+      label: "Internal Repair",
       value: String(devices.filter((d) => d.status === "in_repair").length),
       icon: Wrench,
       tone: "purple",
