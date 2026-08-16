@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 
-import { ErrorScreen, LoadingScreen } from "@/components/layout/status-screen"
 import { templatesApi } from "@/lib/api"
 import type { Template } from "@/types/template"
 
 interface TemplateStoreValue {
   templates: Template[]
+  status: "loading" | "ready" | "error"
+  error: string | null
   addTemplate: (template: Template) => Promise<Template>
   updateTemplate: (id: string, patch: Partial<Template>) => Promise<Template>
   removeTemplate: (id: string) => Promise<void>
@@ -49,12 +50,9 @@ export function TemplateStoreProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo(
-    () => ({ templates, addTemplate, updateTemplate, removeTemplate }),
-    [templates, addTemplate, updateTemplate, removeTemplate]
+    () => ({ templates, status, error, addTemplate, updateTemplate, removeTemplate }),
+    [templates, status, error, addTemplate, updateTemplate, removeTemplate]
   )
-
-  if (status === "loading") return <LoadingScreen label="Loading templates…" />
-  if (status === "error") return <ErrorScreen message={error ?? "Unknown error"} />
 
   return <TemplateStoreContext.Provider value={value}>{children}</TemplateStoreContext.Provider>
 }

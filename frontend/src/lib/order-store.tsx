@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 
-import { ErrorScreen, LoadingScreen } from "@/components/layout/status-screen"
 import { ordersApi } from "@/lib/api"
 import type { Order } from "@/types/order"
 
 interface OrderStoreValue {
   orders: Order[]
+  status: "loading" | "ready" | "error"
+  error: string | null
   addOrder: (order: Order) => Promise<Order>
   updateOrder: (id: string, patch: Partial<Order>) => Promise<Order>
   removeOrder: (id: string) => Promise<void>
@@ -57,12 +58,9 @@ export function OrderStoreProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo(
-    () => ({ orders, addOrder, updateOrder, removeOrder, importOrders }),
-    [orders, addOrder, updateOrder, removeOrder, importOrders]
+    () => ({ orders, status, error, addOrder, updateOrder, removeOrder, importOrders }),
+    [orders, status, error, addOrder, updateOrder, removeOrder, importOrders]
   )
-
-  if (status === "loading") return <LoadingScreen label="Loading orders…" />
-  if (status === "error") return <ErrorScreen message={error ?? "Unknown error"} />
 
   return <OrderStoreContext.Provider value={value}>{children}</OrderStoreContext.Provider>
 }

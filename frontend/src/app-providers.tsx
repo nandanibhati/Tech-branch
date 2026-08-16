@@ -4,16 +4,16 @@ import { useEffect, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 
 import { AppShell } from "@/components/layout/app-shell"
-import { LoadingScreen } from "@/components/layout/status-screen"
-import { DeviceStoreProvider } from "@/lib/device-store"
-import { EmployeeStoreProvider } from "@/lib/employee-store"
+import { ErrorScreen, LoadingScreen } from "@/components/layout/status-screen"
+import { DeviceStoreProvider, useDeviceStore } from "@/lib/device-store"
+import { EmployeeStoreProvider, useEmployeeStore } from "@/lib/employee-store"
 import { useAuth } from "@/lib/auth-store"
-import { NoteStoreProvider } from "@/lib/note-store"
-import { OrderStoreProvider } from "@/lib/order-store"
-import { PartsStoreProvider } from "@/lib/parts-store"
-import { PurchaseOrderStoreProvider } from "@/lib/purchase-order-store"
+import { NoteStoreProvider, useNoteStore } from "@/lib/note-store"
+import { OrderStoreProvider, useOrderStore } from "@/lib/order-store"
+import { PartsStoreProvider, usePartsStore } from "@/lib/parts-store"
+import { PurchaseOrderStoreProvider, usePurchaseOrderStore } from "@/lib/purchase-order-store"
 import { SettingsStoreProvider } from "@/lib/settings-store"
-import { TemplateStoreProvider } from "@/lib/template-store"
+import { TemplateStoreProvider, useTemplateStore } from "@/lib/template-store"
 
 // Every route under app/(dashboard) needs a signed-in user before it's safe
 // to mount the data stores below (they start fetching from protected API
@@ -31,6 +31,29 @@ function AuthGate({ children }: { children: ReactNode }) {
   return children
 }
 
+// None of the resource stores block rendering themselves anymore (each mounts and starts
+// fetching immediately), so their network requests all fire in parallel instead of one
+// sequential chain — this is the single place that waits for all of them together and shows
+// one combined loading/error screen, rather than a "Loading X… Loading Y…" relay.
+function DataLoadingGate({ children }: { children: ReactNode }) {
+  const device = useDeviceStore()
+  const purchaseOrder = usePurchaseOrderStore()
+  const parts = usePartsStore()
+  const order = useOrderStore()
+  const template = useTemplateStore()
+  const note = useNoteStore()
+  const employee = useEmployeeStore()
+
+  const stores = [device, purchaseOrder, parts, order, template, note, employee]
+  const firstError = stores.find((s) => s.status === "error")
+  if (firstError) return <ErrorScreen message={firstError.error ?? "Unknown error"} />
+
+  const stillLoading = stores.some((s) => s.status === "loading")
+  if (stillLoading) return <LoadingScreen label="Loading your data…" />
+
+  return children
+}
+
 export function AppProviders({ children }: { children: ReactNode }) {
   return (
     <AuthGate>
@@ -42,7 +65,9 @@ export function AppProviders({ children }: { children: ReactNode }) {
                 <TemplateStoreProvider>
                   <NoteStoreProvider>
                     <EmployeeStoreProvider>
-                      <AppShell>{children}</AppShell>
+                      <DataLoadingGate>
+                        <AppShell>{children}</AppShell>
+                      </DataLoadingGate>
                     </EmployeeStoreProvider>
                   </NoteStoreProvider>
                 </TemplateStoreProvider>

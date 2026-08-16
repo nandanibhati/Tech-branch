@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 
-import { ErrorScreen, LoadingScreen } from "@/components/layout/status-screen"
 import { purchaseOrdersApi } from "@/lib/api"
 import type { PurchaseOrder } from "@/types/purchase-order"
 
 interface PurchaseOrderStoreValue {
   purchaseOrders: PurchaseOrder[]
+  status: "loading" | "ready" | "error"
+  error: string | null
   addPurchaseOrder: (po: PurchaseOrder) => Promise<PurchaseOrder>
   updatePurchaseOrder: (id: string, patch: Partial<PurchaseOrder>) => Promise<PurchaseOrder>
   removePurchaseOrder: (id: string) => Promise<void>
@@ -49,12 +50,9 @@ export function PurchaseOrderStoreProvider({ children }: { children: ReactNode }
   }, [])
 
   const value = useMemo(
-    () => ({ purchaseOrders, addPurchaseOrder, updatePurchaseOrder, removePurchaseOrder }),
-    [purchaseOrders, addPurchaseOrder, updatePurchaseOrder, removePurchaseOrder]
+    () => ({ purchaseOrders, status, error, addPurchaseOrder, updatePurchaseOrder, removePurchaseOrder }),
+    [purchaseOrders, status, error, addPurchaseOrder, updatePurchaseOrder, removePurchaseOrder]
   )
-
-  if (status === "loading") return <LoadingScreen label="Loading purchase orders…" />
-  if (status === "error") return <ErrorScreen message={error ?? "Unknown error"} />
 
   return <PurchaseOrderStoreContext.Provider value={value}>{children}</PurchaseOrderStoreContext.Provider>
 }

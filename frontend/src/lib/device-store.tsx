@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 
-import { ErrorScreen, LoadingScreen } from "@/components/layout/status-screen"
 import { devicesApi } from "@/lib/api"
 import type { Device } from "@/types/device"
 
 interface DeviceStoreValue {
   devices: Device[]
+  status: "loading" | "ready" | "error"
+  error: string | null
   addDevice: (device: Device) => Promise<Device>
   updateDevice: (id: string, patch: Partial<Device>) => Promise<Device>
   removeDevices: (ids: string[]) => Promise<void>
@@ -70,12 +71,9 @@ export function DeviceStoreProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo(
-    () => ({ devices, addDevice, updateDevice, removeDevices, importDevices }),
-    [devices, addDevice, updateDevice, removeDevices, importDevices]
+    () => ({ devices, status, error, addDevice, updateDevice, removeDevices, importDevices }),
+    [devices, status, error, addDevice, updateDevice, removeDevices, importDevices]
   )
-
-  if (status === "loading") return <LoadingScreen label="Loading stock…" />
-  if (status === "error") return <ErrorScreen message={error ?? "Unknown error"} />
 
   return <DeviceStoreContext.Provider value={value}>{children}</DeviceStoreContext.Provider>
 }

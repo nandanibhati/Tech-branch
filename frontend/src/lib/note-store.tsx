@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 
-import { ErrorScreen, LoadingScreen } from "@/components/layout/status-screen"
 import { notesApi } from "@/lib/api"
 import type { Note } from "@/types/note"
 
 interface NoteStoreValue {
   notes: Note[]
+  status: "loading" | "ready" | "error"
+  error: string | null
   addNote: (note: Note) => Promise<Note>
   updateNote: (id: string, patch: Partial<Note>) => Promise<Note>
   removeNote: (id: string) => Promise<void>
@@ -49,12 +50,9 @@ export function NoteStoreProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo(
-    () => ({ notes, addNote, updateNote, removeNote }),
-    [notes, addNote, updateNote, removeNote]
+    () => ({ notes, status, error, addNote, updateNote, removeNote }),
+    [notes, status, error, addNote, updateNote, removeNote]
   )
-
-  if (status === "loading") return <LoadingScreen label="Loading notes…" />
-  if (status === "error") return <ErrorScreen message={error ?? "Unknown error"} />
 
   return <NoteStoreContext.Provider value={value}>{children}</NoteStoreContext.Provider>
 }

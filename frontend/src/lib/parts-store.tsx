@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 
-import { ErrorScreen, LoadingScreen } from "@/components/layout/status-screen"
 import { partsApi } from "@/lib/api"
 import type { Part } from "@/types/part"
 
 interface PartsStoreValue {
   parts: Part[]
+  status: "loading" | "ready" | "error"
+  error: string | null
   addPart: (part: Part) => Promise<Part>
   updatePart: (id: string, patch: Partial<Part>) => Promise<Part>
   removePart: (id: string) => Promise<void>
@@ -56,12 +57,9 @@ export function PartsStoreProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo(
-    () => ({ parts, addPart, updatePart, removePart, usePart: usePartFn }),
-    [parts, addPart, updatePart, removePart, usePartFn]
+    () => ({ parts, status, error, addPart, updatePart, removePart, usePart: usePartFn }),
+    [parts, status, error, addPart, updatePart, removePart, usePartFn]
   )
-
-  if (status === "loading") return <LoadingScreen label="Loading parts…" />
-  if (status === "error") return <ErrorScreen message={error ?? "Unknown error"} />
 
   return <PartsStoreContext.Provider value={value}>{children}</PartsStoreContext.Provider>
 }

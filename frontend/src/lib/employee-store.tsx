@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 
-import { ErrorScreen, LoadingScreen } from "@/components/layout/status-screen"
 import { employeesApi } from "@/lib/api"
 import type { Employee } from "@/types/employee"
 
 interface EmployeeStoreValue {
   employees: Employee[]
+  status: "loading" | "ready" | "error"
+  error: string | null
   addEmployee: (employee: Employee) => Promise<Employee>
   updateEmployee: (id: string, patch: Partial<Employee>) => Promise<Employee>
   removeEmployee: (id: string) => Promise<void>
@@ -49,12 +50,9 @@ export function EmployeeStoreProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo(
-    () => ({ employees, addEmployee, updateEmployee, removeEmployee }),
-    [employees, addEmployee, updateEmployee, removeEmployee]
+    () => ({ employees, status, error, addEmployee, updateEmployee, removeEmployee }),
+    [employees, status, error, addEmployee, updateEmployee, removeEmployee]
   )
-
-  if (status === "loading") return <LoadingScreen label="Loading employees…" />
-  if (status === "error") return <ErrorScreen message={error ?? "Unknown error"} />
 
   return <EmployeeStoreContext.Provider value={value}>{children}</EmployeeStoreContext.Provider>
 }
