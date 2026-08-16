@@ -8,6 +8,7 @@ import { authRouter } from "./routes/auth.js"
 import { seedAdminFromEnv } from "./startup/seedAdmin.js"
 import { devicesRouter } from "./routes/devices.js"
 import { employeesRouter } from "./routes/employees.js"
+import { notesRouter } from "./routes/notes.js"
 import { ordersRouter } from "./routes/orders.js"
 import { partsRouter } from "./routes/parts.js"
 import { purchaseOrdersRouter } from "./routes/purchaseOrders.js"
@@ -31,6 +32,7 @@ app.use("/api/purchase-orders", requireAuth, purchaseOrdersRouter)
 app.use("/api/parts", requireAuth, partsRouter)
 app.use("/api/orders", requireAuth, ordersRouter)
 app.use("/api/templates", requireAuth, templatesRouter)
+app.use("/api/notes", requireAuth, notesRouter)
 app.use("/api/settings", requireAuth, settingsRouter)
 
 app.use((err, req, res, next) => {

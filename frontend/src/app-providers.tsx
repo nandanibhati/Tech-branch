@@ -8,6 +8,7 @@ import { LoadingScreen } from "@/components/layout/status-screen"
 import { DeviceStoreProvider } from "@/lib/device-store"
 import { EmployeeStoreProvider } from "@/lib/employee-store"
 import { useAuth } from "@/lib/auth-store"
+import { NoteStoreProvider } from "@/lib/note-store"
 import { OrderStoreProvider } from "@/lib/order-store"
 import { PartsStoreProvider } from "@/lib/parts-store"
 import { PurchaseOrderStoreProvider } from "@/lib/purchase-order-store"
@@ -39,9 +40,11 @@ export function AppProviders({ children }: { children: ReactNode }) {
             <PartsStoreProvider>
               <OrderStoreProvider>
                 <TemplateStoreProvider>
-                  <EmployeeStoreProvider>
-                    <AppShell>{children}</AppShell>
-                  </EmployeeStoreProvider>
+                  <NoteStoreProvider>
+                    <EmployeeStoreProvider>
+                      <AppShell>{children}</AppShell>
+                    </EmployeeStoreProvider>
+                  </NoteStoreProvider>
                 </TemplateStoreProvider>
               </OrderStoreProvider>
             </PartsStoreProvider>

@@ -5,6 +5,16 @@ import { isDwfOverdue } from "@/lib/dwf"
 
 const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
+// Where clicking a given alert should take you — shared between the notification bell
+// dropdown (app-shell.tsx) and the full Alerts page.
+export const ALERT_LINK: Record<string, string> = {
+  "alert-dwf": "/data-wipe",
+  "alert-qc": "/quality-check",
+  "alert-stock": "/stock",
+  "alert-icloud": "/stock",
+  "alert-ebay": "/stock",
+}
+
 function dateKey(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
 }

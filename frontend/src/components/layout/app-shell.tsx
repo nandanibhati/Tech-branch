@@ -18,6 +18,7 @@ import {
   Menu,
   MessageSquareText,
   Moon,
+  NotebookPen,
   PackageSearch,
   Receipt,
   Search,
@@ -35,11 +36,18 @@ import { cn } from "@/lib/utils"
 import { useAuth } from "@/lib/auth-store"
 import type { UserRole } from "@/types/auth"
 import { useDashboardData } from "@/lib/use-dashboard-data"
+import { ALERT_LINK } from "@/lib/dashboard-metrics"
 import { NAV_STATE_KEYS, pushNavState } from "@/lib/nav-state"
 import { Input } from "@/components/ui/input"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { ALERT_ICON } from "@/components/dashboard/dashboard-ui"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 
 interface SubNavItem {
   label: string
@@ -58,6 +66,7 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { label: "Dashboard", icon: LayoutDashboard, path: "/" },
+  { label: "Alerts", icon: Bell, path: "/alerts" },
   { label: "All Devices", icon: Boxes, path: "/stock" },
   { label: "Manual Entry", icon: FilePlus, path: "/stock/new" },
   { label: "IMEI Lookup", icon: Search, path: "/stock/imei-lookup" },
@@ -70,6 +79,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "eBay Integration", icon: ShoppingBag },
   { label: "Sales & Orders", icon: Receipt, path: "/sales-orders", roles: ["admin"] },
   { label: "Templates", icon: MessageSquareText, path: "/templates" },
+  { label: "Notes", icon: NotebookPen, path: "/notes" },
   { label: "Reports", icon: FileText, path: "/reports", roles: ["admin"] },
   { label: "Employees", icon: Users, path: "/employees", roles: ["admin"] },
   { label: "Settings", icon: Settings, path: "/settings", roles: ["admin"] },
@@ -245,14 +255,6 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
   )
 }
 
-const ALERT_LINK: Record<string, string> = {
-  "alert-dwf": "/data-wipe",
-  "alert-qc": "/quality-check",
-  "alert-stock": "/stock",
-  "alert-icloud": "/stock",
-  "alert-ebay": "/stock",
-}
-
 function NotificationsBell() {
   const router = useRouter()
   const { recentAlerts } = useDashboardData()
@@ -294,6 +296,14 @@ function NotificationsBell() {
               </div>
             </DropdownMenuItem>
           ))
+        )}
+        {recentAlerts.length > 0 && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => router.push("/alerts")} className="justify-center text-xs font-medium">
+              View All Alerts
+            </DropdownMenuItem>
+          </>
         )}
       </DropdownMenuContent>
     </DropdownMenu>

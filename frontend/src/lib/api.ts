@@ -2,6 +2,7 @@ import { clearAuthToken, getAuthToken } from "@/lib/auth-token"
 import type { AuthUser } from "@/types/auth"
 import type { Device } from "@/types/device"
 import type { Employee } from "@/types/employee"
+import type { Note } from "@/types/note"
 import type { Order } from "@/types/order"
 import type { Part } from "@/types/part"
 import type { PurchaseOrder } from "@/types/purchase-order"
@@ -103,4 +104,12 @@ export const templatesApi = {
   update: (id: string, patch: Partial<Template>) =>
     request<Template>(`/templates/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(patch) }),
   remove: (id: string) => request<void>(`/templates/${encodeURIComponent(id)}`, { method: "DELETE" }),
+}
+
+export const notesApi = {
+  list: () => request<Note[]>("/notes"),
+  create: (note: Note) => request<Note>("/notes", { method: "POST", body: JSON.stringify(note) }),
+  update: (id: string, patch: Partial<Note>) =>
+    request<Note>(`/notes/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(patch) }),
+  remove: (id: string) => request<void>(`/notes/${encodeURIComponent(id)}`, { method: "DELETE" }),
 }
