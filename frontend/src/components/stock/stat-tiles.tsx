@@ -14,31 +14,31 @@ export const TONE_CLASSES: Record<Tone, { bg: string; chip: string; icon: string
   blue: {
     bg: "from-tile-blue-from to-white",
     chip: "from-tile-blue-chip-from to-tile-blue-chip-to",
-    icon: "text-[#3b6fd1]",
+    icon: "text-[#2563eb]",
     line: "#7fa0d6",
   },
   purple: {
     bg: "from-tile-purple-from to-white",
     chip: "from-tile-purple-chip-from to-tile-purple-chip-to",
-    icon: "text-[#8b5cb0]",
+    icon: "text-[#9333ea]",
     line: "#a684c4",
   },
   orange: {
     bg: "from-tile-orange-from to-white",
     chip: "from-tile-orange-chip-from to-tile-orange-chip-to",
-    icon: "text-[#c9791f]",
+    icon: "text-[#f59e0b]",
     line: "#d5915b",
   },
   green: {
     bg: "from-tile-green-from to-white",
     chip: "from-tile-green-chip-from to-tile-green-chip-to",
-    icon: "text-[#3f9249]",
+    icon: "text-[#16a34a]",
     line: "#72aa7a",
   },
   cyan: {
     bg: "from-tile-cyan-from to-white",
     chip: "from-tile-cyan-chip-from to-tile-cyan-chip-to",
-    icon: "text-[#1b96a3]",
+    icon: "text-[#0891b2]",
     line: "#63a3ad",
   },
 }
