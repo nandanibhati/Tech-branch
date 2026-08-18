@@ -33,7 +33,7 @@ export function StatTile({ label, value, subtitle, trend, icon: Icon, tone, spar
   return (
     <div className="group relative overflow-hidden rounded-2xl border border-surface-200 bg-card p-5 shadow-soft transition-shadow hover:shadow-medium">
       <div
-        className="absolute -top-10 -right-10 size-28 rounded-full opacity-40 blur-2xl transition-opacity group-hover:opacity-60"
+        className="absolute -top-10 -right-16 size-52 rounded-full opacity-60 blur-2xl transition-opacity group-hover:opacity-80"
         style={{ background: c.hex }}
       />
       <div className="relative flex items-start justify-between">
