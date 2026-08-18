@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
 import { Toast, type ToastState } from "@/components/ui/toast"
 import {
@@ -24,7 +25,7 @@ import { useAuth } from "@/lib/auth-store"
 import { useEmployeeStore } from "@/lib/employee-store"
 import { useTaskStore } from "@/lib/task-store"
 import { cn } from "@/lib/utils"
-import type { Task, TaskStatus } from "@/types/task"
+import type { Task, TaskPriority, TaskStatus } from "@/types/task"
 
 const STATUS_TONE: Record<TaskStatus, "default" | "warning" | "success"> = {
   Pending: "default",
@@ -32,10 +33,23 @@ const STATUS_TONE: Record<TaskStatus, "default" | "warning" | "success"> = {
   Done: "success",
 }
 
+const PRIORITY_DOT: Record<TaskPriority, string> = {
+  Low: "bg-surface-400",
+  Medium: "bg-warning-500",
+  High: "bg-danger-500",
+}
+
+const PRIORITY_TEXT: Record<TaskPriority, string> = {
+  Low: "text-surface-500",
+  Medium: "text-warning-700",
+  High: "text-danger-600",
+}
+
 interface FormState {
   title: string
   description: string
   assignedToId: string
+  priority: TaskPriority
   dueDate: string
 }
 
@@ -43,66 +57,16 @@ const emptyForm = (defaultAssigneeId: string): FormState => ({
   title: "",
   description: "",
   assignedToId: defaultAssigneeId,
+  priority: "Medium",
   dueDate: "",
 })
 
-function TaskCard({
-  task,
-  showAssignee,
-  canManage,
-  onStatusChange,
-  onDelete,
-}: {
-  task: Task
-  showAssignee: boolean
-  canManage: boolean
-  onStatusChange: (task: Task, status: TaskStatus) => void
-  onDelete: (task: Task) => void
-}) {
+function PriorityBadge({ priority }: { priority: TaskPriority }) {
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-surface-200 bg-card p-4 shadow-soft">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="truncate text-sm font-semibold text-surface-900">{task.title}</h3>
-          {task.description && (
-            <p className="mt-1 line-clamp-3 text-sm whitespace-pre-wrap text-surface-500">{task.description}</p>
-          )}
-        </div>
-        {canManage && (
-          <Button variant="ghost" size="icon" title="Delete" onClick={() => onDelete(task)} className="shrink-0">
-            <Trash2 className="size-4 text-danger-600" />
-          </Button>
-        )}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-surface-500">
-        {showAssignee && (
-          <span className="flex items-center gap-1">
-            <UserRound className="size-3.5" /> {task.assignedToName}
-          </span>
-        )}
-        <span>
-          Assigned by <span className="font-medium text-surface-700">{task.assignedByName}</span>
-          {task.createdAt ? ` on ${formatDate(task.createdAt)}` : ""}
-        </span>
-        {task.dueDate && <span>Due {formatDate(task.dueDate)}</span>}
-      </div>
-
-      <div className="mt-1">
-        <Select value={task.status} onValueChange={(v) => onStatusChange(task, v as TaskStatus)}>
-          <SelectTrigger size="sm" className="h-7 w-fit gap-1.5 rounded-full border-none px-2.5 text-[11px] font-semibold shadow-none">
-            <Badge variant={STATUS_TONE[task.status]} className="border-0 bg-transparent p-0 shadow-none">
-              {task.status}
-            </Badge>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="Pending">Pending</SelectItem>
-            <SelectItem value="In Progress">In Progress</SelectItem>
-            <SelectItem value="Done">Done</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-    </div>
+    <span className={cn("flex items-center gap-1.5 text-[13px] font-medium", PRIORITY_TEXT[priority])}>
+      <span className={cn("size-1.5 rounded-full", PRIORITY_DOT[priority])} />
+      {priority}
+    </span>
   )
 }
 
@@ -156,6 +120,7 @@ export function TasksPage() {
         assignedByName: user?.fullName ?? "Someone",
         dueDate: form.dueDate || undefined,
         status: "Pending",
+        priority: form.priority,
       })
       notify(`Task assigned to ${assignee.name}.`)
       setSheetOpen(false)
@@ -204,6 +169,8 @@ export function TasksPage() {
       ? tasks.filter((t) => t.assignedToName === user?.fullName)
       : tasks.filter((t) => t.assignedByName === user?.fullName)
   }, [isAdmin, tasks, focusedEmployeeName, employeeTab, user?.fullName])
+
+  const showAssigneeColumn = isAdmin && focusedEmployeeName === null
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
@@ -312,17 +279,80 @@ export function TasksPage() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {visibleTasks.map((t) => (
-              <TaskCard
-                key={t.id}
-                task={t}
-                showAssignee={isAdmin && focusedEmployeeName === null}
-                canManage={isAdmin || t.assignedByName === user?.fullName}
-                onStatusChange={handleStatusChange}
-                onDelete={handleDelete}
-              />
-            ))}
+          <div className="flex flex-col overflow-hidden rounded-xl border border-surface-200 bg-card shadow-soft">
+            <div className="thin-scrollbar overflow-auto">
+              <Table className="min-w-[900px] table-auto">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Task</TableHead>
+                    {showAssigneeColumn && <TableHead>Assigned To</TableHead>}
+                    <TableHead>Assigned By</TableHead>
+                    <TableHead>Priority</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Due Date</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {visibleTasks.map((task) => {
+                    const canManage = isAdmin || task.assignedByName === user?.fullName
+                    return (
+                      <TableRow key={task.id}>
+                        <TableCell className="max-w-xs whitespace-normal">
+                          <div className="font-medium text-surface-900">{task.title}</div>
+                          {task.description && (
+                            <div className="mt-0.5 line-clamp-2 text-xs text-surface-500">{task.description}</div>
+                          )}
+                        </TableCell>
+                        {showAssigneeColumn && (
+                          <TableCell>
+                            <span className="flex items-center gap-1.5 text-surface-700">
+                              <UserRound className="size-3.5 text-surface-400" /> {task.assignedToName}
+                            </span>
+                          </TableCell>
+                        )}
+                        <TableCell>
+                          <span className="text-surface-700">{task.assignedByName}</span>
+                          {task.createdAt && (
+                            <div className="text-xs text-surface-400">{formatDate(task.createdAt)}</div>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <PriorityBadge priority={task.priority} />
+                        </TableCell>
+                        <TableCell>
+                          <Select value={task.status} onValueChange={(v) => handleStatusChange(task, v as TaskStatus)}>
+                            <SelectTrigger
+                              size="sm"
+                              className="h-7 w-fit gap-1.5 rounded-full border-none px-2.5 text-[11px] font-semibold shadow-none"
+                            >
+                              <Badge variant={STATUS_TONE[task.status]} className="border-0 bg-transparent p-0 shadow-none">
+                                {task.status}
+                              </Badge>
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="Pending">Pending</SelectItem>
+                              <SelectItem value="In Progress">In Progress</SelectItem>
+                              <SelectItem value="Done">Done</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </TableCell>
+                        <TableCell className="text-surface-600">
+                          {task.dueDate ? formatDate(task.dueDate) : "No due date"}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {canManage && (
+                            <Button variant="ghost" size="icon" title="Delete" onClick={() => handleDelete(task)}>
+                              <Trash2 className="size-4 text-danger-600" />
+                            </Button>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })}
+                </TableBody>
+              </Table>
+            </div>
           </div>
         )}
       </div>
@@ -345,16 +375,29 @@ export function TasksPage() {
                   required
                 />
               </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="taskAssignee">Assign To *</Label>
-                <Select value={form.assignedToId} onValueChange={(v) => set("assignedToId", v)}>
-                  <SelectTrigger id="taskAssignee" className="w-full"><SelectValue placeholder="Select a person" /></SelectTrigger>
-                  <SelectContent>
-                    {activeEmployees.map((emp) => (
-                      <SelectItem key={emp.id} value={emp.id}>{emp.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="taskAssignee">Assign To *</Label>
+                  <Select value={form.assignedToId} onValueChange={(v) => set("assignedToId", v)}>
+                    <SelectTrigger id="taskAssignee" className="w-full"><SelectValue placeholder="Select a person" /></SelectTrigger>
+                    <SelectContent>
+                      {activeEmployees.map((emp) => (
+                        <SelectItem key={emp.id} value={emp.id}>{emp.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="taskPriority">Priority</Label>
+                  <Select value={form.priority} onValueChange={(v) => set("priority", v as TaskPriority)}>
+                    <SelectTrigger id="taskPriority" className="w-full"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Low">Low</SelectItem>
+                      <SelectItem value="Medium">Medium</SelectItem>
+                      <SelectItem value="High">High</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="taskDueDate">Due Date</Label>
