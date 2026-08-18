@@ -1,5 +1,10 @@
+import { RequireAdmin } from "@/components/layout/require-admin"
 import { PurchasePage } from "@/views/purchase-page"
 
 export default function Page() {
-  return <PurchasePage />
+  return (
+    <RequireAdmin>
+      <PurchasePage />
+    </RequireAdmin>
+  )
 }

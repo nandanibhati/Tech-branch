@@ -71,7 +71,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "All Devices", icon: Boxes, path: "/stock" },
   { label: "Manual Entry", icon: FilePlus, path: "/stock/new" },
   { label: "IMEI Lookup", icon: Search, path: "/stock/imei-lookup" },
-  { label: "Purchase", icon: ShoppingCart, path: "/purchase" },
+  { label: "Purchase", icon: ShoppingCart, path: "/purchase", roles: ["admin"] },
   { label: "Grading", icon: Award, path: "/grading" },
   { label: "Repair", icon: Wrench, path: "/repair" },
   { label: "Parts Inventory", icon: PackageSearch, path: "/parts" },

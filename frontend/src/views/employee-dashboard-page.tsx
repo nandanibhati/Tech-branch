@@ -163,7 +163,7 @@ export function EmployeeDashboardPage() {
           </CardShell>
 
           <CardShell>
-            <CardHeader title="Recent Purchase Orders" icon={<ShoppingCart className="size-4 text-success-600" />} viewAllHref="/purchase" />
+            <CardHeader title="Recent Purchase Orders" icon={<ShoppingCart className="size-4 text-success-600" />} />
             <table className="w-full text-left text-[13px]">
               <thead>
                 <tr className="text-[10.5px] tracking-wide text-surface-400 uppercase">
