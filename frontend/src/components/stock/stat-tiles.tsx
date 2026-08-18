@@ -6,35 +6,39 @@ import type { TileTone } from "@/types/tiles"
 
 export type Tone = TileTone
 
+// Reference: a light tint fading down to white (not two similar pale tones blended
+// together, which read flat) with a bold, saturated icon glyph carrying the color instead.
+// icon uses a vivid step of the tone's own hue family, fixing a pre-existing mismatch too
+// (e.g. "purple" used to render a green icon via an unrelated semantic token).
 export const TONE_CLASSES: Record<Tone, { bg: string; chip: string; icon: string; line: string }> = {
   blue: {
-    bg: "from-tile-blue-from to-tile-blue-to",
+    bg: "from-tile-blue-from to-white",
     chip: "from-tile-blue-chip-from to-tile-blue-chip-to",
-    icon: "text-accent-blue-600",
+    icon: "text-[#3b6fd1]",
     line: "#7fa0d6",
   },
   purple: {
-    bg: "from-tile-purple-from to-tile-purple-to",
+    bg: "from-tile-purple-from to-white",
     chip: "from-tile-purple-chip-from to-tile-purple-chip-to",
-    icon: "text-brand-700",
+    icon: "text-[#8b5cb0]",
     line: "#a684c4",
   },
   orange: {
-    bg: "from-tile-orange-from to-tile-orange-to",
+    bg: "from-tile-orange-from to-white",
     chip: "from-tile-orange-chip-from to-tile-orange-chip-to",
-    icon: "text-warning-700",
+    icon: "text-[#c9791f]",
     line: "#d5915b",
   },
   green: {
-    bg: "from-tile-green-from to-tile-green-to",
+    bg: "from-tile-green-from to-white",
     chip: "from-tile-green-chip-from to-tile-green-chip-to",
-    icon: "text-success-700",
+    icon: "text-[#3f9249]",
     line: "#72aa7a",
   },
   cyan: {
-    bg: "from-tile-cyan-from to-tile-cyan-to",
+    bg: "from-tile-cyan-from to-white",
     chip: "from-tile-cyan-chip-from to-tile-cyan-chip-to",
-    icon: "text-cyan-700",
+    icon: "text-[#1b96a3]",
     line: "#63a3ad",
   },
 }
