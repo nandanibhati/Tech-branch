@@ -64,7 +64,7 @@ export function StatTile({ label, value, subtitle, trend, icon: Icon, tone, spar
     >
       <div className="flex items-start justify-between">
         <div className="flex size-11 items-center justify-center rounded-xl bg-white/90 shadow-sm">
-          <Icon className={cn("size-5", c.icon)} />
+          <Icon className={cn("size-5", c.icon)} strokeWidth={2.5} />
         </div>
         {trend && (
           <span
