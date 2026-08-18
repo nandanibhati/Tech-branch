@@ -6,35 +6,35 @@ import type { TileTone } from "@/types/tiles"
 
 export type Tone = TileTone
 
-export const TONE_CLASSES: Record<Tone, { bg: string; chip: string; text: string; line: string }> = {
+export const TONE_CLASSES: Record<Tone, { bg: string; chip: string; icon: string; line: string }> = {
   blue: {
     bg: "from-tile-blue-from to-tile-blue-to",
     chip: "from-tile-blue-chip-from to-tile-blue-chip-to",
-    text: "text-accent-blue-600",
+    icon: "text-accent-blue-600",
     line: "#7fa0d6",
   },
   purple: {
     bg: "from-tile-purple-from to-tile-purple-to",
     chip: "from-tile-purple-chip-from to-tile-purple-chip-to",
-    text: "text-brand-700",
+    icon: "text-brand-700",
     line: "#a684c4",
   },
   orange: {
     bg: "from-tile-orange-from to-tile-orange-to",
     chip: "from-tile-orange-chip-from to-tile-orange-chip-to",
-    text: "text-warning-700",
+    icon: "text-warning-700",
     line: "#d5915b",
   },
   green: {
     bg: "from-tile-green-from to-tile-green-to",
     chip: "from-tile-green-chip-from to-tile-green-chip-to",
-    text: "text-success-700",
+    icon: "text-success-700",
     line: "#72aa7a",
   },
   cyan: {
     bg: "from-tile-cyan-from to-tile-cyan-to",
     chip: "from-tile-cyan-chip-from to-tile-cyan-chip-to",
-    text: "text-cyan-700",
+    icon: "text-cyan-700",
     line: "#63a3ad",
   },
 }
@@ -42,29 +42,30 @@ export const TONE_CLASSES: Record<Tone, { bg: string; chip: string; text: string
 export interface StatTileData {
   label: string
   value: string
+  subtitle?: string
   trend?: { value: string; up: boolean }
   icon: LucideIcon
   tone: Tone
   sparkline?: number[]
 }
 
-export function StatTile({ label, value, trend, icon: Icon, tone, sparkline }: StatTileData) {
+export function StatTile({ label, value, subtitle, trend, icon: Icon, tone, sparkline }: StatTileData) {
   const c = TONE_CLASSES[tone]
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-xl bg-gradient-to-br p-4 shadow-soft",
+        "relative overflow-hidden rounded-2xl bg-gradient-to-br p-5 shadow-soft",
         c.bg
       )}
     >
       <div className="flex items-start justify-between">
-        <div className={cn("flex size-9 items-center justify-center rounded-lg bg-gradient-to-br shadow-sm", c.chip)}>
-          <Icon className="size-[18px] text-white" />
+        <div className="flex size-11 items-center justify-center rounded-xl bg-white/90 shadow-sm">
+          <Icon className={cn("size-5", c.icon)} />
         </div>
         {trend && (
           <span
             className={cn(
-              "flex items-center gap-0.5 rounded-full bg-white/60 px-1.5 py-0.5 text-[11px] font-semibold",
+              "flex items-center gap-0.5 rounded-full bg-white/70 px-1.5 py-0.5 text-[11px] font-semibold",
               trend.up ? "text-success-700" : "text-danger-600"
             )}
           >
@@ -73,8 +74,9 @@ export function StatTile({ label, value, trend, icon: Icon, tone, sparkline }: S
           </span>
         )}
       </div>
-      <div className="mt-3 text-2xl font-semibold text-surface-900">{value}</div>
-      <div className={cn("mt-0.5 text-[13px] font-medium", c.text)}>{label}</div>
+      <div className="mt-4 text-2xl font-semibold text-surface-900">{value}</div>
+      <div className="mt-0.5 text-[13px] font-medium text-surface-700">{label}</div>
+      {subtitle && <div className="mt-0.5 text-xs text-surface-500">{subtitle}</div>}
       {sparkline && sparkline.length > 1 && (
         <div className="mt-2 -mb-1 -ml-1 opacity-90">
           <Sparkline data={sparkline} color={c.line} width={110} height={28} />
