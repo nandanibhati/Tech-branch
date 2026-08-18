@@ -145,18 +145,19 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
 
             const itemClassName = cn(
               "group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] font-medium transition-colors",
-              active && !hasChildren
-                ? "bg-sidebar-active text-white shadow-[0_4px_14px_-4px_rgba(93,140,80,0.5)]"
-                : active && hasChildren
-                  ? "bg-sidebar-active/90 text-white"
-                  : item.path
-                    ? "text-sidebar-muted hover:bg-sidebar-elevated hover:text-sidebar-foreground"
-                    : "cursor-pointer text-sidebar-muted/70 hover:bg-sidebar-elevated hover:text-sidebar-foreground",
+              active
+                ? "text-white shadow-[0_4px_14px_-4px_rgba(63,112,81,0.5)]"
+                : item.path
+                  ? "text-sidebar-muted hover:bg-sidebar-elevated hover:text-sidebar-foreground"
+                  : "cursor-pointer text-sidebar-muted/70 hover:bg-sidebar-elevated hover:text-sidebar-foreground",
               collapsed && "justify-center"
             )
+            const itemStyle = active
+              ? { background: "linear-gradient(135deg, #97bd88, #3F7051)" }
+              : undefined
             const iconClassName = cn(
               "size-[18px] shrink-0",
-              // Active icons sit on the filled bg-sidebar-active pill, so they need white,
+              // Active icons sit on the filled gradient pill, so they need white,
               // not the sidebar-accent tone (which is for text/icons with no fill behind them).
               active ? "text-white" : "text-sidebar-muted/70 group-hover:text-sidebar-foreground"
             )
@@ -174,7 +175,7 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
             return (
               <div key={item.label}>
                 {item.path && !hasChildren ? (
-                  <Link href={item.path} className={itemClassName} title={collapsed ? item.label : undefined}>
+                  <Link href={item.path} className={itemClassName} style={itemStyle} title={collapsed ? item.label : undefined}>
                     {rowContent}
                   </Link>
                 ) : (
@@ -182,6 +183,7 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
                     type="button"
                     onClick={() => hasChildren && toggleExpanded(item.label)}
                     className={itemClassName}
+                    style={itemStyle}
                     title={collapsed ? item.label : undefined}
                   >
                     {rowContent}
