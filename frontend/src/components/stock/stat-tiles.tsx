@@ -6,37 +6,37 @@ import type { TileTone } from "@/types/tiles"
 
 export type Tone = TileTone
 
-// Reference: a light tint fading down to white (not two similar pale tones blended
-// together, which read flat) with a bold, saturated icon glyph carrying the color instead.
-// icon uses a vivid step of the tone's own hue family, fixing a pre-existing mismatch too
-// (e.g. "purple" used to render a green icon via an unrelated semantic token).
+// The colored side starts at each tone's darker "chip" shade (not the pale wash) so the
+// gradient actually reads as color, then fades down to white. Icon uses a vivid, fully
+// saturated hue from the same family, fixing a pre-existing mismatch too (e.g. "purple"
+// used to render a green icon via an unrelated semantic token).
 export const TONE_CLASSES: Record<Tone, { bg: string; chip: string; icon: string; line: string }> = {
   blue: {
-    bg: "from-tile-blue-from to-white",
+    bg: "from-tile-blue-chip-to to-white",
     chip: "from-tile-blue-chip-from to-tile-blue-chip-to",
     icon: "text-[#2563eb]",
     line: "#7fa0d6",
   },
   purple: {
-    bg: "from-tile-purple-from to-white",
+    bg: "from-tile-purple-chip-to to-white",
     chip: "from-tile-purple-chip-from to-tile-purple-chip-to",
     icon: "text-[#9333ea]",
     line: "#a684c4",
   },
   orange: {
-    bg: "from-tile-orange-from to-white",
+    bg: "from-tile-orange-chip-to to-white",
     chip: "from-tile-orange-chip-from to-tile-orange-chip-to",
     icon: "text-[#f59e0b]",
     line: "#d5915b",
   },
   green: {
-    bg: "from-tile-green-from to-white",
+    bg: "from-tile-green-chip-to to-white",
     chip: "from-tile-green-chip-from to-tile-green-chip-to",
     icon: "text-[#16a34a]",
     line: "#72aa7a",
   },
   cyan: {
-    bg: "from-tile-cyan-from to-white",
+    bg: "from-tile-cyan-chip-to to-white",
     chip: "from-tile-cyan-chip-from to-tile-cyan-chip-to",
     icon: "text-[#0891b2]",
     line: "#63a3ad",
