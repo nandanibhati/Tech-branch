@@ -112,7 +112,7 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
   return (
     <aside
       className={cn(
-        "flex h-full flex-col border-r border-sidebar-border bg-gradient-to-b from-sidebar to-[#6C8FD5] transition-[width] duration-200",
+        "flex h-full flex-col border-r border-sidebar-border bg-gradient-to-b from-sidebar to-[#E2E9F7] transition-[width] duration-200",
         collapsed ? "w-[76px]" : "w-64"
       )}
     >
