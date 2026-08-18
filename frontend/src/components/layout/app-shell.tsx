@@ -112,17 +112,11 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
   return (
     <aside
       className={cn(
-        "relative flex h-full flex-col overflow-hidden border-r border-sidebar-border bg-sidebar transition-[width] duration-200",
+        "flex h-full flex-col border-r border-sidebar-border bg-sidebar transition-[width] duration-200",
         collapsed ? "w-[76px]" : "w-64"
       )}
     >
-      {/* Ambient glow blobs, same technique as the dashboard stat tiles — soft blurred
-          color washes rather than a flat two-stop gradient, so the panel doesn't read flat. */}
-      <div className="pointer-events-none absolute -top-16 -left-12 size-64 rounded-full bg-[#7FAF78] opacity-45 blur-2xl" />
-      <div className="pointer-events-none absolute top-[45%] -right-16 size-56 rounded-full bg-[#7D9BC9] opacity-40 blur-2xl" />
-      <div className="pointer-events-none absolute -bottom-20 -left-10 size-56 rounded-full bg-[#9A7BB5] opacity-35 blur-2xl" />
-
-      <div className="relative flex h-16 items-center gap-2.5 border-b border-sidebar-border px-4">
+      <div className="flex h-16 items-center gap-2.5 border-b border-sidebar-border px-4">
         <img
           src={logo.src}
           alt="Tech Branch"
@@ -137,7 +131,7 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
         )}
       </div>
 
-      <nav className="thin-scrollbar relative flex-1 overflow-y-auto px-3 py-4">
+      <nav className="thin-scrollbar flex-1 overflow-y-auto px-3 py-4">
         <div className="flex flex-col gap-0.5">
           {navItems.map((item) => {
             const hasChildren = !!item.children?.length
@@ -234,7 +228,7 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
         </div>
       </nav>
 
-      <div className="relative border-t border-sidebar-border bg-sidebar/80 p-3 backdrop-blur-sm">
+      <div className="border-t border-sidebar-border p-3">
         <div className={cn("flex items-center gap-2.5 rounded-lg px-1.5 py-1.5", collapsed && "justify-center")}>
           <Avatar className="size-9 shrink-0">
             <AvatarFallback>{(user?.fullName?.trim()?.[0] ?? "?").toUpperCase()}</AvatarFallback>
