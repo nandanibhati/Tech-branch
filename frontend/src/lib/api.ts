@@ -7,6 +7,7 @@ import type { Order } from "@/types/order"
 import type { Part } from "@/types/part"
 import type { PurchaseOrder } from "@/types/purchase-order"
 import type { Settings } from "@/types/settings"
+import type { Task } from "@/types/task"
 import type { Template } from "@/types/template"
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080"
@@ -112,4 +113,12 @@ export const notesApi = {
   update: (id: string, patch: Partial<Note>) =>
     request<Note>(`/notes/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(patch) }),
   remove: (id: string) => request<void>(`/notes/${encodeURIComponent(id)}`, { method: "DELETE" }),
+}
+
+export const tasksApi = {
+  list: () => request<Task[]>("/tasks"),
+  create: (task: Task) => request<Task>("/tasks", { method: "POST", body: JSON.stringify(task) }),
+  update: (id: string, patch: Partial<Task>) =>
+    request<Task>(`/tasks/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(patch) }),
+  remove: (id: string) => request<void>(`/tasks/${encodeURIComponent(id)}`, { method: "DELETE" }),
 }

@@ -13,6 +13,7 @@ import { ordersRouter } from "./routes/orders.js"
 import { partsRouter } from "./routes/parts.js"
 import { purchaseOrdersRouter } from "./routes/purchaseOrders.js"
 import { settingsRouter } from "./routes/settings.js"
+import { tasksRouter } from "./routes/tasks.js"
 import { templatesRouter } from "./routes/templates.js"
 
 const app = express()
@@ -33,6 +34,7 @@ app.use("/api/parts", requireAuth, partsRouter)
 app.use("/api/orders", requireAuth, ordersRouter)
 app.use("/api/templates", requireAuth, templatesRouter)
 app.use("/api/notes", requireAuth, notesRouter)
+app.use("/api/tasks", requireAuth, tasksRouter)
 app.use("/api/settings", requireAuth, settingsRouter)
 
 app.use((err, req, res, next) => {

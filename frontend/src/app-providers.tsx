@@ -13,6 +13,7 @@ import { OrderStoreProvider, useOrderStore } from "@/lib/order-store"
 import { PartsStoreProvider, usePartsStore } from "@/lib/parts-store"
 import { PurchaseOrderStoreProvider, usePurchaseOrderStore } from "@/lib/purchase-order-store"
 import { SettingsStoreProvider } from "@/lib/settings-store"
+import { TaskStoreProvider, useTaskStore } from "@/lib/task-store"
 import { TemplateStoreProvider, useTemplateStore } from "@/lib/template-store"
 
 // Every route under app/(dashboard) needs a signed-in user before it's safe
@@ -42,9 +43,10 @@ function DataLoadingGate({ children }: { children: ReactNode }) {
   const order = useOrderStore()
   const template = useTemplateStore()
   const note = useNoteStore()
+  const task = useTaskStore()
   const employee = useEmployeeStore()
 
-  const stores = [device, purchaseOrder, parts, order, template, note, employee]
+  const stores = [device, purchaseOrder, parts, order, template, note, task, employee]
   const firstError = stores.find((s) => s.status === "error")
   if (firstError) return <ErrorScreen message={firstError.error ?? "Unknown error"} />
 
@@ -64,11 +66,13 @@ export function AppProviders({ children }: { children: ReactNode }) {
               <OrderStoreProvider>
                 <TemplateStoreProvider>
                   <NoteStoreProvider>
-                    <EmployeeStoreProvider>
-                      <DataLoadingGate>
-                        <AppShell>{children}</AppShell>
-                      </DataLoadingGate>
-                    </EmployeeStoreProvider>
+                    <TaskStoreProvider>
+                      <EmployeeStoreProvider>
+                        <DataLoadingGate>
+                          <AppShell>{children}</AppShell>
+                        </DataLoadingGate>
+                      </EmployeeStoreProvider>
+                    </TaskStoreProvider>
                   </NoteStoreProvider>
                 </TemplateStoreProvider>
               </OrderStoreProvider>
