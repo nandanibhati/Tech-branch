@@ -193,10 +193,8 @@ export function TileManagerSheet({
                     className="flex items-center gap-3 rounded-xl border border-surface-200 bg-card p-3 shadow-soft"
                   >
                     <div
-                      className={cn(
-                        "flex size-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br shadow-sm",
-                        TONE_CLASSES[tile.tone].chip
-                      )}
+                      className="flex size-9 shrink-0 items-center justify-center rounded-lg shadow-sm"
+                      style={{ background: TONE_CLASSES[tile.tone].hex }}
                     >
                       <Icon className="size-[18px] text-white" />
                     </div>
@@ -316,10 +314,10 @@ export function TileManagerSheet({
                         type="button"
                         onClick={() => setForm((prev) => ({ ...prev, tone }))}
                         className={cn(
-                          "size-8 rounded-full bg-gradient-to-br shadow-sm transition-transform",
-                          TONE_CLASSES[tone].chip,
+                          "size-8 rounded-full shadow-sm transition-transform",
                           selected && "ring-2 ring-brand-500 ring-offset-2"
                         )}
+                        style={{ background: TONE_CLASSES[tone].hex }}
                       />
                     )
                   })}
@@ -330,10 +328,8 @@ export function TileManagerSheet({
                 <div className="text-[11px] font-medium tracking-wide text-surface-400 uppercase">Preview</div>
                 <div className="mt-2 flex items-center gap-3">
                   <div
-                    className={cn(
-                      "flex size-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br shadow-sm",
-                      TONE_CLASSES[form.tone].chip
-                    )}
+                    className="flex size-9 shrink-0 items-center justify-center rounded-lg shadow-sm"
+                    style={{ background: TONE_CLASSES[form.tone].hex }}
                   >
                     {(() => {
                       const Icon = TILE_ICONS[form.icon]

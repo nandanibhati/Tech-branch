@@ -6,41 +6,16 @@ import type { TileTone } from "@/types/tiles"
 
 export type Tone = TileTone
 
-// Reference: a light tint fading down to white (not two similar pale tones blended
-// together, which read flat) with a bold, saturated icon glyph carrying the color instead.
-// icon uses a vivid step of the tone's own hue family, fixing a pre-existing mismatch too
-// (e.g. "purple" used to render a green icon via an unrelated semantic token).
-export const TONE_CLASSES: Record<Tone, { bg: string; chip: string; icon: string; line: string }> = {
-  blue: {
-    bg: "from-tile-blue-from to-white",
-    chip: "from-tile-blue-chip-from to-tile-blue-chip-to",
-    icon: "text-[#2563eb]",
-    line: "#7fa0d6",
-  },
-  purple: {
-    bg: "from-tile-purple-from to-white",
-    chip: "from-tile-purple-chip-from to-tile-purple-chip-to",
-    icon: "text-[#9333ea]",
-    line: "#a684c4",
-  },
-  orange: {
-    bg: "from-tile-orange-from to-white",
-    chip: "from-tile-orange-chip-from to-tile-orange-chip-to",
-    icon: "text-[#f59e0b]",
-    line: "#d5915b",
-  },
-  green: {
-    bg: "from-tile-green-from to-white",
-    chip: "from-tile-green-chip-from to-tile-green-chip-to",
-    icon: "text-[#16a34a]",
-    line: "#72aa7a",
-  },
-  cyan: {
-    bg: "from-tile-cyan-from to-white",
-    chip: "from-tile-cyan-chip-from to-tile-cyan-chip-to",
-    icon: "text-[#0891b2]",
-    line: "#63a3ad",
-  },
+// Ported technique (not just color values) from a reference dashboard: the card itself
+// stays a light neutral surface — the color comes from a blurred glow blob tucked in one
+// corner (a solid hue at low opacity + heavy blur) plus a fully-saturated icon, not a
+// gradient wash across the whole tile.
+export const TONE_CLASSES: Record<Tone, { hex: string; line: string }> = {
+  blue: { hex: "#2563eb", line: "#7fa0d6" },
+  purple: { hex: "#9333ea", line: "#a684c4" },
+  orange: { hex: "#f59e0b", line: "#d5915b" },
+  green: { hex: "#22c55e", line: "#72aa7a" },
+  cyan: { hex: "#0891b2", line: "#63a3ad" },
 }
 
 export interface StatTileData {
@@ -56,15 +31,17 @@ export interface StatTileData {
 export function StatTile({ label, value, subtitle, trend, icon: Icon, tone, sparkline }: StatTileData) {
   const c = TONE_CLASSES[tone]
   return (
-    <div
-      className={cn(
-        "relative overflow-hidden rounded-2xl bg-gradient-to-br p-5 shadow-soft",
-        c.bg
-      )}
-    >
-      <div className="flex items-start justify-between">
-        <div className="flex size-11 items-center justify-center rounded-xl bg-white/90 shadow-sm">
-          <Icon className={cn("size-5", c.icon)} strokeWidth={2.5} />
+    <div className="group relative overflow-hidden rounded-2xl border border-surface-200 bg-card p-5 shadow-soft transition-shadow hover:shadow-medium">
+      <div
+        className="absolute -top-10 -right-10 size-28 rounded-full opacity-40 blur-2xl transition-opacity group-hover:opacity-60"
+        style={{ background: c.hex }}
+      />
+      <div className="relative flex items-start justify-between">
+        <div
+          className="flex size-10 items-center justify-center rounded-xl border bg-white/90 shadow-sm"
+          style={{ borderColor: `${c.hex}33` }}
+        >
+          <Icon className="size-[18px]" style={{ color: c.hex }} strokeWidth={2} />
         </div>
         {trend && (
           <span
@@ -78,11 +55,11 @@ export function StatTile({ label, value, subtitle, trend, icon: Icon, tone, spar
           </span>
         )}
       </div>
-      <div className="mt-4 text-2xl font-semibold text-surface-900">{value}</div>
-      <div className="mt-0.5 text-[13px] font-medium text-surface-700">{label}</div>
-      {subtitle && <div className="mt-0.5 text-xs text-surface-500">{subtitle}</div>}
+      <div className="relative mt-4 text-2xl font-semibold tracking-tight text-surface-900">{value}</div>
+      <div className="relative mt-1 text-[13px] font-medium text-surface-600">{label}</div>
+      {subtitle && <div className="relative mt-1 text-xs text-surface-400">{subtitle}</div>}
       {sparkline && sparkline.length > 1 && (
-        <div className="mt-2 -mb-1 -ml-1 opacity-90">
+        <div className="relative mt-2 -mb-1 -ml-1 opacity-90">
           <Sparkline data={sparkline} color={c.line} width={110} height={28} />
         </div>
       )}
