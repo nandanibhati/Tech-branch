@@ -152,9 +152,9 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
             const itemClassName = cn(
               "group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] font-medium transition-colors",
               active && !hasChildren
-                ? "bg-sidebar-active text-white shadow-[0_4px_14px_-4px_rgba(93,140,80,0.5)]"
+                ? "bg-gradient-to-br from-sidebar-active to-[#7D9BC9] text-white shadow-[0_4px_14px_-4px_rgba(93,140,80,0.5)]"
                 : active && hasChildren
-                  ? "bg-sidebar-active/90 text-white"
+                  ? "bg-gradient-to-br from-sidebar-active to-[#7D9BC9] opacity-90 text-white"
                   : item.path
                     ? "text-sidebar-muted hover:bg-sidebar-elevated hover:text-sidebar-foreground"
                     : "cursor-pointer text-sidebar-muted/70 hover:bg-sidebar-elevated hover:text-sidebar-foreground",
