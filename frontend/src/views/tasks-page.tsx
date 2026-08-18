@@ -1,6 +1,7 @@
 "use client"
 
 import { type FormEvent, useMemo, useState } from "react"
+import Link from "next/link"
 import { CheckSquare, ClipboardList, Plus, Trash2, UserRound } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
@@ -216,10 +217,30 @@ export function TasksPage() {
                 : "Tasks assigned to you, and tasks you've assigned to others."}
             </p>
           </div>
-          <Button onClick={openAdd} disabled={activeEmployees.length === 0}>
+          <Button
+            onClick={openAdd}
+            disabled={activeEmployees.length === 0}
+            title={activeEmployees.length === 0 ? "Add an employee first — there's nobody to assign a task to yet" : undefined}
+          >
             <Plus className="size-4" /> New Task
           </Button>
         </div>
+
+        {activeEmployees.length === 0 && (
+          <div className="rounded-xl border border-warning-500/20 bg-warning-50 px-4 py-3 text-sm text-warning-700">
+            {isAdmin ? (
+              <>
+                You don&apos;t have any employees added yet, so there&apos;s nobody to assign a task to.{" "}
+                <Link href="/employees" className="font-medium underline underline-offset-2">
+                  Add an employee
+                </Link>{" "}
+                to get started.
+              </>
+            ) : (
+              "There are no employees set up yet — ask an admin to add the team before tasks can be assigned."
+            )}
+          </div>
+        )}
 
         {isAdmin ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
