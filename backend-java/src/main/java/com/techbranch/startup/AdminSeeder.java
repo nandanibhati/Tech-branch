@@ -53,6 +53,7 @@ public class AdminSeeder implements ApplicationRunner {
     if (existing != null) {
       existing.setPasswordHash(passwordHash);
       existing.setRole("admin");
+      existing.setStatus("active");
       userRepository.save(existing);
       log.info("Synced admin account from env: {}", normalizedEmail);
     } else {
@@ -62,6 +63,7 @@ public class AdminSeeder implements ApplicationRunner {
       admin.setEmail(normalizedEmail);
       admin.setPasswordHash(passwordHash);
       admin.setRole("admin");
+      admin.setStatus("active");
       userRepository.save(admin);
       log.info("Created admin account from env: {}", normalizedEmail);
     }

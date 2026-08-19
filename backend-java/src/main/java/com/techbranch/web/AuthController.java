@@ -1,14 +1,16 @@
 package com.techbranch.web;
 
-import com.techbranch.dto.AuthResponse;
 import com.techbranch.dto.LoginRequest;
 import com.techbranch.dto.SignupRequest;
 import com.techbranch.entity.User;
 import com.techbranch.service.AuthService;
 import java.security.Principal;
+import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -27,17 +29,33 @@ public class AuthController {
 
   @PostMapping("/signup")
   @ResponseStatus(HttpStatus.CREATED)
-  public AuthResponse signup(@RequestBody SignupRequest request) {
+  public Object signup(@RequestBody SignupRequest request) {
     return authService.signup(request);
   }
 
   @PostMapping("/login")
-  public AuthResponse login(@RequestBody LoginRequest request) {
+  public Object login(@RequestBody LoginRequest request) {
     return authService.login(request);
   }
 
   @GetMapping("/me")
   public Map<String, User> me(Principal principal) {
     return Map.of("user", authService.me(principal.getName()));
+  }
+
+  @GetMapping("/pending")
+  public List<User> listPending() {
+    return authService.listPending();
+  }
+
+  @PostMapping("/pending/{id}/approve")
+  public User approve(@PathVariable String id) {
+    return authService.approve(id);
+  }
+
+  @DeleteMapping("/pending/{id}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void reject(@PathVariable String id) {
+    authService.reject(id);
   }
 }

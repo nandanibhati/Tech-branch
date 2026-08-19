@@ -27,6 +27,8 @@ export async function signup(req, res) {
   // The first account ever created bootstraps as admin so there's a way into
   // the app; every signup after that is an employee by default. Role is never
   // taken from the request body — a self-serve signup can't grant itself admin.
+  // New employee accounts also start "pending" — they can't log in until an
+  // admin approves them, so a public signup alone never grants staff access.
   const isFirstUser = (await User.countDocuments()) === 0
   const passwordHash = await bcrypt.hash(password, 12)
 
@@ -37,7 +39,15 @@ export async function signup(req, res) {
     phone,
     passwordHash,
     role: isFirstUser ? "admin" : "employee",
+    status: isFirstUser ? "active" : "pending",
   })
+
+  if (user.status === "pending") {
+    return res.status(201).json({
+      pending: true,
+      message: "Your account has been created and is awaiting admin approval before you can sign in.",
+    })
+  }
 
   res.status(201).json({ token: issueToken(user), user })
 }
@@ -51,8 +61,28 @@ export async function login(req, res) {
   if (!valid) {
     return res.status(401).json({ error: "Invalid email or password." })
   }
+  if (user.status === "pending") {
+    return res.status(403).json({ error: "Your account is awaiting admin approval." })
+  }
 
   res.json({ token: issueToken(user), user })
+}
+
+export async function listPending(req, res) {
+  const users = await User.find({ status: "pending" }).sort({ createdAt: 1 })
+  res.json(users)
+}
+
+export async function approveUser(req, res) {
+  const user = await User.findOneAndUpdate({ id: req.params.id }, { status: "active" }, { new: true })
+  if (!user) return res.status(404).json({ error: "Account request not found" })
+  res.json(user)
+}
+
+export async function rejectUser(req, res) {
+  const user = await User.findOneAndDelete({ id: req.params.id, status: "pending" })
+  if (!user) return res.status(404).json({ error: "Account request not found" })
+  res.status(204).send()
 }
 
 export async function me(req, res) {

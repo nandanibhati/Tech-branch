@@ -37,6 +37,9 @@ public class User {
   @Column(nullable = false)
   private String role = "employee";
 
+  @Column(nullable = false)
+  private String status = "pending";
+
   @CreationTimestamp
   @Column(name = "created_at", nullable = false, updatable = false)
   private Instant createdAt;

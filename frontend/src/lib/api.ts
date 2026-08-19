@@ -39,10 +39,17 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 
 export const authApi = {
   signup: (payload: { fullName: string; email: string; password: string; phone?: string }) =>
-    request<{ token: string; user: AuthUser }>("/auth/signup", { method: "POST", body: JSON.stringify(payload) }),
+    request<{ token: string; user: AuthUser } | { pending: true; message: string }>("/auth/signup", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
   login: (payload: { email: string; password: string }) =>
     request<{ token: string; user: AuthUser }>("/auth/login", { method: "POST", body: JSON.stringify(payload) }),
   me: () => request<{ user: AuthUser }>("/auth/me"),
+  listPending: () => request<AuthUser[]>("/auth/pending"),
+  approvePending: (id: string) =>
+    request<AuthUser>(`/auth/pending/${encodeURIComponent(id)}/approve`, { method: "POST" }),
+  rejectPending: (id: string) => request<void>(`/auth/pending/${encodeURIComponent(id)}`, { method: "DELETE" }),
 }
 
 export const devicesApi = {
@@ -51,6 +58,11 @@ export const devicesApi = {
   update: (id: string, patch: Partial<Device>) =>
     request<Device>(`/devices/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(patch) }),
   remove: (id: string) => request<void>(`/devices/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  bulkUpdate: (ids: string[], patch: Partial<Device>) =>
+    request<{ matched: number; modified: number; devices: Device[] }>("/devices/bulk", {
+      method: "PATCH",
+      body: JSON.stringify({ ids, patch }),
+    }),
 }
 
 export const purchaseOrdersApi = {

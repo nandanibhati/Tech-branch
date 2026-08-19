@@ -21,10 +21,11 @@ export async function seedAdminFromEnv() {
   if (existing) {
     existing.passwordHash = passwordHash
     existing.role = "admin"
+    existing.status = "active"
     await existing.save()
     console.log(`Synced admin account from env: ${email}`)
   } else {
-    await User.create({ id: randomUUID(), fullName, email, passwordHash, role: "admin" })
+    await User.create({ id: randomUUID(), fullName, email, passwordHash, role: "admin", status: "active" })
     console.log(`Created admin account from env: ${email}`)
   }
 }

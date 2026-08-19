@@ -4,6 +4,7 @@ import com.techbranch.security.JwtAuthFilter;
 import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -31,10 +32,22 @@ public class SecurityConfig {
         .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .httpBasic(basic -> basic.disable())
         .formLogin(form -> form.disable())
-        // JwtAuthFilter is the real gatekeeper (mirrors requireAuth.js) — it either
-        // populates the SecurityContext and calls the chain, or writes a 401 itself
-        // and stops the request, so authorization here just needs to stay out of the way.
-        .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
+        // JwtAuthFilter (mirrors requireAuth.js) handles authentication — is this a
+        // valid, logged-in user. These rules add authorization on top (mirrors
+        // requireRole.js): employees/purchase-orders/orders/settings/pending-approvals
+        // are admin-only, matching the frontend's RequireAdmin-gated pages.
+        .authorizeHttpRequests(auth -> auth
+            .requestMatchers("/api/auth/pending/**").hasRole("ADMIN")
+            .requestMatchers("/api/purchase-orders/**").hasRole("ADMIN")
+            .requestMatchers("/api/orders/**").hasRole("ADMIN")
+            // Reading settings/employees is needed broadly (repair grouping, manual entry
+            // defaults, dashboard, task assignment) so every authenticated staff member can
+            // GET; only admins can change them.
+            .requestMatchers(HttpMethod.PUT, "/api/settings/**").hasRole("ADMIN")
+            .requestMatchers(HttpMethod.POST, "/api/employees/**").hasRole("ADMIN")
+            .requestMatchers(HttpMethod.PUT, "/api/employees/**").hasRole("ADMIN")
+            .requestMatchers(HttpMethod.DELETE, "/api/employees/**").hasRole("ADMIN")
+            .anyRequest().permitAll())
         .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
     return http.build();

@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 
 import { ordersApi } from "@/lib/api"
+import { useAuth } from "@/lib/auth-store"
 import type { Order } from "@/types/order"
 
 interface OrderStoreValue {
@@ -16,11 +17,20 @@ interface OrderStoreValue {
 const OrderStoreContext = createContext<OrderStoreValue | null>(null)
 
 export function OrderStoreProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth()
+  const isAdmin = user?.role === "admin"
   const [orders, setOrders] = useState<Order[]>([])
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading")
   const [error, setError] = useState<string | null>(null)
 
+  // Orders are an admin-only resource (Sales & Orders is admin-gated in the nav, and
+  // the API enforces the same) — non-admin accounts skip the fetch entirely rather
+  // than tripping DataLoadingGate's error screen on an expected 403.
   useEffect(() => {
+    if (!isAdmin) {
+      setStatus("ready")
+      return
+    }
     ordersApi
       .list()
       .then((data) => {
@@ -31,7 +41,7 @@ export function OrderStoreProvider({ children }: { children: ReactNode }) {
         setError(err instanceof Error ? err.message : "Failed to load orders")
         setStatus("error")
       })
-  }, [])
+  }, [isAdmin])
 
   const addOrder = useCallback(async (order: Order) => {
     const created = await ordersApi.create(order)

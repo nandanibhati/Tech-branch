@@ -10,6 +10,7 @@ const UserSchema = new Schema(
     phone: String,
     passwordHash: { type: String, required: true },
     role: { type: String, enum: ["admin", "employee"], default: "employee" },
+    status: { type: String, enum: ["pending", "active"], default: "pending" },
   },
   {
     timestamps: true,

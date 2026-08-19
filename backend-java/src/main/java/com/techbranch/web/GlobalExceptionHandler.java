@@ -1,6 +1,7 @@
 package com.techbranch.web;
 
 import com.techbranch.exception.BadRequestException;
+import com.techbranch.exception.ForbiddenException;
 import com.techbranch.exception.NotFoundException;
 import com.techbranch.exception.UnauthorizedException;
 import java.util.Map;
@@ -39,6 +40,11 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(UnauthorizedException.class)
   public ResponseEntity<Map<String, String>> handleUnauthorized(UnauthorizedException e) {
     return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", e.getMessage()));
+  }
+
+  @ExceptionHandler(ForbiddenException.class)
+  public ResponseEntity<Map<String, String>> handleForbidden(ForbiddenException e) {
+    return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", e.getMessage()));
   }
 
   @ExceptionHandler(MethodArgumentNotValidException.class)

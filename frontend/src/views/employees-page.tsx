@@ -3,6 +3,7 @@
 import { type FormEvent, useState } from "react"
 import { Mail, Pencil, Phone, Plus, Trash2, Users } from "lucide-react"
 
+import { PendingApprovals } from "@/components/employees/pending-approvals"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -141,6 +142,8 @@ export function EmployeesPage() {
             <Plus className="size-4" /> Add Employee
           </Button>
         </div>
+
+        <PendingApprovals onNotify={(message) => notify(message)} />
 
         {employees.length === 0 ? (
           <div className="flex flex-col items-center gap-2 rounded-xl border border-surface-200 bg-card p-12 text-center shadow-soft">

@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 
 import { purchaseOrdersApi } from "@/lib/api"
+import { useAuth } from "@/lib/auth-store"
 import type { PurchaseOrder } from "@/types/purchase-order"
 
 interface PurchaseOrderStoreValue {
@@ -15,11 +16,20 @@ interface PurchaseOrderStoreValue {
 const PurchaseOrderStoreContext = createContext<PurchaseOrderStoreValue | null>(null)
 
 export function PurchaseOrderStoreProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth()
+  const isAdmin = user?.role === "admin"
   const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>([])
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading")
   const [error, setError] = useState<string | null>(null)
 
+  // Purchase orders are an admin-only resource (Purchase is admin-gated in the nav, and
+  // the API enforces the same) — non-admin accounts skip the fetch entirely rather
+  // than tripping DataLoadingGate's error screen on an expected 403.
   useEffect(() => {
+    if (!isAdmin) {
+      setStatus("ready")
+      return
+    }
     purchaseOrdersApi
       .list()
       .then((data) => {
@@ -30,7 +40,7 @@ export function PurchaseOrderStoreProvider({ children }: { children: ReactNode }
         setError(err instanceof Error ? err.message : "Failed to load purchase orders")
         setStatus("error")
       })
-  }, [])
+  }, [isAdmin])
 
   const addPurchaseOrder = useCallback(async (po: PurchaseOrder) => {
     const created = await purchaseOrdersApi.create(po)

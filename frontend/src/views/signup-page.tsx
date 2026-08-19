@@ -3,7 +3,7 @@
 import { type FormEvent, useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { BarChart3, Eye, EyeOff, History, Lock, Mail, Phone, ShieldCheck, User, UserPlus } from "lucide-react"
+import { BarChart3, CheckCircle2, Eye, EyeOff, History, Lock, Mail, Phone, ShieldCheck, User, UserPlus } from "lucide-react"
 
 import { AuthBrandPanel, type AuthFeature } from "@/components/auth/auth-brand-panel"
 import { Button } from "@/components/ui/button"
@@ -43,6 +43,7 @@ export function SignupPage() {
   const [agreed, setAgreed] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [pendingMessage, setPendingMessage] = useState<string | null>(null)
 
   useEffect(() => {
     if (status === "ready" && user) router.replace("/")
@@ -63,12 +64,43 @@ export function SignupPage() {
 
     setSubmitting(true)
     try {
-      await signup({ fullName, email, password, phone: phone.trim() || undefined })
+      const result = await signup({ fullName, email, password, phone: phone.trim() || undefined })
+      if (result.pending) {
+        setPendingMessage(result.message ?? "Your account is awaiting admin approval.")
+        setSubmitting(false)
+        return
+      }
       router.push("/")
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to create your account.")
       setSubmitting(false)
     }
+  }
+
+  if (pendingMessage) {
+    return (
+      <div className="flex min-h-screen flex-col">
+        <div className="grid flex-1 grid-cols-1 lg:grid-cols-2">
+          <AuthBrandPanel
+            headline={["Smart Refurbishment.", "Better Business."]}
+            description="Manage every device through its entire lifecycle with speed, accuracy and intelligence."
+            features={FEATURES}
+          />
+          <div className="flex items-center justify-center bg-surface-50 px-6 py-10">
+            <div className="w-full max-w-md rounded-3xl bg-card p-8 text-center shadow-elevated sm:p-10">
+              <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-success-50">
+                <CheckCircle2 className="size-7 text-success-600" />
+              </div>
+              <h2 className="mt-5 text-2xl font-bold tracking-tight text-surface-900">Account Requested</h2>
+              <p className="mt-2 text-sm text-muted-foreground">{pendingMessage}</p>
+              <Link href="/login" className="mt-6 inline-block font-medium text-brand-600 hover:text-brand-700">
+                Back to sign in
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
   }
 
   return (
