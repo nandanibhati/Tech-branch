@@ -609,11 +609,13 @@ function QcTab({
   editMode,
   form,
   onFormChange,
+  onChecklistItemChange,
 }: {
   device: Device
   editMode: boolean
   form: EditableFields | null
   onFormChange: FormChange
+  onChecklistItemChange: (itemId: string, passed: boolean | null) => void
 }) {
   const { settings } = useSettingsStore()
   if (editMode && form) {
@@ -725,11 +727,19 @@ function QcTab({
         ) : (
           <ul className="flex flex-col gap-2">
             {device.qcChecklist.map((item) => (
-              <li key={item.id} className="flex items-center gap-2.5 text-sm">
-                <Badge variant={item.passed === true ? "success" : item.passed === false ? "danger" : "outline"}>
-                  {item.passed === true ? "Pass" : item.passed === false ? "Fail" : "Pending"}
-                </Badge>
+              <li key={item.id} className="flex items-center justify-between gap-3 text-sm">
                 <span className={cn(item.passed === false && "text-danger-600")}>{item.label}</span>
+                <Select
+                  value={item.passed === true ? "pass" : item.passed === false ? "fail" : "pending"}
+                  onValueChange={(v) => onChecklistItemChange(item.id, v === "pass" ? true : v === "fail" ? false : null)}
+                >
+                  <SelectTrigger size="sm" className="w-28"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="pass">Pass</SelectItem>
+                    <SelectItem value="fail">Fail</SelectItem>
+                    <SelectItem value="pending">Pending</SelectItem>
+                  </SelectContent>
+                </Select>
               </li>
             ))}
           </ul>
@@ -1017,6 +1027,13 @@ export function DeviceDrawer({
     }
   }
 
+  const handleChecklistItemChange = (itemId: string, passed: boolean | null) => {
+    if (!device) return
+    onUpdateDevice(device.id, {
+      qcChecklist: device.qcChecklist.map((item) => (item.id === itemId ? { ...item, passed } : item)),
+    })
+  }
+
   const handleRemoveTimelineEvent = (eventId: string) => {
     if (!device) return
     if (!window.confirm("Remove this timeline entry? This can't be undone.")) return
@@ -1087,7 +1104,13 @@ export function DeviceDrawer({
                   />
                 </TabsContent>
                 <TabsContent value="qc" className="m-0">
-                  <QcTab device={device} editMode={editMode} form={form} onFormChange={handleFormChange} />
+                  <QcTab
+                    device={device}
+                    editMode={editMode}
+                    form={form}
+                    onFormChange={handleFormChange}
+                    onChecklistItemChange={handleChecklistItemChange}
+                  />
                 </TabsContent>
                 <TabsContent value="sales" className="m-0">
                   <SalesTab device={device} editMode={editMode} form={form} onFormChange={handleFormChange} />
