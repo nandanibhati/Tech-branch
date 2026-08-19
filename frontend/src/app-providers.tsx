@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 
 import { AppShell } from "@/components/layout/app-shell"
 import { ErrorScreen, LoadingScreen } from "@/components/layout/status-screen"
+import { AlertStoreProvider, useAlertStore } from "@/lib/alert-store"
 import { DeviceStoreProvider, useDeviceStore } from "@/lib/device-store"
 import { EmployeeStoreProvider, useEmployeeStore } from "@/lib/employee-store"
 import { useAuth } from "@/lib/auth-store"
@@ -45,8 +46,9 @@ function DataLoadingGate({ children }: { children: ReactNode }) {
   const note = useNoteStore()
   const task = useTaskStore()
   const employee = useEmployeeStore()
+  const alert = useAlertStore()
 
-  const stores = [device, purchaseOrder, parts, order, template, note, task, employee]
+  const stores = [device, purchaseOrder, parts, order, template, note, task, employee, alert]
   const firstError = stores.find((s) => s.status === "error")
   if (firstError) return <ErrorScreen message={firstError.error ?? "Unknown error"} />
 
@@ -68,9 +70,11 @@ export function AppProviders({ children }: { children: ReactNode }) {
                   <NoteStoreProvider>
                     <TaskStoreProvider>
                       <EmployeeStoreProvider>
-                        <DataLoadingGate>
-                          <AppShell>{children}</AppShell>
-                        </DataLoadingGate>
+                        <AlertStoreProvider>
+                          <DataLoadingGate>
+                            <AppShell>{children}</AppShell>
+                          </DataLoadingGate>
+                        </AlertStoreProvider>
                       </EmployeeStoreProvider>
                     </TaskStoreProvider>
                   </NoteStoreProvider>

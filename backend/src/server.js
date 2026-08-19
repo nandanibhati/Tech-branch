@@ -5,6 +5,7 @@ import express from "express"
 import { connectDB } from "./config/db.js"
 import { requireAuth } from "./middleware/requireAuth.js"
 import { requireRole } from "./middleware/requireRole.js"
+import { alertsRouter } from "./routes/alerts.js"
 import { authRouter } from "./routes/auth.js"
 import { seedAdminFromEnv } from "./startup/seedAdmin.js"
 import { devicesRouter } from "./routes/devices.js"
@@ -29,6 +30,7 @@ app.get("/health", (req, res) => {
 app.use("/api/auth", authRouter)
 
 app.use("/api/devices", requireAuth, devicesRouter)
+app.use("/api/alerts", requireAuth, alertsRouter)
 app.use("/api/employees", requireAuth, employeesRouter)
 app.use("/api/purchase-orders", requireAuth, requireRole("admin"), purchaseOrdersRouter)
 app.use("/api/parts", requireAuth, partsRouter)

@@ -1,4 +1,5 @@
 import { clearAuthToken, getAuthToken } from "@/lib/auth-token"
+import type { CustomAlert } from "@/types/alert"
 import type { AuthUser } from "@/types/auth"
 import type { Device } from "@/types/device"
 import type { Employee } from "@/types/employee"
@@ -50,6 +51,13 @@ export const authApi = {
   approvePending: (id: string) =>
     request<AuthUser>(`/auth/pending/${encodeURIComponent(id)}/approve`, { method: "POST" }),
   rejectPending: (id: string) => request<void>(`/auth/pending/${encodeURIComponent(id)}`, { method: "DELETE" }),
+}
+
+export const alertsApi = {
+  list: () => request<CustomAlert[]>("/alerts"),
+  create: (alert: Partial<CustomAlert>) =>
+    request<CustomAlert>("/alerts", { method: "POST", body: JSON.stringify(alert) }),
+  remove: (id: string) => request<void>(`/alerts/${encodeURIComponent(id)}`, { method: "DELETE" }),
 }
 
 export const devicesApi = {

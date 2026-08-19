@@ -126,7 +126,7 @@ const INITIAL_FORM: FormState = {
   repairNotes: "",
   gradeScreen: "B",
   gradeBody: "B",
-  status: "intake",
+  status: "testing",
   icloudStatus: "UNLOCKED",
   warranty: "Out of Warranty",
   dateSold: "",

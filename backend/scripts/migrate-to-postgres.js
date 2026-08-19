@@ -18,6 +18,7 @@ import "dotenv/config"
 import pg from "pg"
 
 import { connectDB } from "../src/config/db.js"
+import { Alert } from "../src/models/Alert.js"
 import { Device } from "../src/models/Device.js"
 import { Employee } from "../src/models/Employee.js"
 import { Note } from "../src/models/Note.js"
@@ -350,6 +351,22 @@ async function migrateDevices(pgc) {
   return docs.length
 }
 
+async function migrateAlerts(pgc) {
+  const docs = await Alert.find().lean()
+  for (const d of docs) {
+    await upsertRow(pgc, "alerts", {
+      id: d.id,
+      title: d.title,
+      subtitle: d.subtitle ?? null,
+      icon: d.icon ?? "info",
+      created_by: d.createdBy ?? null,
+      created_at: d.createdAt,
+      updated_at: d.updatedAt,
+    })
+  }
+  return docs.length
+}
+
 async function migrateNotes(pgc) {
   const docs = await Note.find().lean()
   for (const d of docs) {
@@ -405,6 +422,7 @@ async function main() {
     results.devices = await migrateDevices(pgc)
     results.notes = await migrateNotes(pgc)
     results.tasks = await migrateTasks(pgc)
+    results.alerts = await migrateAlerts(pgc)
   } finally {
     await pgc.end()
     await (await import("mongoose")).default.disconnect()

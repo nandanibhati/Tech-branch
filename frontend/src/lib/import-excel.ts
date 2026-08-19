@@ -148,15 +148,16 @@ function rowToDevice(
     .filter(Boolean)
     .join(" — ")
 
-  // A sheet with no Action column at all means genuinely fresh, untouched stock ("intake").
-  // A sheet that has the column but leaves it blank for this row is different — these devices
-  // already have fault notes recorded, so they're mid-workflow, not brand new — default those
-  // to "awaiting_repair" (noted, not yet actively being worked on) rather than "in_repair"
-  // (which implies a repair is actually in progress) or the catch-all "testing".
+  // A sheet with no Action column at all means genuinely fresh, untouched stock — defaults to
+  // "testing" (the first real workflow step) rather than "intake", matching manual entry's
+  // default. A sheet that has the column but leaves it blank for this row is different — these
+  // devices already have fault notes recorded, so they're mid-workflow, not brand new — default
+  // those to "awaiting_repair" (noted, not yet actively being worked on) rather than "in_repair"
+  // (which implies a repair is actually in progress).
   const actionRaw = cellAt(row, index, ["action"])
   const action = actionRaw || "Awaiting Triage"
   const status: DeviceStatus = !index.has("action")
-    ? "intake"
+    ? "testing"
     : actionRaw
       ? statusFromAction(actionRaw)
       : "awaiting_repair"
