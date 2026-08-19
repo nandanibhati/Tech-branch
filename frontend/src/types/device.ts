@@ -95,6 +95,7 @@ export interface Device {
 
   qcChecklist: QcChecklistItem[]
   qcResult: "Pass" | "Fail" | "Pending"
+  qcNotes?: string
 
   ebayListingId?: string
   ebayListingUrl?: string

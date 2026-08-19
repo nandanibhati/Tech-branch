@@ -129,6 +129,9 @@ public class Device {
   @Column(name = "qc_result")
   private String qcResult = "Pending";
 
+  @Column(name = "qc_notes")
+  private String qcNotes;
+
   @Column(name = "ebay_listing_id")
   private String ebayListingId;
 

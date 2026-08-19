@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import {
   Calendar,
+  Check,
   Circle,
   ExternalLink,
   Package,
@@ -8,6 +9,7 @@ import {
   Trash2,
   Truck,
   Wrench,
+  X,
 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
@@ -85,6 +87,7 @@ interface EditableFields {
   gradeBody: GradeLetter
   qcResult: "Pass" | "Fail" | "Pending"
   qcChecklist: QcChecklistItem[]
+  qcNotes: string
   // Sales
   ebayListingId: string
   dateSold: string
@@ -128,6 +131,7 @@ function formFromDevice(device: Device): EditableFields {
     gradeBody: device.grade.body,
     qcResult: device.qcResult,
     qcChecklist: device.qcChecklist,
+    qcNotes: device.qcNotes ?? "",
     ebayListingId: device.ebayListingId ?? "",
     dateSold: device.dateSold ?? "",
     salePrice: device.salePrice !== undefined ? String(device.salePrice) : "",
@@ -602,6 +606,45 @@ function RepairTab({
   )
 }
 
+function ChecklistPassFailButtons({
+  passed,
+  onChange,
+}: {
+  passed: boolean | null
+  onChange: (passed: boolean | null) => void
+}) {
+  return (
+    <div className="flex items-center gap-1.5">
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
+        className={cn(
+          "size-7",
+          passed === true && "border-success-500 bg-success-50 text-success-600 hover:bg-success-100"
+        )}
+        title="Pass"
+        onClick={() => onChange(passed === true ? null : true)}
+      >
+        <Check className="size-4" />
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
+        className={cn(
+          "size-7",
+          passed === false && "border-danger-500 bg-danger-50 text-danger-600 hover:bg-danger-100"
+        )}
+        title="Fail"
+        onClick={() => onChange(passed === false ? null : false)}
+      >
+        <X className="size-4" />
+      </Button>
+    </div>
+  )
+}
+
 const QC_RESULT_OPTIONS: EditableFields["qcResult"][] = ["Pending", "Pass", "Fail"]
 
 function QcTab({
@@ -610,12 +653,14 @@ function QcTab({
   form,
   onFormChange,
   onChecklistItemChange,
+  onBulkChecklistChange,
 }: {
   device: Device
   editMode: boolean
   form: EditableFields | null
   onFormChange: FormChange
   onChecklistItemChange: (itemId: string, passed: boolean | null) => void
+  onBulkChecklistChange: (passed: boolean) => void
 }) {
   const { settings } = useSettingsStore()
   if (editMode && form) {
@@ -665,7 +710,30 @@ function QcTab({
         </div>
 
         <div>
-          <SectionHeading title="Checklist" />
+          <div className="mb-3 flex items-center gap-2">
+            <h3 className="text-sm font-semibold text-surface-900">Checklist</h3>
+            <div className="h-px flex-1 bg-surface-200" />
+            {form.qcChecklist.length > 0 && (
+              <div className="flex items-center gap-1.5">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => onFormChange("qcChecklist", form.qcChecklist.map((item) => ({ ...item, passed: true })))}
+                >
+                  Mark All Pass
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => onFormChange("qcChecklist", form.qcChecklist.map((item) => ({ ...item, passed: false })))}
+                >
+                  Mark All Fail
+                </Button>
+              </div>
+            )}
+          </div>
           {form.qcChecklist.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               {settings.qcChecklistLabels.length === 0
@@ -677,21 +745,24 @@ function QcTab({
               {form.qcChecklist.map((item) => (
                 <li key={item.id} className="flex items-center justify-between gap-3 text-sm">
                   <span className={cn(item.passed === false && "text-danger-600")}>{item.label}</span>
-                  <Select
-                    value={item.passed === true ? "pass" : item.passed === false ? "fail" : "pending"}
-                    onValueChange={(v) => setChecklistItem(item.id, v === "pass" ? true : v === "fail" ? false : null)}
-                  >
-                    <SelectTrigger size="sm" className="w-28"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="pass">Pass</SelectItem>
-                      <SelectItem value="fail">Fail</SelectItem>
-                      <SelectItem value="pending">Pending</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <ChecklistPassFailButtons
+                    passed={item.passed}
+                    onChange={(passed) => setChecklistItem(item.id, passed)}
+                  />
                 </li>
               ))}
             </ul>
           )}
+        </div>
+
+        <div>
+          <SectionHeading title="Additional Notes" />
+          <Textarea
+            id="edit-qc-notes"
+            value={form.qcNotes}
+            onChange={(e) => onFormChange("qcNotes", e.target.value)}
+            placeholder="e.g. Faint scratch on rear camera lens, doesn't affect photos"
+          />
         </div>
       </div>
     )
@@ -717,7 +788,20 @@ function QcTab({
       </div>
 
       <div>
-        <SectionHeading title="Checklist" />
+        <div className="mb-3 flex items-center gap-2">
+          <h3 className="text-sm font-semibold text-surface-900">Checklist</h3>
+          <div className="h-px flex-1 bg-surface-200" />
+          {device.qcChecklist.length > 0 && (
+            <div className="flex items-center gap-1.5">
+              <Button type="button" size="sm" variant="outline" onClick={() => onBulkChecklistChange(true)}>
+                Mark All Pass
+              </Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => onBulkChecklistChange(false)}>
+                Mark All Fail
+              </Button>
+            </div>
+          )}
+        </div>
         {device.qcChecklist.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             {settings.qcChecklistLabels.length === 0
@@ -729,22 +813,22 @@ function QcTab({
             {device.qcChecklist.map((item) => (
               <li key={item.id} className="flex items-center justify-between gap-3 text-sm">
                 <span className={cn(item.passed === false && "text-danger-600")}>{item.label}</span>
-                <Select
-                  value={item.passed === true ? "pass" : item.passed === false ? "fail" : "pending"}
-                  onValueChange={(v) => onChecklistItemChange(item.id, v === "pass" ? true : v === "fail" ? false : null)}
-                >
-                  <SelectTrigger size="sm" className="w-28"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="pass">Pass</SelectItem>
-                    <SelectItem value="fail">Fail</SelectItem>
-                    <SelectItem value="pending">Pending</SelectItem>
-                  </SelectContent>
-                </Select>
+                <ChecklistPassFailButtons
+                  passed={item.passed}
+                  onChange={(passed) => onChecklistItemChange(item.id, passed)}
+                />
               </li>
             ))}
           </ul>
         )}
       </div>
+
+      {device.qcNotes && (
+        <div>
+          <SectionHeading title="Additional Notes" />
+          <p className="text-sm text-surface-700">{device.qcNotes}</p>
+        </div>
+      )}
     </div>
   )
 }
@@ -1011,6 +1095,7 @@ export function DeviceDrawer({
       grade: { screen: form.gradeScreen, body: form.gradeBody },
       qcResult: form.qcResult,
       qcChecklist: form.qcChecklist,
+      qcNotes: form.qcNotes.trim() || undefined,
       ebayListingId: form.ebayListingId.trim() || undefined,
       dateSold: form.dateSold || undefined,
       salePrice: form.salePrice ? Number(form.salePrice) : undefined,
@@ -1031,6 +1116,13 @@ export function DeviceDrawer({
     if (!device) return
     onUpdateDevice(device.id, {
       qcChecklist: device.qcChecklist.map((item) => (item.id === itemId ? { ...item, passed } : item)),
+    })
+  }
+
+  const handleBulkChecklistChange = (passed: boolean) => {
+    if (!device) return
+    onUpdateDevice(device.id, {
+      qcChecklist: device.qcChecklist.map((item) => ({ ...item, passed })),
     })
   }
 
@@ -1110,6 +1202,7 @@ export function DeviceDrawer({
                     form={form}
                     onFormChange={handleFormChange}
                     onChecklistItemChange={handleChecklistItemChange}
+                    onBulkChecklistChange={handleBulkChecklistChange}
                   />
                 </TabsContent>
                 <TabsContent value="sales" className="m-0">

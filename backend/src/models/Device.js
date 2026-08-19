@@ -95,6 +95,7 @@ const DeviceSchema = new Schema(
 
     qcChecklist: [QcChecklistItemSchema],
     qcResult: { type: String, enum: ["Pass", "Fail", "Pending"], default: "Pending" },
+    qcNotes: String,
 
     ebayListingId: String,
     ebayListingUrl: String,

@@ -311,6 +311,7 @@ async function migrateDevices(pgc) {
       repair_parts_cost: d.repairPartsCost ?? 0,
       repair_labour_cost: d.repairLabourCost ?? 0,
       qc_result: d.qcResult ?? "Pending",
+      qc_notes: d.qcNotes ?? null,
       ebay_listing_id: d.ebayListingId ?? null,
       ebay_listing_url: d.ebayListingUrl ?? null,
       date_listed: d.dateListed ?? null,
