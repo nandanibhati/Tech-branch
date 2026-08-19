@@ -697,7 +697,15 @@ function QcTab({
               </Select>
             </EditField>
             <EditField label="QC Result" htmlFor="edit-qc-result">
-              <Select value={form.qcResult} onValueChange={(v) => onFormChange("qcResult", v as EditableFields["qcResult"])}>
+              <Select
+                value={form.qcResult}
+                onValueChange={(v) => {
+                  onFormChange("qcResult", v as EditableFields["qcResult"])
+                  // A device that just passed QC is ready to move on — save a manual status
+                  // change for the common case (mid-repair/other special-cased devices).
+                  if (v === "Pass") onFormChange("status", "ready_to_list")
+                }}
+              >
                 <SelectTrigger id="edit-qc-result" className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {QC_RESULT_OPTIONS.map((r) => (
@@ -719,7 +727,11 @@ function QcTab({
                   type="button"
                   size="sm"
                   variant="outline"
-                  onClick={() => onFormChange("qcChecklist", form.qcChecklist.map((item) => ({ ...item, passed: true })))}
+                  onClick={() => {
+                    onFormChange("qcChecklist", form.qcChecklist.map((item) => ({ ...item, passed: true })))
+                    onFormChange("qcResult", "Pass")
+                    onFormChange("status", "ready_to_list")
+                  }}
                 >
                   Mark All Pass
                 </Button>
@@ -1123,6 +1135,8 @@ export function DeviceDrawer({
     if (!device) return
     onUpdateDevice(device.id, {
       qcChecklist: device.qcChecklist.map((item) => ({ ...item, passed })),
+      // A device that just passed QC is ready to move on.
+      ...(passed ? { qcResult: "Pass" as const, status: "ready_to_list" as const } : {}),
     })
   }
 
