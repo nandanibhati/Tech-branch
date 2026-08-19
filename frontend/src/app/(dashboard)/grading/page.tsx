@@ -1,5 +1,5 @@
-import { GradingPage } from "@/views/grading-page"
+import { GradingQcPage } from "@/views/grading-qc-page"
 
 export default function Page() {
-  return <GradingPage />
+  return <GradingQcPage />
 }

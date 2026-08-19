@@ -9,7 +9,7 @@ const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 // dropdown (app-shell.tsx) and the full Alerts page.
 export const ALERT_LINK: Record<string, string> = {
   "alert-dwf": "/data-wipe",
-  "alert-qc": "/quality-check",
+  "alert-qc": "/grading",
   "alert-stock": "/stock",
   "alert-icloud": "/stock",
   "alert-ebay": "/stock",

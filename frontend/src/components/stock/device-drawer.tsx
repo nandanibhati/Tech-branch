@@ -1007,7 +1007,7 @@ export function DeviceDrawer({
   // that ends up with none) never had a checklist and had no way to get one — silently
   // backfill it the moment the device is opened, so it's just there, no manual step.
   // seededDeviceIdRef guards against sending the seed request more than once per device
-  // — onUpdateDevice isn't memoized by every caller (e.g. quality-check-page.tsx), so
+  // — onUpdateDevice isn't memoized by every caller (e.g. grading-qc-page.tsx), so
   // this effect can re-fire on parent re-renders before the first request resolves and
   // updates device.qcChecklist.
   const seededDeviceIdRef = useRef<string | null>(null)

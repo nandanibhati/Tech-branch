@@ -4,12 +4,15 @@ import { useMemo, useState } from "react"
 
 import { Badge } from "@/components/ui/badge"
 import { DeviceImage } from "@/components/stock/device-image"
-import { StatusChip } from "@/components/stock/device-badges"
+import { GradeBadge, StatusChip } from "@/components/stock/device-badges"
 import { DeviceDrawer } from "@/components/stock/device-drawer"
 import { useDeviceStore } from "@/lib/device-store"
 import type { Device } from "@/types/device"
 
-const PENDING_STATUSES: Device["status"][] = ["ready_for_qc", "qc_failed"]
+// Devices not yet graded (intake/testing) and devices actively going through the QC
+// checklist (ready_for_qc/qc_failed) both land on the same drawer tab — grading and the
+// checklist live side by side there — so they're one combined queue, not two pages.
+const PENDING_STATUSES: Device["status"][] = ["intake", "testing", "ready_for_qc", "qc_failed"]
 
 const QC_RESULT_VARIANT = {
   Pass: "success",
@@ -17,7 +20,7 @@ const QC_RESULT_VARIANT = {
   Pending: "default",
 } as const
 
-export function QualityCheckPage() {
+export function GradingQcPage() {
   const { devices, updateDevice } = useDeviceStore()
   const [drawerDeviceId, setDrawerDeviceId] = useState<string | null>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -55,9 +58,9 @@ export function QualityCheckPage() {
     <div className="min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto flex max-w-3xl flex-col gap-5 px-6 py-6">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-surface-900">Quality Check</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-surface-900">Grading & QC</h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
-            {pending.length} device{pending.length === 1 ? "" : "s"} waiting on QC.
+            {pending.length} device{pending.length === 1 ? "" : "s"} pending grading or QC.
             {" "}
             {passCount + failCount > 0 && (
               <>
@@ -69,7 +72,7 @@ export function QualityCheckPage() {
 
         {pending.length === 0 ? (
           <p className="rounded-xl border border-surface-200 bg-card p-6 text-center text-sm text-muted-foreground shadow-soft">
-            Nothing waiting — every device has cleared QC.
+            Nothing pending — every device has been graded and cleared QC.
           </p>
         ) : (
           <div className="flex flex-col gap-2">
@@ -98,7 +101,10 @@ export function QualityCheckPage() {
                       )}
                     </div>
                   </div>
-                  <Badge variant={QC_RESULT_VARIANT[device.qcResult]}>{device.qcResult}</Badge>
+                  <GradeBadge grade={device.grade} />
+                  {(device.status === "ready_for_qc" || device.status === "qc_failed") && (
+                    <Badge variant={QC_RESULT_VARIANT[device.qcResult]}>{device.qcResult}</Badge>
+                  )}
                   <StatusChip status={device.status} />
                 </button>
               )
