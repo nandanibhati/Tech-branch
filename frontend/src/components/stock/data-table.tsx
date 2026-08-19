@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { buildColumns } from "@/components/stock/columns"
+import { useSettingsStore } from "@/lib/settings-store"
 import type { Device } from "@/types/device"
 
 const PINNED_LEFT = ["select", "sku", "imei"]
@@ -90,9 +91,10 @@ export function useStockTable({
   columnVisibility,
   onColumnVisibilityChange,
 }: DataTableProps) {
+  const { settings } = useSettingsStore()
   const columns = useMemo(
-    () => buildColumns(onOpenDevice, onUpdateDevice, onDeleteDevice),
-    [onOpenDevice, onUpdateDevice, onDeleteDevice]
+    () => buildColumns(onOpenDevice, onUpdateDevice, onDeleteDevice, settings),
+    [onOpenDevice, onUpdateDevice, onDeleteDevice, settings]
   )
   const [sorting, setSorting] = useState<SortingState>([])
   const [columnSizing, setColumnSizing] = useState<ColumnSizingState>({})

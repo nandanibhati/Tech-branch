@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { formatGBP, formatDate } from "@/lib/format"
+import { statusLabel, visibleStatuses } from "@/lib/status-options"
 import {
   DEVICE_STATUS_META,
   type DataWipeStatus,
@@ -14,6 +15,7 @@ import {
   type GradeLetter,
   type WarrantyStatus,
 } from "@/types/device"
+import type { Settings } from "@/types/settings"
 import { GradeBadge } from "@/components/stock/device-badges"
 import { RowActionsMenu } from "@/components/stock/row-actions"
 
@@ -140,7 +142,8 @@ function GradeCell({
 export function buildColumns(
   onOpenDevice: (device: Device) => void,
   onUpdateDevice: (id: string, patch: Partial<Device>) => void,
-  onDeleteDevice: (device: Device) => void
+  onDeleteDevice: (device: Device) => void,
+  settings: Settings
 ) {
   return [
     columnHelper.display({
@@ -263,15 +266,24 @@ export function buildColumns(
     columnHelper.accessor("status", {
       header: "Current Status",
       size: 190,
-      cell: ({ row }) => (
-        <InlineSelectCell<DeviceStatus>
-          value={row.original.status}
-          onChange={(v) => onUpdateDevice(row.original.id, { status: v })}
-          options={Object.entries(DEVICE_STATUS_META).map(([value, meta]) => ({ value: value as DeviceStatus, label: meta.label }))}
-          width="w-[160px]"
-          colorClass={STATUS_TONE_CLASS[DEVICE_STATUS_META[row.original.status].tone]}
-        />
-      ),
+      cell: ({ row }) => {
+        // A device already sitting on a status the client has since hidden (e.g. old
+        // "Intake" devices after hiding that status) still needs its own value in the
+        // options list — otherwise the Select can't find a match and shows blank.
+        const visible = visibleStatuses(settings)
+        const options = (visible.includes(row.original.status) ? visible : [row.original.status, ...visible]).map(
+          (value) => ({ value, label: statusLabel(settings, value) })
+        )
+        return (
+          <InlineSelectCell<DeviceStatus>
+            value={row.original.status}
+            onChange={(v) => onUpdateDevice(row.original.id, { status: v })}
+            options={options}
+            width="w-[160px]"
+            colorClass={STATUS_TONE_CLASS[DEVICE_STATUS_META[row.original.status].tone]}
+          />
+        )
+      },
     }),
     columnHelper.accessor("warranty", {
       header: "Warranty",
