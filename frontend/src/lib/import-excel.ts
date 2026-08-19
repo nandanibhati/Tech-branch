@@ -96,7 +96,8 @@ function rowToDevice(
   index: Map<string, number[]>,
   fallbackBatch: string,
   seq: number,
-  dataWipeDeadlineDays: number
+  dataWipeDeadlineDays: number,
+  qcChecklistLabels: string[]
 ): Device | null {
   // Some rows have placeholder text instead of a real IMEI (e.g. "no imei" — the technician
   // genuinely didn't have it on hand at intake). Fall back to the sheet's own SKU value as the
@@ -213,7 +214,9 @@ function rowToDevice(
     repairTimeline: [
       { id: "ev-import", date: new Date().toISOString().slice(0, 10), label: "Imported from spreadsheet" },
     ],
-    qcChecklist: [],
+    // Matches manual-entry-page.tsx's seeding so imported devices get the same QC
+    // checklist as manually-added ones instead of showing "QC has not started" forever.
+    qcChecklist: qcChecklistLabels.map((label, i) => ({ id: `qc-${i}`, label, passed: null })),
     qcResult: "Pending",
     dateSold,
     salePrice,
@@ -223,7 +226,11 @@ function rowToDevice(
   }
 }
 
-export async function importDevicesFromWorkbook(file: File, dataWipeDeadlineDays: number): Promise<ImportResult> {
+export async function importDevicesFromWorkbook(
+  file: File,
+  dataWipeDeadlineDays: number,
+  qcChecklistLabels: string[]
+): Promise<ImportResult> {
   const buffer = await file.arrayBuffer()
   const workbook = XLSX.read(buffer, { type: "array" })
 
@@ -250,7 +257,7 @@ export async function importDevicesFromWorkbook(file: File, dataWipeDeadlineDays
     let lastBatchNo = ""
 
     for (let r = headerRowIdx + 1; r < rows.length; r++) {
-      const device = rowToDevice(rows[r], index, fallbackBatch, seq, dataWipeDeadlineDays)
+      const device = rowToDevice(rows[r], index, fallbackBatch, seq, dataWipeDeadlineDays, qcChecklistLabels)
       if (device) {
         if (device.batchNo) lastBatchNo = device.batchNo
         else device.batchNo = lastBatchNo

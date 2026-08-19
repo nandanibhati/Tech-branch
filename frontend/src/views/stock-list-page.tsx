@@ -223,7 +223,7 @@ export function StockListPage() {
       try {
         let result
         try {
-          result = await importDevicesFromWorkbook(file, settings.dataWipeDeadlineDays)
+          result = await importDevicesFromWorkbook(file, settings.dataWipeDeadlineDays, settings.qcChecklistLabels)
         } catch {
           notify(`Couldn't read ${file.name} — check it's a valid .xlsx file.`, "info")
           return

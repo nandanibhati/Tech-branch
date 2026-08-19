@@ -665,7 +665,26 @@ function QcTab({
         <div>
           <SectionHeading title="Checklist" />
           {form.qcChecklist.length === 0 ? (
-            <p className="text-sm text-muted-foreground">QC has not started for this device yet.</p>
+            <div className="flex flex-col items-start gap-2">
+              <p className="text-sm text-muted-foreground">
+                No checklist yet — devices imported before the checklist was linked to imports
+                don't have one. Start it here.
+              </p>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() =>
+                  onFormChange(
+                    "qcChecklist",
+                    settings.qcChecklistLabels.map((label, i) => ({ id: `qc-${i}`, label, passed: null }))
+                  )
+                }
+                disabled={settings.qcChecklistLabels.length === 0}
+              >
+                Start QC Checklist
+              </Button>
+            </div>
           ) : (
             <ul className="flex flex-col gap-2.5">
               {form.qcChecklist.map((item) => (
@@ -713,7 +732,9 @@ function QcTab({
       <div>
         <SectionHeading title="Checklist" />
         {device.qcChecklist.length === 0 ? (
-          <p className="text-sm text-muted-foreground">QC has not started for this device yet.</p>
+          <p className="text-sm text-muted-foreground">
+            No checklist yet — click Edit, then Start QC Checklist.
+          </p>
         ) : (
           <ul className="flex flex-col gap-2">
             {device.qcChecklist.map((item) => (
