@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import {
   Calendar,
   Circle,
@@ -665,26 +665,11 @@ function QcTab({
         <div>
           <SectionHeading title="Checklist" />
           {form.qcChecklist.length === 0 ? (
-            <div className="flex flex-col items-start gap-2">
-              <p className="text-sm text-muted-foreground">
-                No checklist yet — devices imported before the checklist was linked to imports
-                don't have one. Start it here.
-              </p>
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                onClick={() =>
-                  onFormChange(
-                    "qcChecklist",
-                    settings.qcChecklistLabels.map((label, i) => ({ id: `qc-${i}`, label, passed: null }))
-                  )
-                }
-                disabled={settings.qcChecklistLabels.length === 0}
-              >
-                Start QC Checklist
-              </Button>
-            </div>
+            <p className="text-sm text-muted-foreground">
+              {settings.qcChecklistLabels.length === 0
+                ? "No QC checklist items configured — add some in Settings."
+                : "Loading checklist…"}
+            </p>
           ) : (
             <ul className="flex flex-col gap-2.5">
               {form.qcChecklist.map((item) => (
@@ -733,7 +718,9 @@ function QcTab({
         <SectionHeading title="Checklist" />
         {device.qcChecklist.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            No checklist yet — click Edit, then Start QC Checklist.
+            {settings.qcChecklistLabels.length === 0
+              ? "No QC checklist items configured — add some in Settings."
+              : "Loading checklist…"}
           </p>
         ) : (
           <ul className="flex flex-col gap-2">
@@ -894,6 +881,7 @@ export function DeviceDrawer({
   // handleSave below can still tell whether to keep the form open on failure.
   onUpdateDevice: (id: string, patch: Partial<Device>) => Promise<boolean>
 }) {
+  const { settings } = useSettingsStore()
   const [tab, setTab] = useState(initialTab)
   const [editMode, setEditMode] = useState(false)
   const [form, setForm] = useState<EditableFields | null>(null)
@@ -908,6 +896,38 @@ export function DeviceDrawer({
       setSaveError(null)
     }
   }, [open, initialTab, device?.id])
+
+  // Devices imported before the checklist was linked to imports (and any other device
+  // that ends up with none) never had a checklist and had no way to get one — silently
+  // backfill it the moment the device is opened, so it's just there, no manual step.
+  // seededDeviceIdRef guards against sending the seed request more than once per device
+  // — onUpdateDevice isn't memoized by every caller (e.g. quality-check-page.tsx), so
+  // this effect can re-fire on parent re-renders before the first request resolves and
+  // updates device.qcChecklist.
+  const seededDeviceIdRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (
+      open &&
+      device &&
+      device.qcChecklist.length === 0 &&
+      settings.qcChecklistLabels.length > 0 &&
+      seededDeviceIdRef.current !== device.id
+    ) {
+      seededDeviceIdRef.current = device.id
+      onUpdateDevice(device.id, {
+        qcChecklist: settings.qcChecklistLabels.map((label, i) => ({ id: `qc-${i}`, label, passed: null })),
+      })
+    }
+  }, [open, device, settings.qcChecklistLabels, onUpdateDevice, seededDeviceIdRef])
+
+  // If edit mode was entered right before the auto-seed above finished, the form
+  // snapshot taken in startEdit() would otherwise be stuck showing the empty
+  // checklist it started with, even after the device itself gets the real one.
+  useEffect(() => {
+    if (editMode && device && device.qcChecklist.length > 0) {
+      setForm((prev) => (prev && prev.qcChecklist.length === 0 ? { ...prev, qcChecklist: device.qcChecklist } : prev))
+    }
+  }, [editMode, device])
 
   const startEdit = () => {
     if (!device) return
