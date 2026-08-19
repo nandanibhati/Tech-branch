@@ -12,7 +12,6 @@ import {
   type Device,
   type DeviceStatus,
   type GradeLetter,
-  type ICloudStatus,
   type WarrantyStatus,
 } from "@/types/device"
 import { GradeBadge } from "@/components/stock/device-badges"
@@ -260,24 +259,6 @@ export function buildColumns(
       header: "Additional Cost",
       size: 130,
       cell: (info) => <span className="tabular-nums">{info.getValue() ? formatGBP(info.getValue()) : "—"}</span>,
-    }),
-    columnHelper.accessor("icloudStatus", {
-      header: "iCloud Status",
-      size: 140,
-      cell: ({ row }) => (
-        <InlineSelectCell<ICloudStatus>
-          value={row.original.icloudStatus}
-          onChange={(v) => onUpdateDevice(row.original.id, { icloudStatus: v })}
-          options={[
-            { value: "LOCKED", label: "Locked" },
-            { value: "UNLOCKED", label: "Unlocked" },
-          ]}
-          width="w-[100px]"
-          colorClass={
-            row.original.icloudStatus === "LOCKED" ? "bg-danger-50 text-danger-700" : "bg-success-50 text-success-700"
-          }
-        />
-      ),
     }),
     columnHelper.accessor("status", {
       header: "Current Status",
