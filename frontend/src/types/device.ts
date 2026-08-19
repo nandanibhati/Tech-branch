@@ -44,6 +44,7 @@ export interface RepairTimelineEvent {
   technician?: string
   note?: string
   cost?: number
+  returnedDate?: string
 }
 
 export interface QcChecklistItem {
@@ -61,6 +62,7 @@ export interface Device {
   enteredBy?: string
   dataWipeStatus: DataWipeStatus
   dataWipeDeadline?: string
+  dataWipeDate?: string
 
   manufacturer: string
   model: string

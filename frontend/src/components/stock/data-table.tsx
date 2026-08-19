@@ -120,6 +120,10 @@ export function useStockTable({
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
+    // Without this, TanStack Table snaps back to page 1 any time `data` gets a new
+    // array reference — which happens on every single-row edit (device-store.tsx's
+    // updateDevice always rebuilds the array), even when the edited row stays in place.
+    autoResetPageIndex: false,
   })
 
   return table

@@ -25,4 +25,7 @@ public class RepairTimelineEvent {
   private String technician;
   private String note;
   private BigDecimal cost;
+
+  @Column(name = "returned_date")
+  private String returnedDate;
 }

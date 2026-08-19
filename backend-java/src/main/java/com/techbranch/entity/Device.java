@@ -51,6 +51,9 @@ public class Device {
   @Column(name = "data_wipe_deadline")
   private String dataWipeDeadline;
 
+  @Column(name = "data_wipe_date")
+  private String dataWipeDate;
+
   @Column(nullable = false)
   private String manufacturer;
 

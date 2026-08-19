@@ -1,7 +1,7 @@
 import { Device } from "../models/Device.js"
 
 export async function listDevices(req, res) {
-  const devices = await Device.find().sort({ createdAt: -1 })
+  const devices = await Device.find().sort({ createdAt: 1 })
   res.json(devices)
 }
 
@@ -23,6 +23,19 @@ export async function updateDevice(req, res) {
   })
   if (!device) return res.status(404).json({ error: "Device not found" })
   res.json(device)
+}
+
+// Applies the same patch to every device in `ids` — used by the stock list's "Edit selected"
+// bulk action so a status/technician/etc change to many devices at once is one request instead
+// of N sequential PUTs.
+export async function bulkUpdateDevices(req, res) {
+  const ids = Array.isArray(req.body.ids) ? req.body.ids : []
+  const patch = req.body.patch ?? {}
+  if (ids.length === 0) return res.status(400).json({ error: "No devices selected." })
+
+  const result = await Device.updateMany({ id: { $in: ids } }, patch, { runValidators: true })
+  const devices = await Device.find({ id: { $in: ids } })
+  res.json({ matched: result.matchedCount, modified: result.modifiedCount, devices })
 }
 
 export async function deleteDevice(req, res) {

@@ -1,5 +1,6 @@
 "use client"
 
+import { useRouter } from "next/navigation"
 import { Boxes, PackageCheck, ShieldAlert, ShoppingBag, ShoppingCart, Wrench } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
@@ -8,40 +9,47 @@ import { ALERT_ICON, CardHeader, CardShell, STATUS_BADGE } from "@/components/da
 import { OrdersDonut } from "@/components/dashboard/orders-donut"
 import { StatTileRow, type StatTileData } from "@/components/stock/stat-tiles"
 import { useDashboardData } from "@/lib/use-dashboard-data"
+import { NAV_STATE_KEYS, pushNavState } from "@/lib/nav-state"
+import { EMPTY_FILTERS, type StockFilters } from "@/types/filters"
 import type { Device } from "@/types/device"
 
 // A deliberately smaller set than the Admin dashboard's customizable tiles — no cost
 // figures, and not user-editable, since Employees shouldn't see financial metrics.
-function employeeTiles(devices: Device[]): StatTileData[] {
+function employeeTiles(devices: Device[], goToStock: (filters: Partial<StockFilters>) => void): StatTileData[] {
   return [
     {
       label: "Devices in Stock",
       value: String(devices.length),
       icon: Boxes,
       tone: "blue",
+      onClick: () => goToStock(EMPTY_FILTERS),
     },
     {
       label: "Internal Repair",
       value: String(devices.filter((d) => d.status === "in_repair").length),
       icon: Wrench,
       tone: "purple",
+      onClick: () => goToStock({ status: ["in_repair"] }),
     },
     {
       label: "Sold",
       value: String(devices.filter((d) => d.status === "sold").length),
       icon: PackageCheck,
       tone: "green",
+      onClick: () => goToStock({ status: ["sold"] }),
     },
     {
       label: "eBay Orders",
       value: String(devices.filter((d) => d.soldTo === "eBay").length),
       icon: ShoppingBag,
       tone: "cyan",
+      onClick: () => goToStock({ soldTo: ["eBay"] }),
     },
   ]
 }
 
 export function EmployeeDashboardPage() {
+  const router = useRouter()
   const {
     devices,
     brandSlices,
@@ -52,7 +60,11 @@ export function EmployeeDashboardPage() {
     recentPurchaseOrders,
     recentAlerts,
   } = useDashboardData()
-  const tiles = employeeTiles(devices)
+  const goToStock = (filters: Partial<StockFilters>) => {
+    pushNavState(NAV_STATE_KEYS.presetFilters, filters)
+    router.push("/stock")
+  }
+  const tiles = employeeTiles(devices, goToStock)
 
   return (
     <ScrollArea className="min-h-0 flex-1">

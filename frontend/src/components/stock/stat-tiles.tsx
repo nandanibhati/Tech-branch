@@ -26,13 +26,30 @@ export interface StatTileData {
   icon: LucideIcon
   tone: Tone
   sparkline?: number[]
+  onClick?: () => void
 }
 
-export function StatTile({ label, value, subtitle, trend, icon: Icon, tone, sparkline }: StatTileData) {
+export function StatTile({ label, value, subtitle, trend, icon: Icon, tone, sparkline, onClick }: StatTileData) {
   const c = TONE_CLASSES[tone]
   return (
     <div
-      className="group relative overflow-hidden rounded-[22px] border border-white/60 p-5 shadow-[0_1px_0_rgba(255,255,255,0.8)_inset,0_20px_45px_-12px_rgba(30,41,59,0.14)] transition-all duration-300 hover:-translate-y-1 hover:border-white/90 hover:shadow-[0_28px_60px_-14px_rgba(30,41,59,0.20)]"
+      role={onClick ? "button" : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onClick={onClick}
+      onKeyDown={
+        onClick
+          ? (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault()
+                onClick()
+              }
+            }
+          : undefined
+      }
+      className={cn(
+        "group relative overflow-hidden rounded-[22px] border border-white/60 p-5 shadow-[0_1px_0_rgba(255,255,255,0.8)_inset,0_20px_45px_-12px_rgba(30,41,59,0.14)] transition-all duration-300 hover:-translate-y-1 hover:border-white/90 hover:shadow-[0_28px_60px_-14px_rgba(30,41,59,0.20)]",
+        onClick && "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+      )}
       style={{ background: `linear-gradient(160deg, ${c.hex}14, rgba(255,255,255,0.85))` }}
     >
       <div

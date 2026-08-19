@@ -17,6 +17,10 @@ function dateSent(device: Device): string | undefined {
   return device.repairTimeline[device.repairTimeline.length - 1]?.date
 }
 
+function dateReturned(device: Device): string | undefined {
+  return device.repairTimeline[device.repairTimeline.length - 1]?.returnedDate
+}
+
 function RepairGroupTable({
   title,
   devices,
@@ -71,7 +75,7 @@ function RepairGroupTable({
                 <TableCell className="font-medium text-surface-900">
                   {d.repairPartsCost + d.repairLabourCost ? formatGBP(d.repairPartsCost + d.repairLabourCost) : "—"}
                 </TableCell>
-                <TableCell className="text-surface-400">—</TableCell>
+                <TableCell className="text-surface-500">{formatDate(dateReturned(d))}</TableCell>
                 <TableCell className="text-surface-500">{d.furtherNotes || "—"}</TableCell>
               </TableRow>
             ))}

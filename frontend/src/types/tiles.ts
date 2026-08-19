@@ -10,6 +10,7 @@ import type {
 import { DEVICE_STATUS_META } from "@/types/device"
 import { formatGBP } from "@/lib/format"
 import { isDwfOverdue } from "@/lib/dwf"
+import { EMPTY_FILTERS, type StockFilters } from "@/types/filters"
 
 export type TileTone = "blue" | "purple" | "orange" | "green" | "cyan"
 
@@ -103,6 +104,33 @@ export function describeMetric(metric: TileMetric): string {
       return "Sum of purchase + additional cost"
     case "dwfOverdue":
       return "DWF devices past their data-wipe deadline"
+  }
+}
+
+// Lets a tile drive the stock list's filters when clicked. Returns undefined for metrics
+// with no filter equivalent (a raw currency total has nothing to filter on; "dwfOverdue" is
+// approximated by the DWF status since "overdue" itself isn't a filterable field) — those
+// tiles just aren't made clickable.
+export function tileMetricToFilters(metric: TileMetric): Partial<StockFilters> | undefined {
+  switch (metric.type) {
+    case "total":
+      return { ...EMPTY_FILTERS }
+    case "status":
+      return { status: [metric.value] }
+    case "icloud":
+      return { icloudStatus: [metric.value] }
+    case "warranty":
+      return { warranty: [metric.value] }
+    case "dataWipe":
+      return { dataWipeStatus: [metric.value] }
+    case "grade":
+      return { grade: [metric.value] }
+    case "soldTo":
+      return { soldTo: [metric.value] }
+    case "totalPurchaseCost":
+      return undefined
+    case "dwfOverdue":
+      return { dataWipeStatus: ["DWF"] }
   }
 }
 

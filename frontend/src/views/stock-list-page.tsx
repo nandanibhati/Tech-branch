@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import type { RowSelectionState, VisibilityState } from "@tanstack/react-table"
 import { Settings2 } from "lucide-react"
 
+import { BulkEditSheet } from "@/components/stock/bulk-edit-sheet"
 import { DataTable, type Density } from "@/components/stock/data-table"
 import { DeviceDrawer } from "@/components/stock/device-drawer"
 import { StatTileRow, type StatTileData } from "@/components/stock/stat-tiles"
@@ -14,6 +15,7 @@ import { Button } from "@/components/ui/button"
 import { Toast, type ToastState } from "@/components/ui/toast"
 import { exportDevicesToCsv } from "@/lib/csv"
 import { useDeviceStore } from "@/lib/device-store"
+import { loadStockFilters, loadStockSearch, saveStockFilters, saveStockSearch } from "@/lib/filter-store"
 import { importDevicesFromWorkbook } from "@/lib/import-excel"
 import { TILE_ICONS } from "@/lib/tile-icons"
 import { NAV_STATE_KEYS, popNavState } from "@/lib/nav-state"
@@ -21,7 +23,13 @@ import { useSettingsStore } from "@/lib/settings-store"
 import { loadTileConfigs, saveTileConfigs } from "@/lib/tile-store"
 import type { Device } from "@/types/device"
 import { EMPTY_FILTERS, type StockFilters } from "@/types/filters"
-import { computeTileValue, formatTileValue, STOCK_DEFAULT_TILE_CONFIGS, type TileConfig } from "@/types/tiles"
+import {
+  computeTileValue,
+  formatTileValue,
+  STOCK_DEFAULT_TILE_CONFIGS,
+  tileMetricToFilters,
+  type TileConfig,
+} from "@/types/tiles"
 
 const STOCK_TILES_STORAGE_KEY = "techbranch:stock-stat-tiles"
 
@@ -44,6 +52,8 @@ function matchesFilters(device: Device, search: string, filters: StockFilters): 
     return false
   if (filters.warranty.length && !filters.warranty.includes(device.warranty)) return false
   if (filters.dataWipeStatus.length && !filters.dataWipeStatus.includes(device.dataWipeStatus)) return false
+  if (filters.icloudStatus.length && !filters.icloudStatus.includes(device.icloudStatus)) return false
+  if (filters.soldTo.length && !(device.soldTo && filters.soldTo.includes(device.soldTo))) return false
   // Untested devices (no batteryHealth) aren't excluded by a battery range filter — there's
   // no reading to compare against, so hiding them would be misleading rather than helpful.
   if (
@@ -60,12 +70,32 @@ function matchesFilters(device: Device, search: string, filters: StockFilters): 
 
 export function StockListPage() {
   const router = useRouter()
-  const { devices: allDevices, updateDevice, removeDevices, importDevices } = useDeviceStore()
+  const { devices: allDevices, updateDevice, bulkUpdateDevices, removeDevices, importDevices } = useDeviceStore()
   const { settings } = useSettingsStore()
   // Devices marked "Parts Only" move to Parts Inventory instead of staying in the sellable stock list.
   const devices = useMemo(() => allDevices.filter((d) => d.status !== "parts_only"), [allDevices])
-  const [search, setSearch] = useState("")
-  const [filters, setFilters] = useState<StockFilters>(EMPTY_FILTERS)
+  // Lazy-inits from EMPTY_FILTERS on the server (and on the client's first render, to match
+  // and avoid a hydration mismatch), then syncs from sessionStorage in the mount effect below.
+  // Persisting is done in the setFilters/setSearch wrappers rather than a useEffect keyed on
+  // the value — same reasoning as handleTileConfigsChange below: a persist-effect would also
+  // fire on this mount sync with the stale pre-load closure, clobbering the just-loaded value.
+  const [search, setSearchState] = useState("")
+  const [filters, setFiltersState] = useState<StockFilters>(EMPTY_FILTERS)
+
+  const setSearch = useCallback((next: string) => {
+    setSearchState(next)
+    saveStockSearch(next)
+  }, [])
+
+  const setFilters = useCallback((next: StockFilters) => {
+    setFiltersState(next)
+    saveStockFilters(next)
+  }, [])
+
+  useEffect(() => {
+    setSearchState(loadStockSearch())
+    setFiltersState(loadStockFilters())
+  }, [])
   const [density, setDensity] = useState<Density>("comfortable")
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
   const [importing, setImporting] = useState(false)
@@ -75,6 +105,7 @@ export function StockListPage() {
   // real saved config in an effect once we're running in the browser.
   const [tileConfigs, setTileConfigs] = useState<TileConfig[]>(STOCK_DEFAULT_TILE_CONFIGS)
   const [tileManagerOpen, setTileManagerOpen] = useState(false)
+  const [bulkEditOpen, setBulkEditOpen] = useState(false)
 
   useEffect(() => {
     setTileConfigs(loadTileConfigs(STOCK_TILES_STORAGE_KEY, STOCK_DEFAULT_TILE_CONFIGS))
@@ -140,12 +171,21 @@ export function StockListPage() {
 
   const tiles: StatTileData[] = useMemo(
     () =>
-      tileConfigs.map((t) => ({
-        label: t.label,
-        value: formatTileValue(t.metric, computeTileValue(devices, t.metric)),
-        icon: TILE_ICONS[t.icon],
-        tone: t.tone,
-      })),
+      tileConfigs.map((t) => {
+        const tileFilters = tileMetricToFilters(t.metric)
+        return {
+          label: t.label,
+          value: formatTileValue(t.metric, computeTileValue(devices, t.metric)),
+          icon: TILE_ICONS[t.icon],
+          tone: t.tone,
+          onClick: tileFilters
+            ? () => {
+                setFilters({ ...EMPTY_FILTERS, ...tileFilters })
+                setSearch("")
+              }
+            : undefined,
+        }
+      }),
     [tileConfigs, devices]
   )
 
@@ -220,12 +260,26 @@ export function StockListPage() {
     notify(`Exported ${selectedDevices.length} selected devices.`)
   }, [selectedDevices, notify])
 
+  const handleBulkEditApply = useCallback(
+    async (patch: Partial<Device>) => {
+      const ids = selectedDevices.map((d) => d.id)
+      const count = await bulkUpdateDevices(ids, patch)
+      setRowSelection({})
+      notify(`Updated ${count} device${count === 1 ? "" : "s"}.`)
+    },
+    [selectedDevices, bulkUpdateDevices, notify]
+  )
+
   const handleBulkDelete = useCallback(async () => {
     const ids = selectedDevices.map((d) => d.id)
     try {
-      await removeDevices(ids)
+      const { removed, failed } = await removeDevices(ids)
       setRowSelection({})
-      notify(`Deleted ${ids.length} device${ids.length === 1 ? "" : "s"}.`)
+      if (failed > 0) {
+        notify(`Deleted ${removed} device${removed === 1 ? "" : "s"} — ${failed} failed to delete.`, "info")
+      } else {
+        notify(`Deleted ${removed} device${removed === 1 ? "" : "s"}.`)
+      }
     } catch (err) {
       notify(err instanceof Error ? err.message : "Failed to delete devices.", "info")
     }
@@ -235,8 +289,8 @@ export function StockListPage() {
     async (device: Device) => {
       if (!window.confirm(`Delete device ${device.sku}? This can't be undone.`)) return
       try {
-        await removeDevices([device.id])
-        notify(`${device.sku} deleted.`)
+        const { failed } = await removeDevices([device.id])
+        notify(failed > 0 ? `Failed to delete ${device.sku}.` : `${device.sku} deleted.`, failed > 0 ? "info" : "success")
       } catch (err) {
         notify(err instanceof Error ? err.message : "Failed to delete device.", "info")
       }
@@ -258,6 +312,7 @@ export function StockListPage() {
         importing={importing}
         onExportAll={handleExportAll}
         onExportSelected={handleExportSelected}
+        onBulkEdit={() => setBulkEditOpen(true)}
         onBulkDelete={handleBulkDelete}
       />
 
@@ -317,6 +372,14 @@ export function StockListPage() {
         tiles={tileConfigs}
         onChange={handleTileConfigsChange}
         devices={devices}
+      />
+
+      <BulkEditSheet
+        open={bulkEditOpen}
+        onOpenChange={setBulkEditOpen}
+        selectedCount={selectedDevices.length}
+        settings={settings}
+        onApply={handleBulkEditApply}
       />
 
       {toast && <Toast toast={toast} onDismiss={() => setToast(null)} />}

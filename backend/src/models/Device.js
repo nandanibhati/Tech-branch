@@ -10,6 +10,7 @@ const RepairTimelineEventSchema = new Schema(
     technician: String,
     note: String,
     cost: Number,
+    returnedDate: String,
   },
   { _id: false }
 )
@@ -41,6 +42,7 @@ const DeviceSchema = new Schema(
     enteredBy: String,
     dataWipeStatus: { type: String, enum: ["DWP", "DWF"], required: true },
     dataWipeDeadline: String,
+    dataWipeDate: String,
 
     manufacturer: { type: String, required: true },
     model: { type: String, required: true },

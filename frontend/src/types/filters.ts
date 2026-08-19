@@ -1,4 +1,4 @@
-import type { DataWipeStatus, DeviceStatus, GradeLetter, WarrantyStatus } from "@/types/device"
+import type { DataWipeStatus, DeviceStatus, GradeLetter, ICloudStatus, SoldToChannel, WarrantyStatus } from "@/types/device"
 
 export interface StockFilters {
   status: DeviceStatus[]
@@ -9,6 +9,8 @@ export interface StockFilters {
   technician: string[]
   warranty: WarrantyStatus[]
   dataWipeStatus: DataWipeStatus[]
+  icloudStatus: ICloudStatus[]
+  soldTo: SoldToChannel[]
   batteryHealth: [number, number]
   purchaseDateFrom?: string
   purchaseDateTo?: string
@@ -25,6 +27,8 @@ export const EMPTY_FILTERS: StockFilters = {
   technician: [],
   warranty: [],
   dataWipeStatus: [],
+  icloudStatus: [],
+  soldTo: [],
   batteryHealth: [0, 100],
 }
 
@@ -37,7 +41,9 @@ export function countActiveFilters(f: StockFilters): number {
     f.colour.length +
     f.technician.length +
     f.warranty.length +
-    f.dataWipeStatus.length
+    f.dataWipeStatus.length +
+    f.icloudStatus.length +
+    f.soldTo.length
   if (f.batteryHealth[0] > 0 || f.batteryHealth[1] < 100) n++
   if (f.purchaseDateFrom || f.purchaseDateTo) n++
   if (f.saleDateFrom || f.saleDateTo) n++

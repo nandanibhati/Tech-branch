@@ -18,7 +18,14 @@ import { TILE_ICONS } from "@/lib/tile-icons"
 import { loadTileConfigs, saveTileConfigs } from "@/lib/tile-store"
 import { useDashboardData } from "@/lib/use-dashboard-data"
 import { computeWeeklySalesOrders } from "@/lib/dashboard-metrics"
-import { computeTileValue, DASHBOARD_DEFAULT_TILE_CONFIGS, formatTileValue, type TileConfig } from "@/types/tiles"
+import { NAV_STATE_KEYS, pushNavState } from "@/lib/nav-state"
+import {
+  computeTileValue,
+  DASHBOARD_DEFAULT_TILE_CONFIGS,
+  formatTileValue,
+  tileMetricToFilters,
+  type TileConfig,
+} from "@/types/tiles"
 
 const DASHBOARD_TILES_STORAGE_KEY = "techbranch:dashboard-stat-tiles"
 
@@ -56,13 +63,22 @@ export function DashboardPage() {
 
   const tiles: StatTileData[] = useMemo(
     () =>
-      tileConfigs.map((t) => ({
-        label: t.label,
-        value: formatTileValue(t.metric, computeTileValue(devices, t.metric)),
-        icon: TILE_ICONS[t.icon],
-        tone: t.tone,
-      })),
-    [tileConfigs, devices]
+      tileConfigs.map((t) => {
+        const tileFilters = tileMetricToFilters(t.metric)
+        return {
+          label: t.label,
+          value: formatTileValue(t.metric, computeTileValue(devices, t.metric)),
+          icon: TILE_ICONS[t.icon],
+          tone: t.tone,
+          onClick: tileFilters
+            ? () => {
+                pushNavState(NAV_STATE_KEYS.presetFilters, tileFilters)
+                router.push("/stock")
+              }
+            : undefined,
+        }
+      }),
+    [tileConfigs, devices, router]
   )
 
   return (

@@ -11,6 +11,7 @@ import { DeviceImage } from "@/components/stock/device-image"
 import { DeviceDrawer } from "@/components/stock/device-drawer"
 import { daysUntilDeadline, dwfState } from "@/lib/dwf"
 import { useDeviceStore } from "@/lib/device-store"
+import { formatDate } from "@/lib/format"
 import type { Device } from "@/types/device"
 
 function DeadlineNote({ deadline }: { deadline: string }) {
@@ -46,7 +47,7 @@ export function DataWipePage() {
     () =>
       devices
         .filter((d) => dwfState(d) === "done")
-        .sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""))
+        .sort((a, b) => (b.dataWipeDate ?? b.updatedAt ?? "").localeCompare(a.dataWipeDate ?? a.updatedAt ?? ""))
         .slice(0, 10),
     [devices]
   )
@@ -65,7 +66,7 @@ export function DataWipePage() {
   }
 
   const handleMarkDone = (device: Device) => {
-    updateDevice(device.id, { dataWipeStatus: "DWP" })
+    updateDevice(device.id, { dataWipeStatus: "DWP", dataWipeDate: new Date().toISOString().slice(0, 10) })
       .then(() => notify(`${device.model} marked as wiped.`))
       .catch((err) => notify(err instanceof Error ? err.message : "Failed to update device.", "info"))
   }
@@ -160,6 +161,9 @@ export function DataWipePage() {
                     <span className="truncate text-sm text-surface-700">{device.model}</span>
                     <span className="ml-2 font-mono text-xs text-surface-400">{device.imei}</span>
                   </div>
+                  {device.dataWipeDate && (
+                    <span className="text-xs text-surface-400">{formatDate(device.dataWipeDate)}</span>
+                  )}
                   <Badge variant="success" className="rounded-full">
                     <CheckCircle2 className="size-3" /> Done
                   </Badge>

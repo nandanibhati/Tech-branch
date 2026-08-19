@@ -3,6 +3,7 @@ import {
   ClipboardList,
   Download,
   Loader2,
+  Pencil,
   Plus,
   Search,
   Trash2,
@@ -43,6 +44,7 @@ export function StockToolbar({
   importing,
   onExportAll,
   onExportSelected,
+  onBulkEdit,
   onBulkDelete,
 }: {
   search: string
@@ -56,6 +58,7 @@ export function StockToolbar({
   importing: boolean
   onExportAll: () => void
   onExportSelected: () => void
+  onBulkEdit: () => void
   onBulkDelete: () => void
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -112,6 +115,9 @@ export function StockToolbar({
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={onExportSelected}>
                 <Download /> Export selected ({selectedCount})
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={onBulkEdit}>
+                <Pencil /> Edit selected
               </DropdownMenuItem>
               <DropdownMenuItem variant="destructive" onClick={onBulkDelete}>
                 <Trash2 /> Delete selected

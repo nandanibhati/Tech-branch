@@ -16,7 +16,11 @@ function normalizeHeader(h: unknown) {
 /** Client's "Action" column is a workflow-stage label; derive our clean Status enum from it. */
 function statusFromAction(action: string): DeviceStatus {
   const a = action.toLowerCase()
-  if (a.includes("send to") || a.includes("internal repair")) return "in_repair"
+  // "Send to <technician>" means sent out for repair, but "Send to eBay"/"Send to customer"
+  // are sale/fulfillment actions, not repair ones — don't let the "send to" substring alone
+  // sweep those into in_repair.
+  if (a.includes("internal repair") || (a.includes("send to") && !a.includes("ebay") && !a.includes("customer")))
+    return "in_repair"
   if (a.includes("ready for data wipe") || a.includes("fixed ready")) return "ready_for_data_wipe"
   if (a.includes("ready to restock")) return "ready_to_restock"
   if (a.includes("ready to list")) return "ready_to_list"
@@ -146,11 +150,15 @@ function rowToDevice(
   // A sheet with no Action column at all means genuinely fresh, untouched stock ("intake").
   // A sheet that has the column but leaves it blank for this row is different — these devices
   // already have fault notes recorded, so they're mid-workflow, not brand new — default those
-  // to "in_repair" rather than letting the "Awaiting Triage" placeholder fall through to
-  // statusFromAction's catch-all "testing".
+  // to "awaiting_repair" (noted, not yet actively being worked on) rather than "in_repair"
+  // (which implies a repair is actually in progress) or the catch-all "testing".
   const actionRaw = cellAt(row, index, ["action"])
   const action = actionRaw || "Awaiting Triage"
-  const status: DeviceStatus = !index.has("action") ? "intake" : actionRaw ? statusFromAction(actionRaw) : "in_repair"
+  const status: DeviceStatus = !index.has("action")
+    ? "intake"
+    : actionRaw
+      ? statusFromAction(actionRaw)
+      : "awaiting_repair"
 
   const grade = parseGrade(cellAt(row, index, ["grade"]))
 
@@ -158,14 +166,13 @@ function rowToDevice(
   const purchasePrice = parseNumber(cellAt(row, index, ["price", "purchase price"])) ?? 0
   const additionalCost = parseNumber(cellAt(row, index, ["additional cost"])) ?? 0
 
-  const icloudRaw = cellAt(row, index, ["icloud", "icloud status"])
-  const icloudStatus = icloudRaw
-    ? icloudRaw.toUpperCase() === "ON"
-      ? "LOCKED"
-      : "UNLOCKED"
-    : dataWipeStatus === "DWP"
-      ? "UNLOCKED"
-      : "LOCKED"
+  // Only trust an explicit "on"/"locked" value as evidence of a lock — an unrecognized
+  // header or blank cell has no actual evidence either way, so default to UNLOCKED rather
+  // than guessing LOCKED from the (unrelated) data-wipe status, which used to flag most
+  // freshly-intaken stock as locked with nothing to back it up.
+  const icloudRaw = cellAt(row, index, ["icloud", "icloud status", "icloud lock", "find my", "fmi"]).toUpperCase()
+  const icloudStatus =
+    !icloudRaw.includes("UNLOCK") && (icloudRaw === "ON" || icloudRaw.includes("LOCK")) ? "LOCKED" : "UNLOCKED"
 
   const warrantyRaw = cellAt(row, index, ["warranty"])
   const warranty = warrantyRaw.toLowerCase().includes("in warranty") ? "In Warranty" : "Out of Warranty"

@@ -9,7 +9,8 @@ interface DeviceStoreValue {
   error: string | null
   addDevice: (device: Device) => Promise<Device>
   updateDevice: (id: string, patch: Partial<Device>) => Promise<Device>
-  removeDevices: (ids: string[]) => Promise<void>
+  bulkUpdateDevices: (ids: string[], patch: Partial<Device>) => Promise<number>
+  removeDevices: (ids: string[]) => Promise<{ removed: number; failed: number }>
   importDevices: (devices: Device[]) => Promise<{ saved: Device[]; failed: number }>
 }
 
@@ -45,10 +46,21 @@ export function DeviceStoreProvider({ children }: { children: ReactNode }) {
     return updated
   }, [])
 
+  const bulkUpdateDevices = useCallback(async (ids: string[], patch: Partial<Device>) => {
+    const { devices: updated } = await devicesApi.bulkUpdate(ids, patch)
+    const byId = new Map(updated.map((d) => [d.id, d]))
+    setDevices((prev) => prev.map((d) => byId.get(d.id) ?? d))
+    return updated.length
+  }, [])
+
+  // Uses allSettled (not all) so one failed delete in a batch doesn't stop the rest from being
+  // reflected locally — previously a single failure (already-deleted row, transient network
+  // error) meant setDevices never ran at all, leaving successfully-deleted devices still shown.
   const removeDevices = useCallback(async (ids: string[]) => {
-    await Promise.all(ids.map((id) => devicesApi.remove(id)))
-    const removed = new Set(ids)
+    const results = await Promise.allSettled(ids.map((id) => devicesApi.remove(id)))
+    const removed = new Set(ids.filter((_, i) => results[i].status === "fulfilled"))
     setDevices((prev) => prev.filter((d) => !removed.has(d.id)))
+    return { removed: removed.size, failed: ids.length - removed.size }
   }, [])
 
   // Upserts by id — used for spreadsheet imports, which may re-import rows that already exist.
@@ -71,8 +83,8 @@ export function DeviceStoreProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo(
-    () => ({ devices, status, error, addDevice, updateDevice, removeDevices, importDevices }),
-    [devices, status, error, addDevice, updateDevice, removeDevices, importDevices]
+    () => ({ devices, status, error, addDevice, updateDevice, bulkUpdateDevices, removeDevices, importDevices }),
+    [devices, status, error, addDevice, updateDevice, bulkUpdateDevices, removeDevices, importDevices]
   )
 
   return <DeviceStoreContext.Provider value={value}>{children}</DeviceStoreContext.Provider>

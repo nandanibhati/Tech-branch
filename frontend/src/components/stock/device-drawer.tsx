@@ -5,6 +5,7 @@ import {
   ExternalLink,
   Package,
   Pencil,
+  Trash2,
   Truck,
   Wrench,
 } from "lucide-react"
@@ -66,6 +67,7 @@ interface EditableFields {
   furtherNotes: string
   dataWipeStatus: DataWipeStatus
   dataWipeDeadline: string
+  dataWipeDate: string
   status: DeviceStatus
   icloudStatus: ICloudStatus
   warranty: WarrantyStatus
@@ -109,6 +111,7 @@ function formFromDevice(device: Device): EditableFields {
     furtherNotes: device.furtherNotes,
     dataWipeStatus: device.dataWipeStatus,
     dataWipeDeadline: device.dataWipeDeadline ?? "",
+    dataWipeDate: device.dataWipeDate ?? "",
     status: device.status,
     icloudStatus: device.icloudStatus,
     warranty: device.warranty,
@@ -295,6 +298,9 @@ function OverviewTab({
                 if (v === "DWF" && !form.dataWipeDeadline) {
                   onFormChange("dataWipeDeadline", addDaysFromToday(settings.dataWipeDeadlineDays))
                 }
+                if (v === "DWP" && !form.dataWipeDate) {
+                  onFormChange("dataWipeDate", new Date().toISOString().slice(0, 10))
+                }
               }}
             >
               <SelectTrigger id="edit-dwp" className="w-full"><SelectValue /></SelectTrigger>
@@ -312,6 +318,16 @@ function OverviewTab({
                 type="date"
                 value={form.dataWipeDeadline}
                 onChange={(e) => onFormChange("dataWipeDeadline", e.target.value)}
+              />
+            </EditField>
+          )}
+          {form.dataWipeStatus === "DWP" && (
+            <EditField label="Wiped On" htmlFor="edit-dwp-date">
+              <Input
+                id="edit-dwp-date"
+                type="date"
+                value={form.dataWipeDate}
+                onChange={(e) => onFormChange("dataWipeDate", e.target.value)}
               />
             </EditField>
           )}
@@ -393,6 +409,11 @@ function OverviewTab({
             {dwfState(device) === "overdue" ? "Wipe overdue" : `Wipe by ${formatDate(device.dataWipeDeadline)}`}
           </Badge>
         )}
+        {device.dataWipeStatus === "DWP" && device.dataWipeDate && (
+          <Badge variant="success" className="rounded-full">
+            Wiped {formatDate(device.dataWipeDate)}
+          </Badge>
+        )}
         <StatusChip status={device.status} />
         <ICloudBadge status={device.icloudStatus} />
         <WarrantyBadge status={device.warranty} />
@@ -406,11 +427,13 @@ function RepairTab({
   editMode,
   form,
   onFormChange,
+  onRemoveTimelineEvent,
 }: {
   device: Device
   editMode: boolean
   form: EditableFields | null
   onFormChange: FormChange
+  onRemoveTimelineEvent: (eventId: string) => void
 }) {
   const { settings } = useSettingsStore()
   return (
@@ -420,14 +443,16 @@ function RepairTab({
         {editMode && form ? (
           <div className="grid grid-cols-3 gap-x-4 gap-y-3">
             <EditField label="Repair Guy / Technician" htmlFor="edit-technician">
+              {/* "Internal Repair" is a real, explicit option here (not just placeholder text
+                  for an empty selection) so recording an internal repair doesn't depend on a
+                  user guessing that leaving this blank means something specific. */}
               <Select
-                value={form.assignedTechnician || undefined}
-                onValueChange={(v) => onFormChange("assignedTechnician", v)}
+                value={form.assignedTechnician || "internal"}
+                onValueChange={(v) => onFormChange("assignedTechnician", v === "internal" ? "" : v)}
               >
-                <SelectTrigger id="edit-technician" className="w-full">
-                  <SelectValue placeholder="Internal Repair" />
-                </SelectTrigger>
+                <SelectTrigger id="edit-technician" className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="internal">Internal Repair</SelectItem>
                   {settings.technicians.map((name) => (
                     <SelectItem key={name} value={name}>{name}</SelectItem>
                   ))}
@@ -549,13 +574,24 @@ function RepairTab({
                   </span>
                   {i < device.repairTimeline.length - 1 && <span className="mt-1 w-px flex-1 bg-surface-200" />}
                 </div>
-                <div className="pb-1">
-                  <div className="text-sm font-medium text-surface-800">{event.label}</div>
-                  <div className="text-xs text-surface-400">{formatDate(event.date)}</div>
-                  {event.note && <div className="mt-0.5 text-xs text-surface-500">{event.note}</div>}
-                  {event.cost !== undefined && (
-                    <div className="mt-0.5 text-xs text-surface-500">Cost: {formatGBP(event.cost)}</div>
-                  )}
+                <div className="flex flex-1 items-start justify-between gap-2 pb-1">
+                  <div>
+                    <div className="text-sm font-medium text-surface-800">{event.label}</div>
+                    <div className="text-xs text-surface-400">{formatDate(event.date)}</div>
+                    {event.note && <div className="mt-0.5 text-xs text-surface-500">{event.note}</div>}
+                    {event.cost !== undefined && (
+                      <div className="mt-0.5 text-xs text-surface-500">Cost: {formatGBP(event.cost)}</div>
+                    )}
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-6 shrink-0 text-surface-400 hover:text-danger-600"
+                    title="Remove entry"
+                    onClick={() => onRemoveTimelineEvent(event.id)}
+                  >
+                    <Trash2 className="size-3.5" />
+                  </Button>
                 </div>
               </li>
             ))}
@@ -887,6 +923,7 @@ export function DeviceDrawer({
           technician: technician || undefined,
           note: [form.repairIssue.trim(), form.repairNotes.trim()].filter(Boolean).join(" — ") || undefined,
           cost: repairPartsCost + repairLabourCost || undefined,
+          returnedDate: form.dateReturned || undefined,
         },
       ]
     }
@@ -909,6 +946,7 @@ export function DeviceDrawer({
       furtherNotes: form.furtherNotes.trim(),
       dataWipeStatus: form.dataWipeStatus,
       dataWipeDeadline: form.dataWipeStatus === "DWF" ? form.dataWipeDeadline || undefined : undefined,
+      dataWipeDate: form.dataWipeStatus === "DWP" ? form.dataWipeDate || undefined : undefined,
       status: form.status,
       icloudStatus: form.icloudStatus,
       warranty: form.warranty,
@@ -936,6 +974,14 @@ export function DeviceDrawer({
     } else {
       setSaveError("Couldn't save — your edits are still here. Try again.")
     }
+  }
+
+  const handleRemoveTimelineEvent = (eventId: string) => {
+    if (!device) return
+    if (!window.confirm("Remove this timeline entry? This can't be undone.")) return
+    onUpdateDevice(device.id, {
+      repairTimeline: device.repairTimeline.filter((e) => e.id !== eventId),
+    })
   }
 
   return (
@@ -991,7 +1037,13 @@ export function DeviceDrawer({
                   <OverviewTab device={device} editMode={editMode} form={form} onFormChange={handleFormChange} />
                 </TabsContent>
                 <TabsContent value="repair" className="m-0">
-                  <RepairTab device={device} editMode={editMode} form={form} onFormChange={handleFormChange} />
+                  <RepairTab
+                    device={device}
+                    editMode={editMode}
+                    form={form}
+                    onFormChange={handleFormChange}
+                    onRemoveTimelineEvent={handleRemoveTimelineEvent}
+                  />
                 </TabsContent>
                 <TabsContent value="qc" className="m-0">
                   <QcTab device={device} editMode={editMode} form={form} onFormChange={handleFormChange} />
