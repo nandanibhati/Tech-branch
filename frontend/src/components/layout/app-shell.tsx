@@ -480,7 +480,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => setMobileNavOpen(false), [pathname])
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-background">
+    <div className="flex h-dvh w-full overflow-hidden bg-background">
       <div className="hidden h-full lg:flex">
         <Sidebar collapsed={collapsed} />
       </div>

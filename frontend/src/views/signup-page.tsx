@@ -79,7 +79,7 @@ export function SignupPage() {
 
   if (pendingMessage) {
     return (
-      <div className="flex min-h-screen flex-col">
+      <div className="flex min-h-dvh flex-col">
         <div className="grid flex-1 grid-cols-1 lg:grid-cols-2">
           <AuthBrandPanel
             headline={["Smart Refurbishment.", "Better Business."]}
@@ -104,7 +104,7 @@ export function SignupPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-dvh flex-col">
       <div className="grid flex-1 grid-cols-1 lg:grid-cols-2">
         <AuthBrandPanel
           headline={["Smart Refurbishment.", "Better Business."]}

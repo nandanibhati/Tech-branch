@@ -74,7 +74,7 @@ export function LoginPage() {
   }
 
   return (
-    <div className="grid min-h-screen grid-cols-1 lg:grid-cols-2">
+    <div className="grid min-h-dvh grid-cols-1 lg:grid-cols-2">
       <AuthBrandPanel
         headline={["Smart Refurbishment.", "Better Business."]}
         description="Complete lifecycle management for phone refurbishment businesses in one intelligent platform."

@@ -5,7 +5,7 @@ import { ArrowLeft } from "lucide-react"
 
 export function LegalPageShell({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-surface-50 px-6 py-12">
+    <div className="min-h-dvh bg-surface-50 px-6 py-12">
       <div className="mx-auto max-w-2xl rounded-3xl bg-card p-8 shadow-elevated sm:p-10">
         <Link href="/login" className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-600 hover:text-brand-700">
           <ArrowLeft className="size-4" /> Back to sign in
