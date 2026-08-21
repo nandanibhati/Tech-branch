@@ -442,11 +442,8 @@ export function TasksPage() {
                         </TableCell>
                         <TableCell>
                           <Select value={task.status} onValueChange={(v) => handleStatusChange(task, v as TaskStatus)}>
-                            <SelectTrigger
-                              size="sm"
-                              className="h-7 w-fit gap-1.5 rounded-full border-none px-2.5 text-[11px] font-semibold shadow-none"
-                            >
-                              <Badge variant={STATUS_TONE[task.status]} className="border-0 bg-transparent p-0 shadow-none">
+                            <SelectTrigger size="sm" className="h-7 w-fit border-none p-0 shadow-none">
+                              <Badge variant={STATUS_TONE[task.status]} className="rounded-full px-2.5 py-1 text-[11px] font-semibold">
                                 {task.status}
                               </Badge>
                             </SelectTrigger>
