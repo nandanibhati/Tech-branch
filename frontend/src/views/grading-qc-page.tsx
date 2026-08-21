@@ -2,7 +2,10 @@
 
 import { useMemo, useState } from "react"
 
+import { Search } from "lucide-react"
+
 import { Badge } from "@/components/ui/badge"
+import { Input } from "@/components/ui/input"
 import { DeviceImage } from "@/components/stock/device-image"
 import { GradeBadge, StatusChip } from "@/components/stock/device-badges"
 import { DeviceDrawer } from "@/components/stock/device-drawer"
@@ -24,8 +27,16 @@ export function GradingQcPage() {
   const { devices, updateDevice } = useDeviceStore()
   const [drawerDeviceId, setDrawerDeviceId] = useState<string | null>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [search, setSearch] = useState("")
 
-  const pending = useMemo(() => devices.filter((d) => PENDING_STATUSES.includes(d.status)), [devices])
+  const pending = useMemo(() => {
+    const inQueue = devices.filter((d) => PENDING_STATUSES.includes(d.status))
+    const q = search.trim().toLowerCase()
+    if (!q) return inQueue
+    return inQueue.filter((d) =>
+      [d.manufacturer, d.model, d.imei, d.sku].filter(Boolean).join(" ").toLowerCase().includes(q)
+    )
+  }, [devices, search])
 
   const { passCount, failCount, passRate } = useMemo(() => {
     const pass = devices.filter((d) => d.qcResult === "Pass").length
@@ -70,9 +81,19 @@ export function GradingQcPage() {
           </p>
         </div>
 
+        <div className="relative max-w-sm">
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-[15px] -translate-y-1/2 text-surface-400" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by model, IMEI, or SKU…"
+            className="h-9 pl-9"
+          />
+        </div>
+
         {pending.length === 0 ? (
           <p className="rounded-xl border border-surface-200 bg-card p-6 text-center text-sm text-muted-foreground shadow-soft">
-            Nothing pending — every device has been graded and cleared QC.
+            {search.trim() ? "No devices match your search." : "Nothing pending — every device has been graded and cleared QC."}
           </p>
         ) : (
           <div className="flex flex-col gap-2">
