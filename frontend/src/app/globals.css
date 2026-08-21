@@ -251,6 +251,15 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
   }
+  /* html/body never actually scroll in this app — the layout is height-locked
+     (h-dvh + overflow-hidden) and every page's own inner container does the real
+     scrolling instead, so the overscroll-behavior above never touched the element
+     that was actually bouncing. Catches every such container (they all use Tailwind's
+     overflow-y-auto/overflow-auto utilities) without having to touch each page. */
+  [class*="overflow-y-auto"],
+  [class*="overflow-auto"] {
+    overscroll-behavior: contain;
+  }
 }
 
 /* Slim, unobtrusive scrollbars for the data grid and drawer */
