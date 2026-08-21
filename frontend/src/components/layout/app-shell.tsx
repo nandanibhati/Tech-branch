@@ -441,7 +441,7 @@ function MobileBottomNav({ onMore }: { onMore: () => void }) {
   const pathname = usePathname() ?? ""
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-around border-t border-sidebar-border bg-sidebar px-1 pt-1.5 pb-[calc(env(safe-area-inset-bottom)+6px)] lg:hidden">
+    <nav className="flex shrink-0 items-center justify-around border-t border-sidebar-border bg-sidebar px-1 pt-1.5 pb-[calc(env(safe-area-inset-bottom)+6px)] lg:hidden">
       {MOBILE_NAV_ITEMS.map((item) => {
         const active = pathname === item.path || (item.path !== "/" && pathname.startsWith(`${item.path}/`))
         return (
@@ -486,9 +486,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar onToggleSidebar={() => setCollapsed((c) => !c)} />
-        <main className="flex min-h-0 flex-1 flex-col overflow-hidden pb-14 lg:pb-0">{children}</main>
+        <main className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</main>
+        <MobileBottomNav onMore={() => setMobileNavOpen(true)} />
       </div>
-      <MobileBottomNav onMore={() => setMobileNavOpen(true)} />
       <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
         <SheetContent side="left" widthClassName="w-64" showClose={false} className="p-0">
           <Sidebar collapsed={false} />

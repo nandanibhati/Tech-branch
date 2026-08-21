@@ -240,6 +240,10 @@
   }
   html, body {
     height: 100%;
+    /* Stops the page-level elastic "rubber-band" bounce on phones — with the app's own
+       scroll containers nested inside a fixed-height shell, that bounce was the other
+       source of visible jitter around fixed/sticky elements while scrolling. */
+    overscroll-behavior-y: none;
   }
   body {
     background-color: var(--color-background);
