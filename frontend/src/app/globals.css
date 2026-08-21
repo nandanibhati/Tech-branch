@@ -122,6 +122,7 @@
   --animate-fade-in: fade-in 150ms ease-out;
   --animate-scale-in: scale-in 120ms ease-out;
   --animate-slide-in-right: slide-in-right 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-slide-in-left: slide-in-left 220ms cubic-bezier(0.16, 1, 0.3, 1);
   --animate-slide-in-top: slide-in-top 150ms ease-out;
 
   @keyframes fade-in {
@@ -134,6 +135,10 @@
   }
   @keyframes slide-in-right {
     from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+  }
+  @keyframes slide-in-left {
+    from { transform: translateX(-100%); }
     to { transform: translateX(0); }
   }
   @keyframes slide-in-top {
@@ -166,13 +171,30 @@
   --color-brand-50: #1c2a1c;
   --color-brand-100: #24351f;
   --color-brand-200: #2f4429;
+  /* Text sitting on a pastel "-50" chip background (badges, status pills) needs to
+     brighten in step with that background inverting to a near-black tint — the
+     light-mode "-600/-700" shades were tuned to read on a pale background and go
+     muddy/low-contrast on a dark one otherwise. */
+  --color-brand-600: #8fc180;
+  --color-brand-700: #a3d094;
 
   --color-accent-blue-50: #16262a;
+  --color-accent-blue-600: #7fada3;
 
   --color-success-50: #16241a;
+  --color-success-600: #7fc78f;
+  --color-success-700: #98d6a3;
+
   --color-warning-50: #2a2013;
+  --color-warning-600: #e0ad63;
+  --color-warning-700: #e8bd7c;
+
   --color-danger-50: #2a1717;
+  --color-danger-600: #e09a9a;
+  --color-danger-700: #e6acac;
+
   --color-info-50: #16202c;
+  --color-info-600: #9dc0e8;
 
   --color-sidebar: #16141f;
   --color-sidebar-elevated: #1e1c2b;

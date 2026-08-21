@@ -49,6 +49,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { Sheet, SheetContent } from "@/components/ui/sheet"
 
 interface SubNavItem {
   label: string
@@ -377,7 +378,7 @@ function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
       <button
         type="button"
         onClick={onToggleSidebar}
-        className="flex size-9 items-center justify-center rounded-lg text-surface-500 hover:bg-surface-100 hover:text-surface-700"
+        className="hidden size-9 items-center justify-center rounded-lg text-surface-500 hover:bg-surface-100 hover:text-surface-700 lg:flex"
       >
         <Menu className="size-[18px]" />
       </button>
@@ -426,16 +427,73 @@ function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
   )
 }
 
+// A handful of one-tap shortcuts for the phone-width bottom bar — kept role-safe (no
+// admin-only pages) since both Employees and Admins land on this same nav. Everything
+// else lives behind "More", which opens the full sidebar nav as a slide-in drawer.
+const MOBILE_NAV_ITEMS: { label: string; icon: React.ComponentType<{ className?: string }>; path: string }[] = [
+  { label: "Home", icon: LayoutDashboard, path: "/" },
+  { label: "Devices", icon: Boxes, path: "/stock" },
+  { label: "Repair", icon: Wrench, path: "/repair" },
+  { label: "Tasks", icon: CheckSquare, path: "/tasks" },
+]
+
+function MobileBottomNav({ onMore }: { onMore: () => void }) {
+  const pathname = usePathname() ?? ""
+
+  return (
+    <nav className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-around border-t border-sidebar-border bg-sidebar px-1 pt-1.5 pb-[calc(env(safe-area-inset-bottom)+6px)] lg:hidden">
+      {MOBILE_NAV_ITEMS.map((item) => {
+        const active = pathname === item.path || (item.path !== "/" && pathname.startsWith(`${item.path}/`))
+        return (
+          <Link
+            key={item.path}
+            href={item.path}
+            className={cn(
+              "flex min-w-[58px] flex-col items-center gap-1 rounded-xl px-3 py-1.5 text-[10px] font-semibold transition-colors",
+              active ? "text-sidebar-accent" : "text-sidebar-muted"
+            )}
+          >
+            <item.icon className="size-5" />
+            {item.label}
+          </Link>
+        )
+      })}
+      <button
+        type="button"
+        onClick={onMore}
+        className="flex min-w-[58px] flex-col items-center gap-1 rounded-xl px-3 py-1.5 text-[10px] font-semibold text-sidebar-muted transition-colors"
+      >
+        <Menu className="size-5" />
+        More
+      </button>
+    </nav>
+  )
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const pathname = usePathname()
+
+  // Auto-close the mobile drawer on navigation so tapping a link doesn't leave it open
+  // behind the new page.
+  useEffect(() => setMobileNavOpen(false), [pathname])
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-background">
-      <Sidebar collapsed={collapsed} />
+      <div className="hidden h-full lg:flex">
+        <Sidebar collapsed={collapsed} />
+      </div>
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar onToggleSidebar={() => setCollapsed((c) => !c)} />
-        <main className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</main>
+        <main className="flex min-h-0 flex-1 flex-col overflow-hidden pb-14 lg:pb-0">{children}</main>
       </div>
+      <MobileBottomNav onMore={() => setMobileNavOpen(true)} />
+      <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
+        <SheetContent side="left" widthClassName="w-64" showClose={false} className="p-0">
+          <Sidebar collapsed={false} />
+        </SheetContent>
+      </Sheet>
     </div>
   )
 }

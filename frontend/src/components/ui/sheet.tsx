@@ -29,17 +29,22 @@ function SheetContent({
   children,
   showClose = true,
   widthClassName = "w-full sm:max-w-xl",
+  side = "right",
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showClose?: boolean
   widthClassName?: string
+  side?: "left" | "right"
 }) {
   return (
     <SheetPortal>
       <SheetOverlay />
       <DialogPrimitive.Content
         className={cn(
-          "fixed inset-y-0 right-0 z-50 flex flex-col gap-0 border-l border-border bg-card shadow-elevated outline-none animate-slide-in-right",
+          "fixed inset-y-0 z-50 flex flex-col gap-0 bg-card shadow-elevated outline-none",
+          side === "right"
+            ? "right-0 border-l border-border animate-slide-in-right"
+            : "left-0 border-r border-border animate-slide-in-left",
           widthClassName,
           className
         )}
