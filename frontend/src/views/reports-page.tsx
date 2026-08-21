@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { forwardRef, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import {
   Award,
@@ -31,40 +31,36 @@ import {
   type DateRange,
 } from "@/lib/report-metrics"
 
-function ReportCard({ children }: { children: React.ReactNode }) {
-  return <div className="rounded-xl border border-surface-200 bg-card p-4 shadow-soft">{children}</div>
-}
+const ReportCard = forwardRef<HTMLDivElement, { children: React.ReactNode }>(function ReportCard(
+  { children },
+  ref
+) {
+  return (
+    <div ref={ref} className="rounded-xl border border-surface-200 bg-card p-4 shadow-soft scroll-mt-4">
+      {children}
+    </div>
+  )
+})
 
 function CardTitle({ children }: { children: React.ReactNode }) {
   return <h3 className="mb-3 text-sm font-semibold text-surface-900">{children}</h3>
 }
 
-function SalesTab({ devices, range }: { devices: ReturnType<typeof useDeviceStore>["devices"]; range: DateRange }) {
-  const router = useRouter()
-  const report = useMemo(() => computeSalesReport(devices, range), [devices, range])
+// Clicking a summary tile should point at the detail already sitting further down the
+// same report tab, not navigate away from the report entirely.
+function scrollToSection(ref: React.RefObject<HTMLElement | null>) {
+  ref.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+}
 
-  const goToStock = (presetFilters: Record<string, string[]>) => {
-    pushNavState(NAV_STATE_KEYS.presetFilters, presetFilters)
-    router.push("/stock")
-  }
+function SalesTab({ devices, range }: { devices: ReturnType<typeof useDeviceStore>["devices"]; range: DateRange }) {
+  const report = useMemo(() => computeSalesReport(devices, range), [devices, range])
+  const channelSectionRef = useRef<HTMLDivElement>(null)
 
   const tiles: StatTileData[] = [
-    {
-      label: "Total Revenue",
-      value: formatGBP(report.totalRevenue),
-      icon: Wallet,
-      tone: "green",
-      onClick: () => router.push("/sales-orders"),
-    },
-    {
-      label: "Units Sold",
-      value: String(report.unitsSold),
-      icon: ShoppingBag,
-      tone: "blue",
-      onClick: () => goToStock({ status: ["sold"] }),
-    },
+    { label: "Total Revenue", value: formatGBP(report.totalRevenue), icon: Wallet, tone: "green", onClick: () => scrollToSection(channelSectionRef) },
+    { label: "Units Sold", value: String(report.unitsSold), icon: ShoppingBag, tone: "blue", onClick: () => scrollToSection(channelSectionRef) },
     { label: "Avg Sale Price", value: formatGBP(report.avgSalePrice), icon: TrendingUp, tone: "purple" },
-    { label: "Channels", value: String(report.byChannel.length), icon: Boxes, tone: "orange", onClick: () => router.push("/sales-orders") },
+    { label: "Channels", value: String(report.byChannel.length), icon: Boxes, tone: "orange", onClick: () => scrollToSection(channelSectionRef) },
   ]
 
   const exportCsv = () => {
@@ -78,7 +74,7 @@ function SalesTab({ devices, range }: { devices: ReturnType<typeof useDeviceStor
   return (
     <div className="flex flex-col gap-4">
       <StatTileRow tiles={tiles} />
-      <ReportCard>
+      <ReportCard ref={channelSectionRef}>
         <CardTitle>Revenue by Channel</CardTitle>
         <Table>
           <TableHeader>
@@ -150,6 +146,7 @@ function SalesTab({ devices, range }: { devices: ReturnType<typeof useDeviceStor
 function InventoryTab({ devices }: { devices: ReturnType<typeof useDeviceStore>["devices"] }) {
   const router = useRouter()
   const report = useMemo(() => computeInventorySummary(devices), [devices])
+  const breakdownSectionRef = useRef<HTMLDivElement>(null)
 
   const goToStock = (presetFilters: Record<string, string[]>) => {
     pushNavState(NAV_STATE_KEYS.presetFilters, presetFilters)
@@ -157,10 +154,10 @@ function InventoryTab({ devices }: { devices: ReturnType<typeof useDeviceStore>[
   }
 
   const tiles: StatTileData[] = [
-    { label: "Devices in Stock", value: String(report.totalUnits), icon: Boxes, tone: "blue", onClick: () => goToStock({}) },
+    { label: "Devices in Stock", value: String(report.totalUnits), icon: Boxes, tone: "blue", onClick: () => scrollToSection(breakdownSectionRef) },
     { label: "Stock Value", value: formatGBP(report.totalValue), icon: PiggyBank, tone: "green" },
     { label: "Avg Battery Health", value: `${report.avgBatteryHealth.toFixed(0)}%`, icon: PackageCheck, tone: "cyan" },
-    { label: "Manufacturers", value: String(report.byManufacturer.length), icon: Award, tone: "purple" },
+    { label: "Manufacturers", value: String(report.byManufacturer.length), icon: Award, tone: "purple", onClick: () => scrollToSection(breakdownSectionRef) },
   ]
 
   const exportCsv = () => {
@@ -174,7 +171,7 @@ function InventoryTab({ devices }: { devices: ReturnType<typeof useDeviceStore>[
   return (
     <div className="flex flex-col gap-4">
       <StatTileRow tiles={tiles} />
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div ref={breakdownSectionRef} className="scroll-mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
         <ReportCard>
           <CardTitle>By Status</CardTitle>
           <div className="flex flex-col gap-1 text-sm">
@@ -266,14 +263,14 @@ function InventoryTab({ devices }: { devices: ReturnType<typeof useDeviceStore>[
 }
 
 function ProfitLossTab({ devices, range }: { devices: ReturnType<typeof useDeviceStore>["devices"]; range: DateRange }) {
-  const router = useRouter()
   const report = useMemo(() => computeProfitLoss(devices, range), [devices, range])
+  const detailSectionRef = useRef<HTMLDivElement>(null)
 
   const tiles: StatTileData[] = [
-    { label: "Revenue", value: formatGBP(report.totalRevenue), icon: Wallet, tone: "green", onClick: () => router.push("/sales-orders") },
-    { label: "Cost", value: formatGBP(report.totalCost), icon: Boxes, tone: "orange" },
-    { label: "Profit", value: formatGBP(report.totalProfit), icon: TrendingUp, tone: "blue", onClick: () => router.push("/sales-orders") },
-    { label: "Margin", value: `${report.marginPct.toFixed(1)}%`, icon: PiggyBank, tone: "purple" },
+    { label: "Revenue", value: formatGBP(report.totalRevenue), icon: Wallet, tone: "green", onClick: () => scrollToSection(detailSectionRef) },
+    { label: "Cost", value: formatGBP(report.totalCost), icon: Boxes, tone: "orange", onClick: () => scrollToSection(detailSectionRef) },
+    { label: "Profit", value: formatGBP(report.totalProfit), icon: TrendingUp, tone: "blue", onClick: () => scrollToSection(detailSectionRef) },
+    { label: "Margin", value: `${report.marginPct.toFixed(1)}%`, icon: PiggyBank, tone: "purple", onClick: () => scrollToSection(detailSectionRef) },
   ]
 
   const exportCsv = () => {
@@ -294,7 +291,7 @@ function ProfitLossTab({ devices, range }: { devices: ReturnType<typeof useDevic
   return (
     <div className="flex flex-col gap-4">
       <StatTileRow tiles={tiles} />
-      <ReportCard>
+      <ReportCard ref={detailSectionRef}>
         <div className="mb-3 flex items-center justify-between">
           <CardTitle>Profit by Device</CardTitle>
           <Button variant="secondary" size="sm" onClick={exportCsv}>
@@ -340,17 +337,17 @@ function ProfitLossTab({ devices, range }: { devices: ReturnType<typeof useDevic
 }
 
 function RepairPerformanceTab({ devices }: { devices: ReturnType<typeof useDeviceStore>["devices"] }) {
-  const router = useRouter()
   const rows = useMemo(() => computeRepairPerformance(devices), [devices])
+  const detailSectionRef = useRef<HTMLDivElement>(null)
 
   const tiles: StatTileData[] = [
-    { label: "Technicians", value: String(rows.length), icon: Wrench, tone: "purple" },
+    { label: "Technicians", value: String(rows.length), icon: Wrench, tone: "purple", onClick: () => scrollToSection(detailSectionRef) },
     {
       label: "Devices Repaired",
       value: String(rows.reduce((s, r) => s + r.devicesHandled, 0)),
       icon: Boxes,
       tone: "blue",
-      onClick: () => router.push("/repair"),
+      onClick: () => scrollToSection(detailSectionRef),
     },
   ]
 
@@ -372,7 +369,7 @@ function RepairPerformanceTab({ devices }: { devices: ReturnType<typeof useDevic
   return (
     <div className="flex flex-col gap-4">
       <StatTileRow tiles={tiles} columns={4} />
-      <ReportCard>
+      <ReportCard ref={detailSectionRef}>
         <div className="mb-3 flex items-center justify-between">
           <CardTitle>Technician Performance</CardTitle>
           <Button variant="secondary" size="sm" onClick={exportCsv}>

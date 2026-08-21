@@ -21,7 +21,6 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
 import { Textarea } from "@/components/ui/textarea"
-import { ScrollArea } from "@/components/ui/scroll-area"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { DeviceImage } from "@/components/stock/device-image"
@@ -1366,7 +1365,7 @@ export function DeviceDrawer({
                   <TabsTrigger value="sales">Sales</TabsTrigger>
                 </TabsList>
               </div>
-              <ScrollArea className="min-h-0 flex-1">
+              <div className="thin-scrollbar min-h-0 flex-1 overflow-y-auto">
                 <TabsContent value="device" className="m-0">
                   <OverviewTab device={device} editMode={editMode} form={form} onFormChange={handleFormChange} />
                 </TabsContent>
@@ -1393,7 +1392,7 @@ export function DeviceDrawer({
                 <TabsContent value="sales" className="m-0">
                   <SalesTab device={device} editMode={editMode} form={form} onFormChange={handleFormChange} />
                 </TabsContent>
-              </ScrollArea>
+              </div>
             </Tabs>
           </>
         )}

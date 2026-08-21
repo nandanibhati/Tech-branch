@@ -33,6 +33,7 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { buildColumns } from "@/components/stock/columns"
 import { useSettingsStore } from "@/lib/settings-store"
+import { useMediaQuery } from "@/lib/use-media-query"
 import type { Device } from "@/types/device"
 
 const PINNED_LEFT = ["select", "sku", "imei"]
@@ -99,6 +100,10 @@ export function useStockTable({
   const [sorting, setSorting] = useState<SortingState>([])
   const [columnSizing, setColumnSizing] = useState<ColumnSizingState>({})
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 25 })
+  // Pinned columns (checkbox + SKU + IMEI) eat ~310px, which is most of a phone's
+  // viewport — below the desktop breakpoint the whole row scrolls together instead so
+  // there's actually room left to see the rest of the columns.
+  const isNarrowScreen = useMediaQuery("(max-width: 1023px)")
 
   const table = useReactTable({
     data,
@@ -108,7 +113,7 @@ export function useStockTable({
       rowSelection,
       columnVisibility,
       columnSizing,
-      columnPinning: { left: PINNED_LEFT },
+      columnPinning: { left: isNarrowScreen ? [] : PINNED_LEFT },
       pagination,
     },
     getRowId: (row) => row.id,

@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation"
 import { Boxes, PackageCheck, ShieldAlert, ShoppingBag, ShoppingCart, Wrench } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
-import { ScrollArea } from "@/components/ui/scroll-area"
 import { ALERT_ICON, CardHeader, CardShell, STATUS_BADGE } from "@/components/dashboard/dashboard-ui"
 import { OrdersDonut } from "@/components/dashboard/orders-donut"
 import { StatTileRow, type StatTileData } from "@/components/stock/stat-tiles"
@@ -68,7 +67,7 @@ export function EmployeeDashboardPage() {
   const tiles = employeeTiles(devices, goToStock)
 
   return (
-    <ScrollArea className="min-h-0 flex-1">
+    <div className="thin-scrollbar min-h-0 flex-1 overflow-y-auto">
       <div className="flex flex-col gap-5 p-6">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-surface-900">Welcome back! 👋</h1>
@@ -205,6 +204,6 @@ export function EmployeeDashboardPage() {
           </CardShell>
         </div>
       </div>
-    </ScrollArea>
+    </div>
   )
 }

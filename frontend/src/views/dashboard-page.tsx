@@ -6,7 +6,6 @@ import { ArrowRight, Download, Info, Settings2, ShieldAlert, ShoppingBag, Shoppi
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { ScrollArea } from "@/components/ui/scroll-area"
 import { SalesOrdersChart } from "@/components/dashboard/sales-orders-chart"
 import { ALERT_ICON, CardHeader, CardShell, STATUS_BADGE } from "@/components/dashboard/dashboard-ui"
 import { OrdersDonut } from "@/components/dashboard/orders-donut"
@@ -82,7 +81,7 @@ export function DashboardPage() {
   )
 
   return (
-    <ScrollArea className="min-h-0 flex-1">
+    <div className="thin-scrollbar min-h-0 flex-1 overflow-y-auto">
       <div className="flex flex-col gap-5 p-6">
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -261,6 +260,6 @@ export function DashboardPage() {
         onChange={handleTileConfigsChange}
         devices={devices}
       />
-    </ScrollArea>
+    </div>
   )
 }
