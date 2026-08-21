@@ -2,7 +2,7 @@
 
 import { type FormEvent, useMemo, useState } from "react"
 import Link from "next/link"
-import { CheckSquare, ChevronDown, ClipboardList, Pencil, Plus, Trash2, UserRound } from "lucide-react"
+import { CalendarDays, CheckSquare, ChevronDown, ClipboardList, Pencil, Plus, Trash2, UserRound } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -40,10 +40,10 @@ const PRIORITY_DOT: Record<TaskPriority, string> = {
   High: "bg-danger-500",
 }
 
-const PRIORITY_TEXT: Record<TaskPriority, string> = {
-  Low: "text-surface-500",
-  Medium: "text-warning-700",
-  High: "text-danger-600",
+const PRIORITY_PILL: Record<TaskPriority, string> = {
+  Low: "bg-surface-100 text-surface-600",
+  Medium: "bg-warning-50 text-warning-700",
+  High: "bg-danger-50 text-danger-700",
 }
 
 interface FormState {
@@ -75,7 +75,12 @@ const formFromTask = (task: Task): FormState => ({
 
 function PriorityBadge({ priority }: { priority: TaskPriority }) {
   return (
-    <span className={cn("flex items-center gap-1.5 text-[13px] font-medium", PRIORITY_TEXT[priority])}>
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold",
+        PRIORITY_PILL[priority]
+      )}
+    >
       <span className={cn("size-1.5 rounded-full", PRIORITY_DOT[priority])} />
       {priority}
     </span>
@@ -415,35 +420,43 @@ export function TasksPage() {
                     const canRespond = task.assignedToName === user?.fullName
                     return (
                       <TableRow key={task.id}>
-                        <TableCell className="max-w-xs whitespace-normal">
+                        <TableCell className="max-w-xs py-3.5 whitespace-normal">
                           <div className="font-medium text-surface-900">{task.title}</div>
                           {task.description && (
                             <div className="mt-0.5 line-clamp-2 text-xs text-surface-500">{task.description}</div>
                           )}
                         </TableCell>
                         {showAssigneeColumn && (
-                          <TableCell>
-                            <span className="flex items-center gap-1.5 text-surface-700">
-                              <UserRound className="size-3.5 text-surface-400" /> {task.assignedToName}
+                          <TableCell className="py-3.5">
+                            <span className="flex items-center gap-2 text-surface-700">
+                              <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-surface-100">
+                                <UserRound className="size-3.5 text-surface-400" />
+                              </span>
+                              {task.assignedToName}
                             </span>
                           </TableCell>
                         )}
-                        <TableCell>
-                          <span className="text-surface-700">{task.assignedByName}</span>
+                        <TableCell className="py-3.5">
+                          <span className="flex items-center gap-2 text-surface-700">
+                            <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-brand-50">
+                              <UserRound className="size-3.5 text-brand-500" />
+                            </span>
+                            {task.assignedByName}
+                          </span>
                           {task.createdAt && (
-                            <div className="text-xs text-surface-400">{formatDate(task.createdAt)}</div>
+                            <div className="mt-0.5 ml-8 text-xs text-surface-400">{formatDate(task.createdAt)}</div>
                           )}
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="py-3.5">
                           <Badge variant="outline">{task.category}</Badge>
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="py-3.5">
                           <PriorityBadge priority={task.priority} />
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="py-3.5">
                           <Select value={task.status} onValueChange={(v) => handleStatusChange(task, v as TaskStatus)}>
-                            <SelectTrigger size="sm" className="h-7 w-fit border-none p-0 shadow-none">
-                              <Badge variant={STATUS_TONE[task.status]} className="rounded-full px-2.5 py-1 text-[11px] font-semibold">
+                            <SelectTrigger size="sm" className="h-8 w-fit border-none p-0 shadow-none">
+                              <Badge variant={STATUS_TONE[task.status]} className="rounded-full px-3 py-1.5 text-[11px] font-semibold">
                                 {task.status}
                               </Badge>
                             </SelectTrigger>
@@ -454,13 +467,16 @@ export function TasksPage() {
                             </SelectContent>
                           </Select>
                         </TableCell>
-                        <TableCell className="text-surface-600">
-                          {task.dueDate ? formatDate(task.dueDate) : "No due date"}
+                        <TableCell className="py-3.5 text-surface-600">
+                          <span className="flex items-center gap-1.5">
+                            <CalendarDays className="size-3.5 text-surface-400" />
+                            {task.dueDate ? formatDate(task.dueDate) : "No due date"}
+                          </span>
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="py-3.5">
                           <NoteCell task={task} canRespond={canRespond} onSave={(note) => handleSaveNote(task, note)} />
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="py-3.5 text-right">
                           <div className="flex items-center justify-end gap-1">
                             {canManage && (
                               <Button variant="ghost" size="icon" title="Edit" onClick={() => openEdit(task)}>
@@ -513,15 +529,15 @@ export function TasksPage() {
                       const canRespond = task.assignedToName === user?.fullName
                       return (
                         <TableRow key={task.id}>
-                          <TableCell className="max-w-xs whitespace-normal text-surface-500">{task.title}</TableCell>
-                          {showAssigneeColumn && <TableCell className="text-surface-500">{task.assignedToName}</TableCell>}
-                          <TableCell>
+                          <TableCell className="max-w-xs py-3 whitespace-normal text-surface-500">{task.title}</TableCell>
+                          {showAssigneeColumn && <TableCell className="py-3 text-surface-500">{task.assignedToName}</TableCell>}
+                          <TableCell className="py-3">
                             <Badge variant="outline">{task.category}</Badge>
                           </TableCell>
-                          <TableCell>
+                          <TableCell className="py-3">
                             <NoteCell task={task} canRespond={canRespond} onSave={(note) => handleSaveNote(task, note)} />
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="py-3 text-right">
                             <div className="flex items-center justify-end gap-1">
                               <Button
                                 variant="ghost"
