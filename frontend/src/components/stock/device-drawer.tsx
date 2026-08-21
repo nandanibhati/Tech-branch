@@ -33,6 +33,7 @@ import {
   WarrantyBadge,
 } from "@/components/stock/device-badges"
 import { addDaysFromToday, dwfState } from "@/lib/dwf"
+import { useOrderStore } from "@/lib/order-store"
 import { useSettingsStore } from "@/lib/settings-store"
 import {
   statusLabel,
@@ -647,6 +648,18 @@ function ChecklistPassFailButtons({
 
 const QC_RESULT_OPTIONS: EditableFields["qcResult"][] = ["Pending", "Pass", "Fail"]
 
+// Once a device has cleared QC into Ready to List (or moved further along the sale
+// pipeline), checklist/QC-result edits must never pull its status backward — it should
+// never re-enter the Grading & QC queue even if every check is later marked failed.
+const QC_LOCKED_STATUSES: Device["status"][] = [
+  "ready_to_list",
+  "ready_to_restock",
+  "listed",
+  "reserved",
+  "sold",
+  "returned",
+]
+
 function QcTab({
   device,
   editMode,
@@ -703,7 +716,9 @@ function QcTab({
                   onFormChange("qcResult", v as EditableFields["qcResult"])
                   // A device that just passed QC is ready to move on — save a manual status
                   // change for the common case (mid-repair/other special-cased devices).
-                  if (v === "Pass") onFormChange("status", "ready_to_list")
+                  // Skip once the device is already past QC (Ready to List or later) so this
+                  // never drags a listed/sold device back to Ready to List.
+                  if (v === "Pass" && !QC_LOCKED_STATUSES.includes(device.status)) onFormChange("status", "ready_to_list")
                 }}
               >
                 <SelectTrigger id="edit-qc-result" className="w-full"><SelectValue /></SelectTrigger>
@@ -730,7 +745,7 @@ function QcTab({
                   onClick={() => {
                     onFormChange("qcChecklist", form.qcChecklist.map((item) => ({ ...item, passed: true })))
                     onFormChange("qcResult", "Pass")
-                    onFormChange("status", "ready_to_list")
+                    if (!QC_LOCKED_STATUSES.includes(device.status)) onFormChange("status", "ready_to_list")
                   }}
                 >
                   Mark All Pass
@@ -739,7 +754,11 @@ function QcTab({
                   type="button"
                   size="sm"
                   variant="outline"
-                  onClick={() => onFormChange("qcChecklist", form.qcChecklist.map((item) => ({ ...item, passed: false })))}
+                  onClick={() => {
+                    onFormChange("qcChecklist", form.qcChecklist.map((item) => ({ ...item, passed: false })))
+                    onFormChange("qcResult", "Fail")
+                    if (!QC_LOCKED_STATUSES.includes(device.status)) onFormChange("status", "qc_failed")
+                  }}
                 >
                   Mark All Fail
                 </Button>
@@ -988,6 +1007,7 @@ export function DeviceDrawer({
   onUpdateDevice: (id: string, patch: Partial<Device>) => Promise<boolean>
 }) {
   const { settings } = useSettingsStore()
+  const { addOrder } = useOrderStore()
   const [tab, setTab] = useState(initialTab)
   const [editMode, setEditMode] = useState(false)
   const [form, setForm] = useState<EditableFields | null>(null)
@@ -1116,6 +1136,40 @@ export function DeviceDrawer({
       trackingNumber: form.trackingNumber.trim() || undefined,
       returnDetails: form.returnDetails.trim() || undefined,
     })
+
+    // A device newly marked Sold (not already Sold before this save) auto-logs into
+    // Sales & Orders — best-effort: a failure here shouldn't block the device save itself.
+    if (ok && form.status === "sold" && device.status !== "sold") {
+      const sellingPrice = Number(form.salePrice) || 0
+      const costPrice = Number(form.purchasePrice) || 0
+      try {
+        await addOrder({
+          id: crypto.randomUUID(),
+          site: form.soldTo || "Manual Sale",
+          orderId: device.sku,
+          sku: device.sku,
+          product: `${form.manufacturer.trim() || device.manufacturer} ${form.model.trim() || device.model}`,
+          date: form.dateSold || new Date().toISOString().slice(0, 10),
+          employeeName: form.enteredBy.trim() || undefined,
+          status: "Delivered",
+          quantity: 1,
+          sellingPrice,
+          costPrice,
+          ebayFee: 0,
+          adFee: 0,
+          deliveryCost: 0,
+          revenue: sellingPrice,
+          profit: sellingPrice - costPrice,
+          margin: sellingPrice > 0 ? Number((((sellingPrice - costPrice) / sellingPrice) * 100).toFixed(2)) : 0,
+          trackingNo: form.trackingNumber.trim() || undefined,
+          courierScanned: "No",
+          notes: form.customerName.trim() ? `Customer: ${form.customerName.trim()}` : undefined,
+        })
+      } catch (err) {
+        console.error("Failed to auto-log order for sold device:", err)
+      }
+    }
+
     setSaving(false)
     if (ok) {
       setEditMode(false)
@@ -1133,10 +1187,13 @@ export function DeviceDrawer({
 
   const handleBulkChecklistChange = (passed: boolean) => {
     if (!device) return
+    const locked = QC_LOCKED_STATUSES.includes(device.status)
     onUpdateDevice(device.id, {
       qcChecklist: device.qcChecklist.map((item) => ({ ...item, passed })),
-      // A device that just passed QC is ready to move on.
-      ...(passed ? { qcResult: "Pass" as const, status: "ready_to_list" as const } : {}),
+      qcResult: passed ? "Pass" : "Fail",
+      // A device that just passed/failed QC moves on — but never once it's already past
+      // QC (Ready to List or later), so this can't drag it back into the QC queue.
+      ...(locked ? {} : { status: passed ? ("ready_to_list" as const) : ("qc_failed" as const) }),
     })
   }
 

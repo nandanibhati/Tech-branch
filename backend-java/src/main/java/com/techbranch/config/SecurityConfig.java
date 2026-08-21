@@ -39,6 +39,10 @@ public class SecurityConfig {
         .authorizeHttpRequests(auth -> auth
             .requestMatchers("/api/auth/pending/**").hasRole("ADMIN")
             .requestMatchers("/api/purchase-orders/**").hasRole("ADMIN")
+            // Any authenticated staff member can log a sale (auto-created when a device's
+            // sale details are saved) — but only admins can read/edit/delete the Sales &
+            // Orders ledger itself, since it exposes revenue/profit figures.
+            .requestMatchers(HttpMethod.POST, "/api/orders").permitAll()
             .requestMatchers("/api/orders/**").hasRole("ADMIN")
             // Reading settings/employees is needed broadly (repair grouping, manual entry
             // defaults, dashboard, task assignment) so every authenticated staff member can
