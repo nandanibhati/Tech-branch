@@ -182,7 +182,7 @@ export function TemplatesPage() {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       <div className="flex flex-col gap-5 p-6">
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-surface-900">Templates</h1>
             <p className="mt-0.5 text-sm text-muted-foreground">

@@ -37,6 +37,11 @@ import { useMediaQuery } from "@/lib/use-media-query"
 import type { Device } from "@/types/device"
 
 const PINNED_LEFT = ["select", "sku", "imei"]
+// On phones, pinning all three eats ~310px of a ~390px screen, leaving almost nothing
+// to actually see while scrolling — pin only the checkbox + SKU so there's still an
+// anchor column (avoids the "everything drifts together, nothing stays put" feeling of
+// no pinning at all) without swallowing most of the viewport.
+const PINNED_LEFT_NARROW = ["select", "sku"]
 
 export type Density = "comfortable" | "compact"
 
@@ -113,7 +118,7 @@ export function useStockTable({
       rowSelection,
       columnVisibility,
       columnSizing,
-      columnPinning: { left: isNarrowScreen ? [] : PINNED_LEFT },
+      columnPinning: { left: isNarrowScreen ? PINNED_LEFT_NARROW : PINNED_LEFT },
       pagination,
     },
     getRowId: (row) => row.id,
@@ -277,7 +282,7 @@ function PaginationBar({ table }: { table: ReturnType<typeof useStockTable> }) {
   const to = Math.min(total, (pageIndex + 1) * pageSize)
 
   return (
-    <div className="flex items-center justify-between border-t border-surface-200 bg-surface-50/60 px-4 py-2.5 text-sm text-muted-foreground">
+    <div className="flex flex-col gap-2 border-t border-surface-200 bg-surface-50/60 px-4 py-2.5 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
       <span>
         Showing <span className="font-medium text-foreground">{from}–{to}</span> of{" "}
         <span className="font-medium text-foreground">{total}</span> devices
