@@ -119,7 +119,7 @@ export const DEVICE_STATUS_META: Record<
   { label: string; tone: "neutral" | "info" | "warning" | "success" | "danger" | "brand" }
 > = {
   intake: { label: "Intake", tone: "neutral" },
-  testing: { label: "Testing", tone: "info" },
+  testing: { label: "Awaiting Inspection", tone: "info" },
   awaiting_repair: { label: "Awaiting Repair", tone: "warning" },
   in_repair: { label: "Internal Repair", tone: "warning" },
   ready_for_data_wipe: { label: "Ready for Data Wipe", tone: "info" },

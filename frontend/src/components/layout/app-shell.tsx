@@ -11,6 +11,7 @@ import {
   CheckSquare,
   ChevronDown,
   ChevronRight,
+  ClipboardCheck,
   FilePlus,
   FileText,
   LayoutDashboard,
@@ -19,8 +20,6 @@ import {
   MessageSquareText,
   Moon,
   NotebookPen,
-  PackageCheck,
-  PackagePlus,
   PackageSearch,
   Receipt,
   Search,
@@ -73,12 +72,20 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Manual Entry", icon: FilePlus, path: "/stock/new" },
   { label: "IMEI Lookup", icon: Search, path: "/stock/imei-lookup" },
   { label: "Purchase", icon: ShoppingCart, path: "/purchase", roles: ["admin"] },
-  { label: "Grading & QC", icon: Award, path: "/grading" },
+  { label: "Awaiting Inspection", icon: ClipboardCheck, path: "/awaiting-inspection" },
   { label: "Repair", icon: Wrench, path: "/repair" },
+  { label: "Grading & QC", icon: Award, path: "/grading" },
+  {
+    label: "Data Wipe",
+    icon: Timer,
+    path: "/data-wipe",
+    children: [
+      { label: "Ready to List", path: "/ready-to-list" },
+      { label: "Ready to Restock", path: "/ready-to-restock" },
+      { label: "Listed", path: "/listed" },
+    ],
+  },
   { label: "Parts Inventory", icon: PackageSearch, path: "/parts" },
-  { label: "Data Wipe", icon: Timer, path: "/data-wipe" },
-  { label: "Ready to List", icon: PackageCheck, path: "/ready-to-list" },
-  { label: "Ready to Restock", icon: PackagePlus, path: "/ready-to-restock" },
   { label: "eBay Integration", icon: ShoppingBag },
   { label: "Sales & Orders", icon: Receipt, path: "/sales-orders", roles: ["admin"] },
   { label: "Templates", icon: MessageSquareText, path: "/templates" },
@@ -164,33 +171,42 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
               active ? "text-white" : "text-sidebar-muted/70 group-hover:text-sidebar-foreground"
             )
 
-            const rowContent = (
+            const mainContent = (
               <>
                 <item.icon className={iconClassName} />
                 {!collapsed && <span className="truncate">{item.label}</span>}
-                {!collapsed && hasChildren && (
-                  <ChevronDown className={cn("ml-auto size-3.5 shrink-0 transition-transform", isOpen && "rotate-180")} />
-                )}
               </>
             )
+            const mainClassName = "flex min-w-0 flex-1 items-center gap-2.5 outline-none"
 
             return (
               <div key={item.label}>
-                {item.path && !hasChildren ? (
-                  <Link href={item.path} className={itemClassName} style={itemStyle} title={collapsed ? item.label : undefined}>
-                    {rowContent}
-                  </Link>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => hasChildren && toggleExpanded(item.label)}
-                    className={itemClassName}
-                    style={itemStyle}
-                    title={collapsed ? item.label : undefined}
-                  >
-                    {rowContent}
-                  </button>
-                )}
+                <div className={itemClassName} style={itemStyle}>
+                  {item.path ? (
+                    <Link href={item.path} className={mainClassName} title={collapsed ? item.label : undefined}>
+                      {mainContent}
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => hasChildren && toggleExpanded(item.label)}
+                      className={mainClassName}
+                      title={collapsed ? item.label : undefined}
+                    >
+                      {mainContent}
+                    </button>
+                  )}
+                  {!collapsed && hasChildren && (
+                    <button
+                      type="button"
+                      onClick={() => toggleExpanded(item.label)}
+                      className="shrink-0 rounded p-0.5 hover:bg-white/10"
+                      title={isOpen ? "Collapse" : "Expand"}
+                    >
+                      <ChevronDown className={cn("size-3.5 shrink-0 transition-transform", isOpen && "rotate-180")} />
+                    </button>
+                  )}
+                </div>
 
                 {!collapsed && hasChildren && isOpen && (
                   <div className="mt-0.5 mb-1 ml-[27px] flex flex-col gap-0.5 border-l border-sidebar-border pl-3.5">
