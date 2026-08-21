@@ -70,14 +70,14 @@ export function StockToolbar({
 
   return (
     <div className="flex flex-col gap-4 border-b border-surface-200 bg-card px-6 py-5">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-surface-900">Stock List</h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
             Manage every device throughout its refurbishment lifecycle.
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <input
             ref={fileInputRef}
             type="file"

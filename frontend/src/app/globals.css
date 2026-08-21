@@ -260,6 +260,16 @@
   [class*="overflow-auto"] {
     overscroll-behavior: contain;
   }
+  /* Safety net: a page-level scroll container (overflow-y-auto) should never itself
+     scroll sideways — only specific components (the stock table, wrapped separately in
+     their own overflow-auto/overflow-x-auto container) are meant to. Without this, any
+     single oversized child anywhere on a page (an unwrapped button row, a legend that
+     doesn't truncate, etc.) drags the *entire* page into horizontal scroll instead of
+     just clipping at that one spot — which is what made pages feel "draggable anywhere"
+     on phones instead of just showing a layout bug in one place. */
+  [class*="overflow-y-auto"] {
+    overflow-x: hidden;
+  }
 }
 
 /* Slim, unobtrusive scrollbars for the data grid and drawer */

@@ -58,7 +58,7 @@ export function OrdersDonut({
   })
 
   return (
-    <div className="flex items-center gap-6">
+    <div className="flex min-w-0 items-center gap-6">
       <div className="relative shrink-0">
         <svg viewBox={`0 0 ${SIZE} ${SIZE}`} width={168} height={168}>
           {segments.map((seg, i) => (
@@ -83,7 +83,7 @@ export function OrdersDonut({
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col gap-2">
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
         {segments.map((seg, i) => (
           <div
             key={seg.label}
@@ -94,11 +94,11 @@ export function OrdersDonut({
             onPointerEnter={() => setHovered(i)}
             onPointerLeave={() => setHovered(null)}
           >
-            <span className="flex items-center gap-2 text-surface-600">
+            <span className="flex min-w-0 items-center gap-2 text-surface-600">
               <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: seg.color }} />
-              {seg.label}
+              <span className="truncate">{seg.label}</span>
             </span>
-            <span className="font-medium text-surface-800 tabular-nums">
+            <span className="shrink-0 font-medium text-surface-800 tabular-nums">
               {legendValue === "count" ? seg.value : `${seg.pct.toFixed(1)}%`}
             </span>
           </div>
