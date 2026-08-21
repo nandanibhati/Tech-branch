@@ -2,12 +2,13 @@
 
 import { type FormEvent, useMemo, useState } from "react"
 import Link from "next/link"
-import { CheckSquare, ClipboardList, Plus, Trash2, UserRound } from "lucide-react"
+import { CheckSquare, ChevronDown, ClipboardList, Pencil, Plus, Trash2, UserRound } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
@@ -25,7 +26,7 @@ import { useAuth } from "@/lib/auth-store"
 import { useEmployeeStore } from "@/lib/employee-store"
 import { useTaskStore } from "@/lib/task-store"
 import { cn } from "@/lib/utils"
-import type { Task, TaskPriority, TaskStatus } from "@/types/task"
+import { TASK_CATEGORIES, type Task, type TaskCategory, type TaskPriority, type TaskStatus } from "@/types/task"
 
 const STATUS_TONE: Record<TaskStatus, "default" | "warning" | "success"> = {
   Pending: "default",
@@ -50,6 +51,7 @@ interface FormState {
   description: string
   assignedToId: string
   priority: TaskPriority
+  category: TaskCategory
   dueDate: string
 }
 
@@ -58,7 +60,17 @@ const emptyForm = (defaultAssigneeId: string): FormState => ({
   description: "",
   assignedToId: defaultAssigneeId,
   priority: "Medium",
+  category: "General",
   dueDate: "",
+})
+
+const formFromTask = (task: Task): FormState => ({
+  title: task.title,
+  description: task.description ?? "",
+  assignedToId: task.assignedToId,
+  priority: task.priority,
+  category: task.category,
+  dueDate: task.dueDate ?? "",
 })
 
 function PriorityBadge({ priority }: { priority: TaskPriority }) {
@@ -67,6 +79,55 @@ function PriorityBadge({ priority }: { priority: TaskPriority }) {
       <span className={cn("size-1.5 rounded-full", PRIORITY_DOT[priority])} />
       {priority}
     </span>
+  )
+}
+
+function NoteCell({
+  task,
+  canRespond,
+  onSave,
+}: {
+  task: Task
+  canRespond: boolean
+  onSave: (note: string) => void
+}) {
+  const [draft, setDraft] = useState(task.responseNote ?? "")
+
+  if (!canRespond) {
+    return task.responseNote ? (
+      <span className="line-clamp-2 max-w-[160px] text-xs text-surface-500">{task.responseNote}</span>
+    ) : (
+      <span className="text-xs text-surface-300">—</span>
+    )
+  }
+
+  return (
+    <Popover onOpenChange={(open) => open && setDraft(task.responseNote ?? "")}>
+      <PopoverTrigger asChild>
+        <Button variant="ghost" size="sm" className="h-7 px-2 text-xs">
+          {task.responseNote ? (
+            <span className="line-clamp-1 max-w-[140px]">{task.responseNote}</span>
+          ) : (
+            <span className="text-surface-400">Add note</span>
+          )}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-72" onClick={(e) => e.stopPropagation()}>
+        <Label className="text-[11px] font-medium tracking-wide text-surface-400 uppercase">
+          Note back to {task.assignedByName}
+        </Label>
+        <Textarea
+          className="mt-1.5"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          rows={3}
+          placeholder="e.g. Done, but needed a replacement screen"
+        />
+        <Button size="sm" className="mt-2 w-full" onClick={() => onSave(draft)}>
+          Save Note
+        </Button>
+      </PopoverContent>
+    </Popover>
   )
 }
 
@@ -85,8 +146,11 @@ export function TasksPage() {
   // (null = an overview of everyone, unfiltered).
   const [employeeTab, setEmployeeTab] = useState<"assignedToMe" | "assignedByMe">("assignedToMe")
   const [focusedEmployeeName, setFocusedEmployeeName] = useState<string | null>(null)
+  const [categoryFilter, setCategoryFilter] = useState<TaskCategory | "all">("all")
+  const [completedOpen, setCompletedOpen] = useState(false)
 
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [editingTaskId, setEditingTaskId] = useState<string | null>(null)
   const [form, setForm] = useState<FormState>(emptyForm(activeEmployees[0]?.id ?? ""))
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -95,7 +159,15 @@ export function TasksPage() {
     setForm((prev) => ({ ...prev, [key]: value }))
 
   const openAdd = () => {
+    setEditingTaskId(null)
     setForm(emptyForm(activeEmployees[0]?.id ?? ""))
+    setFormError(null)
+    setSheetOpen(true)
+  }
+
+  const openEdit = (task: Task) => {
+    setEditingTaskId(task.id)
+    setForm(formFromTask(task))
     setFormError(null)
     setSheetOpen(true)
   }
@@ -111,21 +183,35 @@ export function TasksPage() {
 
     setSubmitting(true)
     try {
-      await addTask({
-        id: crypto.randomUUID(),
-        title,
-        description: form.description.trim() || undefined,
-        assignedToId: assignee.id,
-        assignedToName: assignee.name,
-        assignedByName: user?.fullName ?? "Someone",
-        dueDate: form.dueDate || undefined,
-        status: "Pending",
-        priority: form.priority,
-      })
-      notify(`Task assigned to ${assignee.name}.`)
+      if (editingTaskId) {
+        await updateTask(editingTaskId, {
+          title,
+          description: form.description.trim() || undefined,
+          assignedToId: assignee.id,
+          assignedToName: assignee.name,
+          dueDate: form.dueDate || undefined,
+          priority: form.priority,
+          category: form.category,
+        })
+        notify(`${title} updated.`)
+      } else {
+        await addTask({
+          id: crypto.randomUUID(),
+          title,
+          description: form.description.trim() || undefined,
+          assignedToId: assignee.id,
+          assignedToName: assignee.name,
+          assignedByName: user?.fullName ?? "Someone",
+          dueDate: form.dueDate || undefined,
+          status: "Pending",
+          priority: form.priority,
+          category: form.category,
+        })
+        notify(`Task assigned to ${assignee.name}.`)
+      }
       setSheetOpen(false)
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Failed to create task.")
+      setFormError(err instanceof Error ? err.message : "Failed to save task.")
     } finally {
       setSubmitting(false)
     }
@@ -136,6 +222,15 @@ export function TasksPage() {
       await updateTask(task.id, { status })
     } catch (err) {
       notify(err instanceof Error ? err.message : "Failed to update task.", "info")
+    }
+  }
+
+  const handleSaveNote = async (task: Task, note: string) => {
+    try {
+      await updateTask(task.id, { responseNote: note.trim() || undefined })
+      notify("Note saved.")
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Failed to save note.", "info")
     }
   }
 
@@ -161,14 +256,21 @@ export function TasksPage() {
     return counts
   }, [tasks])
 
-  const visibleTasks = useMemo(() => {
-    if (isAdmin) {
-      return focusedEmployeeName ? tasks.filter((t) => t.assignedToName === focusedEmployeeName) : tasks
-    }
-    return employeeTab === "assignedToMe"
-      ? tasks.filter((t) => t.assignedToName === user?.fullName)
-      : tasks.filter((t) => t.assignedByName === user?.fullName)
-  }, [isAdmin, tasks, focusedEmployeeName, employeeTab, user?.fullName])
+  const scopedTasks = useMemo(() => {
+    const base = isAdmin
+      ? focusedEmployeeName
+        ? tasks.filter((t) => t.assignedToName === focusedEmployeeName)
+        : tasks
+      : employeeTab === "assignedToMe"
+        ? tasks.filter((t) => t.assignedToName === user?.fullName)
+        : tasks.filter((t) => t.assignedByName === user?.fullName)
+    return categoryFilter === "all" ? base : base.filter((t) => t.category === categoryFilter)
+  }, [isAdmin, tasks, focusedEmployeeName, employeeTab, user?.fullName, categoryFilter])
+
+  // Completed tasks move out of the main list into a collapsed "Completed" section below,
+  // so they don't clutter the working view once they're done.
+  const visibleTasks = useMemo(() => scopedTasks.filter((t) => t.status !== "Done"), [scopedTasks])
+  const completedTasks = useMemo(() => scopedTasks.filter((t) => t.status === "Done"), [scopedTasks])
 
   const showAssigneeColumn = isAdmin && focusedEmployeeName === null
 
@@ -270,6 +372,18 @@ export function TasksPage() {
           </div>
         )}
 
+        <div className="flex items-center gap-2">
+          <Select value={categoryFilter} onValueChange={(v) => setCategoryFilter(v as TaskCategory | "all")}>
+            <SelectTrigger size="sm" className="w-[150px]"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Categories</SelectItem>
+              {TASK_CATEGORIES.map((c) => (
+                <SelectItem key={c} value={c}>{c}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
         {visibleTasks.length === 0 ? (
           <div className="flex flex-col items-center gap-2 rounded-xl border border-surface-200 bg-card p-12 text-center shadow-soft">
             <CheckSquare className="size-8 text-surface-300" />
@@ -281,21 +395,24 @@ export function TasksPage() {
         ) : (
           <div className="flex flex-col overflow-hidden rounded-xl border border-surface-200 bg-card shadow-soft">
             <div className="thin-scrollbar overflow-auto">
-              <Table className="min-w-[900px] table-auto">
+              <Table className="min-w-[1050px] table-auto">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Task</TableHead>
                     {showAssigneeColumn && <TableHead>Assigned To</TableHead>}
                     <TableHead>Assigned By</TableHead>
+                    <TableHead>Category</TableHead>
                     <TableHead>Priority</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Due Date</TableHead>
+                    <TableHead>Note</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {visibleTasks.map((task) => {
                     const canManage = isAdmin || task.assignedByName === user?.fullName
+                    const canRespond = task.assignedToName === user?.fullName
                     return (
                       <TableRow key={task.id}>
                         <TableCell className="max-w-xs whitespace-normal">
@@ -316,6 +433,9 @@ export function TasksPage() {
                           {task.createdAt && (
                             <div className="text-xs text-surface-400">{formatDate(task.createdAt)}</div>
                           )}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline">{task.category}</Badge>
                         </TableCell>
                         <TableCell>
                           <PriorityBadge priority={task.priority} />
@@ -340,12 +460,22 @@ export function TasksPage() {
                         <TableCell className="text-surface-600">
                           {task.dueDate ? formatDate(task.dueDate) : "No due date"}
                         </TableCell>
+                        <TableCell>
+                          <NoteCell task={task} canRespond={canRespond} onSave={(note) => handleSaveNote(task, note)} />
+                        </TableCell>
                         <TableCell className="text-right">
-                          {canManage && (
-                            <Button variant="ghost" size="icon" title="Delete" onClick={() => handleDelete(task)}>
-                              <Trash2 className="size-4 text-danger-600" />
-                            </Button>
-                          )}
+                          <div className="flex items-center justify-end gap-1">
+                            {canManage && (
+                              <Button variant="ghost" size="icon" title="Edit" onClick={() => openEdit(task)}>
+                                <Pencil className="size-4" />
+                              </Button>
+                            )}
+                            {canManage && (
+                              <Button variant="ghost" size="icon" title="Delete" onClick={() => handleDelete(task)}>
+                                <Trash2 className="size-4 text-danger-600" />
+                              </Button>
+                            )}
+                          </div>
                         </TableCell>
                       </TableRow>
                     )
@@ -355,14 +485,81 @@ export function TasksPage() {
             </div>
           </div>
         )}
+
+        {completedTasks.length > 0 && (
+          <div className="rounded-xl border border-surface-200 bg-card shadow-soft">
+            <button
+              type="button"
+              onClick={() => setCompletedOpen((o) => !o)}
+              className="flex w-full items-center justify-between px-4 py-3 text-left"
+            >
+              <span className="text-sm font-semibold text-surface-700">
+                Completed ({completedTasks.length})
+              </span>
+              <ChevronDown className={cn("size-4 text-surface-400 transition-transform", completedOpen && "rotate-180")} />
+            </button>
+            {completedOpen && (
+              <div className="thin-scrollbar overflow-auto border-t border-surface-200">
+                <Table className="min-w-[900px] table-auto">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Task</TableHead>
+                      {showAssigneeColumn && <TableHead>Assigned To</TableHead>}
+                      <TableHead>Category</TableHead>
+                      <TableHead>Note</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {completedTasks.map((task) => {
+                      const canManage = isAdmin || task.assignedByName === user?.fullName
+                      const canRespond = task.assignedToName === user?.fullName
+                      return (
+                        <TableRow key={task.id}>
+                          <TableCell className="max-w-xs whitespace-normal text-surface-500">{task.title}</TableCell>
+                          {showAssigneeColumn && <TableCell className="text-surface-500">{task.assignedToName}</TableCell>}
+                          <TableCell>
+                            <Badge variant="outline">{task.category}</Badge>
+                          </TableCell>
+                          <TableCell>
+                            <NoteCell task={task} canRespond={canRespond} onSave={(note) => handleSaveNote(task, note)} />
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <div className="flex items-center justify-end gap-1">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-7 text-xs"
+                                onClick={() => handleStatusChange(task, "Pending")}
+                              >
+                                Reopen
+                              </Button>
+                              {canManage && (
+                                <Button variant="ghost" size="icon" title="Delete" onClick={() => handleDelete(task)}>
+                                  <Trash2 className="size-4 text-danger-600" />
+                                </Button>
+                              )}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      )
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
         <SheetContent widthClassName="w-full sm:max-w-md">
           <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
             <SheetHeader>
-              <SheetTitle>New Task</SheetTitle>
-              <SheetDescription>Assign something to a teammate.</SheetDescription>
+              <SheetTitle>{editingTaskId ? "Edit Task" : "New Task"}</SheetTitle>
+              <SheetDescription>
+                {editingTaskId ? "Update this task's details." : "Assign something to a teammate."}
+              </SheetDescription>
             </SheetHeader>
             <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-6 py-5">
               <div className="flex flex-col gap-1.5">
@@ -399,14 +596,27 @@ export function TasksPage() {
                   </Select>
                 </div>
               </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="taskDueDate">Due Date</Label>
-                <Input
-                  id="taskDueDate"
-                  type="date"
-                  value={form.dueDate}
-                  onChange={(e) => set("dueDate", e.target.value)}
-                />
+              <div className="grid grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="taskCategory">Category</Label>
+                  <Select value={form.category} onValueChange={(v) => set("category", v as TaskCategory)}>
+                    <SelectTrigger id="taskCategory" className="w-full"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {TASK_CATEGORIES.map((c) => (
+                        <SelectItem key={c} value={c}>{c}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="taskDueDate">Due Date</Label>
+                  <Input
+                    id="taskDueDate"
+                    type="date"
+                    value={form.dueDate}
+                    onChange={(e) => set("dueDate", e.target.value)}
+                  />
+                </div>
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="taskDescription">Description</Label>
@@ -423,7 +633,7 @@ export function TasksPage() {
             <SheetFooter>
               <Button type="button" variant="secondary" onClick={() => setSheetOpen(false)}>Cancel</Button>
               <Button type="submit" disabled={submitting}>
-                {submitting ? "Assigning…" : "Assign Task"}
+                {submitting ? "Saving…" : editingTaskId ? "Save Changes" : "Assign Task"}
               </Button>
             </SheetFooter>
           </form>

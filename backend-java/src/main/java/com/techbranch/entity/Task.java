@@ -44,6 +44,12 @@ public class Task {
   @Column(nullable = false)
   private String priority = "Medium";
 
+  @Column(nullable = false)
+  private String category = "General";
+
+  @Column(name = "response_note")
+  private String responseNote;
+
   @CreationTimestamp
   @Column(name = "created_at", nullable = false, updatable = false)
   private Instant createdAt;

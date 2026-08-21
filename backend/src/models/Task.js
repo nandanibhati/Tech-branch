@@ -13,6 +13,12 @@ const TaskSchema = new Schema(
     dueDate: String,
     status: { type: String, enum: ["Pending", "In Progress", "Done"], default: "Pending" },
     priority: { type: String, enum: ["Low", "Medium", "High"], default: "Medium" },
+    category: {
+      type: String,
+      enum: ["General", "Reminders", "Deadlines", "eBay", "Other"],
+      default: "General",
+    },
+    responseNote: String,
   },
   {
     timestamps: true,
