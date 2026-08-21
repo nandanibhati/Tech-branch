@@ -142,7 +142,7 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
       </div>
 
       <nav className="thin-scrollbar flex-1 overflow-y-auto px-3 py-4">
-        <div className="flex flex-col gap-0.5">
+        <div className="flex flex-col gap-1.5">
           {navItems.map((item) => {
             const hasChildren = !!item.children?.length
             const childActive = item.children?.some((c) => c.path !== undefined && pathname === c.path)
@@ -154,7 +154,7 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
             const isOpen = expanded.has(item.label)
 
             const itemClassName = cn(
-              "group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] font-medium transition-colors",
+              "group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-[13.5px] font-medium transition-colors",
               active
                 ? "text-white shadow-[0_4px_14px_-4px_rgba(20,41,29,0.55)]"
                 : item.path
