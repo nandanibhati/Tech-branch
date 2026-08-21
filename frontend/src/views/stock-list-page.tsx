@@ -72,8 +72,12 @@ export function StockListPage() {
   const router = useRouter()
   const { devices: allDevices, updateDevice, bulkUpdateDevices, removeDevices, importDevices } = useDeviceStore()
   const { settings } = useSettingsStore()
-  // Devices marked "Parts Only" move to Parts Inventory instead of staying in the sellable stock list.
-  const devices = useMemo(() => allDevices.filter((d) => d.status !== "parts_only"), [allDevices])
+  // Devices marked "Parts Only" move to Parts Inventory, and devices sent to repair move to
+  // the Repair page, instead of staying in the sellable stock list.
+  const devices = useMemo(
+    () => allDevices.filter((d) => !["parts_only", "awaiting_repair", "in_repair"].includes(d.status)),
+    [allDevices]
+  )
   // Lazy-inits from EMPTY_FILTERS on the server (and on the client's first render, to match
   // and avoid a hydration mismatch), then syncs from sessionStorage in the mount effect below.
   // Persisting is done in the setFilters/setSearch wrappers rather than a useEffect keyed on

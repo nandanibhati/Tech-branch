@@ -34,8 +34,13 @@ export type TileIconKey =
   | "ShieldAlert"
   | "Timer"
 
+// Devices that no longer count as "in stock" once they're off the shelf for good —
+// sold, returned to a supplier, or stripped down to parts.
+const OUT_OF_STOCK_STATUSES: DeviceStatus[] = ["sold", "returned", "parts_only"]
+
 export type TileMetric =
   | { type: "total" }
+  | { type: "inStock" }
   | { type: "status"; value: DeviceStatus }
   | { type: "icloud"; value: ICloudStatus }
   | { type: "warranty"; value: WarrantyStatus }
@@ -57,6 +62,8 @@ export function computeTileValue(devices: Device[], metric: TileMetric): number 
   switch (metric.type) {
     case "total":
       return devices.length
+    case "inStock":
+      return devices.filter((d) => !OUT_OF_STOCK_STATUSES.includes(d.status)).length
     case "status":
       return devices.filter((d) => d.status === metric.value).length
     case "icloud":
@@ -88,6 +95,8 @@ export function describeMetric(metric: TileMetric): string {
   switch (metric.type) {
     case "total":
       return "All devices"
+    case "inStock":
+      return "Devices not yet sold, returned, or stripped for parts"
     case "status":
       return `Status = ${DEVICE_STATUS_META[metric.value].label}`
     case "icloud":
@@ -115,6 +124,12 @@ export function tileMetricToFilters(metric: TileMetric): Partial<StockFilters> |
   switch (metric.type) {
     case "total":
       return { ...EMPTY_FILTERS }
+    case "inStock":
+      return {
+        status: (Object.keys(DEVICE_STATUS_META) as DeviceStatus[]).filter(
+          (s) => !OUT_OF_STOCK_STATUSES.includes(s)
+        ),
+      }
     case "status":
       return { status: [metric.value] }
     case "icloud":
@@ -135,14 +150,14 @@ export function tileMetricToFilters(metric: TileMetric): Partial<StockFilters> |
 }
 
 export const STOCK_DEFAULT_TILE_CONFIGS: TileConfig[] = [
-  { id: "tile-in-stock", label: "Devices in Stock", icon: "Boxes", tone: "blue", metric: { type: "total" } },
+  { id: "tile-in-stock", label: "Devices in Stock", icon: "Boxes", tone: "blue", metric: { type: "inStock" } },
   { id: "tile-in-repair", label: "Internal Repair", icon: "Wrench", tone: "purple", metric: { type: "status", value: "in_repair" } },
   { id: "tile-listed", label: "Items Listed", icon: "Tag", tone: "orange", metric: { type: "status", value: "listed" } },
   { id: "tile-sold", label: "Sold", icon: "PackageCheck", tone: "green", metric: { type: "status", value: "sold" } },
 ]
 
 export const DASHBOARD_DEFAULT_TILE_CONFIGS: TileConfig[] = [
-  { id: "tile-dash-in-stock", label: "Devices in Stock", icon: "Boxes", tone: "blue", metric: { type: "total" } },
+  { id: "tile-dash-in-stock", label: "Devices in Stock", icon: "Boxes", tone: "blue", metric: { type: "inStock" } },
   { id: "tile-dash-ebay", label: "eBay Orders", icon: "ShoppingBag", tone: "cyan", metric: { type: "soldTo", value: "eBay" } },
   { id: "tile-dash-in-repair", label: "Internal Repair", icon: "Wrench", tone: "purple", metric: { type: "status", value: "in_repair" } },
   { id: "tile-dash-sold", label: "Sold", icon: "PackageCheck", tone: "green", metric: { type: "status", value: "sold" } },

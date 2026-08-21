@@ -30,6 +30,7 @@ const TONES: Tone[] = ["blue", "purple", "orange", "green", "cyan"]
 
 const METRIC_TYPE_OPTIONS: { value: TileMetric["type"]; label: string }[] = [
   { value: "total", label: "All devices (total)" },
+  { value: "inStock", label: "Devices in Stock" },
   { value: "status", label: "Status" },
   { value: "icloud", label: "iCloud Lock" },
   { value: "warranty", label: "Warranty" },
@@ -67,6 +68,7 @@ function optionsForType(type: TileMetric["type"]): { value: string; label: strin
         label: c,
       }))
     case "total":
+    case "inStock":
     case "totalPurchaseCost":
     case "dwfOverdue":
       return []
@@ -74,7 +76,7 @@ function optionsForType(type: TileMetric["type"]): { value: string; label: strin
 }
 
 function metricNeedsValue(type: TileMetric["type"]): boolean {
-  return type !== "total" && type !== "totalPurchaseCost" && type !== "dwfOverdue"
+  return type !== "total" && type !== "inStock" && type !== "totalPurchaseCost" && type !== "dwfOverdue"
 }
 
 function buildMetric(type: TileMetric["type"], value: string): TileMetric {

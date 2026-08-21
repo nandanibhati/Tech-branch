@@ -12,6 +12,7 @@ import { useDashboardData } from "@/lib/use-dashboard-data"
 import { NAV_STATE_KEYS, pushNavState } from "@/lib/nav-state"
 import { EMPTY_FILTERS, type StockFilters } from "@/types/filters"
 import type { Device } from "@/types/device"
+import { computeTileValue, tileMetricToFilters } from "@/types/tiles"
 
 // A deliberately smaller set than the Admin dashboard's customizable tiles — no cost
 // figures, and not user-editable, since Employees shouldn't see financial metrics.
@@ -19,10 +20,10 @@ function employeeTiles(devices: Device[], goToStock: (filters: Partial<StockFilt
   return [
     {
       label: "Devices in Stock",
-      value: String(devices.length),
+      value: String(computeTileValue(devices, { type: "inStock" })),
       icon: Boxes,
       tone: "blue",
-      onClick: () => goToStock(EMPTY_FILTERS),
+      onClick: () => goToStock(tileMetricToFilters({ type: "inStock" }) ?? EMPTY_FILTERS),
     },
     {
       label: "Internal Repair",
