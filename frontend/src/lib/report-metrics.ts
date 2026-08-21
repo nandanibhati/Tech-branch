@@ -145,7 +145,10 @@ export function computeProfitLoss(devices: Device[], range: DateRange): ProfitLo
 
   const rows = sold
     .map((d) => {
-      const cost = d.purchasePrice + d.additionalCost + d.repairPartsCost + d.repairLabourCost
+      // additionalCost already folds in repair cost (device-drawer.tsx keeps it in sync on
+      // every repair save) — adding repairPartsCost/repairLabourCost again here would
+      // double-count it.
+      const cost = d.purchasePrice + d.additionalCost
       const revenue = d.salePrice ?? 0
       return {
         sku: d.sku,

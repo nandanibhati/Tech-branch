@@ -40,13 +40,31 @@ function CardTitle({ children }: { children: React.ReactNode }) {
 }
 
 function SalesTab({ devices, range }: { devices: ReturnType<typeof useDeviceStore>["devices"]; range: DateRange }) {
+  const router = useRouter()
   const report = useMemo(() => computeSalesReport(devices, range), [devices, range])
 
+  const goToStock = (presetFilters: Record<string, string[]>) => {
+    pushNavState(NAV_STATE_KEYS.presetFilters, presetFilters)
+    router.push("/stock")
+  }
+
   const tiles: StatTileData[] = [
-    { label: "Total Revenue", value: formatGBP(report.totalRevenue), icon: Wallet, tone: "green" },
-    { label: "Units Sold", value: String(report.unitsSold), icon: ShoppingBag, tone: "blue" },
+    {
+      label: "Total Revenue",
+      value: formatGBP(report.totalRevenue),
+      icon: Wallet,
+      tone: "green",
+      onClick: () => router.push("/sales-orders"),
+    },
+    {
+      label: "Units Sold",
+      value: String(report.unitsSold),
+      icon: ShoppingBag,
+      tone: "blue",
+      onClick: () => goToStock({ status: ["sold"] }),
+    },
     { label: "Avg Sale Price", value: formatGBP(report.avgSalePrice), icon: TrendingUp, tone: "purple" },
-    { label: "Channels", value: String(report.byChannel.length), icon: Boxes, tone: "orange" },
+    { label: "Channels", value: String(report.byChannel.length), icon: Boxes, tone: "orange", onClick: () => router.push("/sales-orders") },
   ]
 
   const exportCsv = () => {
@@ -139,7 +157,7 @@ function InventoryTab({ devices }: { devices: ReturnType<typeof useDeviceStore>[
   }
 
   const tiles: StatTileData[] = [
-    { label: "Devices in Stock", value: String(report.totalUnits), icon: Boxes, tone: "blue" },
+    { label: "Devices in Stock", value: String(report.totalUnits), icon: Boxes, tone: "blue", onClick: () => goToStock({}) },
     { label: "Stock Value", value: formatGBP(report.totalValue), icon: PiggyBank, tone: "green" },
     { label: "Avg Battery Health", value: `${report.avgBatteryHealth.toFixed(0)}%`, icon: PackageCheck, tone: "cyan" },
     { label: "Manufacturers", value: String(report.byManufacturer.length), icon: Award, tone: "purple" },
@@ -248,12 +266,13 @@ function InventoryTab({ devices }: { devices: ReturnType<typeof useDeviceStore>[
 }
 
 function ProfitLossTab({ devices, range }: { devices: ReturnType<typeof useDeviceStore>["devices"]; range: DateRange }) {
+  const router = useRouter()
   const report = useMemo(() => computeProfitLoss(devices, range), [devices, range])
 
   const tiles: StatTileData[] = [
-    { label: "Revenue", value: formatGBP(report.totalRevenue), icon: Wallet, tone: "green" },
+    { label: "Revenue", value: formatGBP(report.totalRevenue), icon: Wallet, tone: "green", onClick: () => router.push("/sales-orders") },
     { label: "Cost", value: formatGBP(report.totalCost), icon: Boxes, tone: "orange" },
-    { label: "Profit", value: formatGBP(report.totalProfit), icon: TrendingUp, tone: "blue" },
+    { label: "Profit", value: formatGBP(report.totalProfit), icon: TrendingUp, tone: "blue", onClick: () => router.push("/sales-orders") },
     { label: "Margin", value: `${report.marginPct.toFixed(1)}%`, icon: PiggyBank, tone: "purple" },
   ]
 
@@ -321,11 +340,18 @@ function ProfitLossTab({ devices, range }: { devices: ReturnType<typeof useDevic
 }
 
 function RepairPerformanceTab({ devices }: { devices: ReturnType<typeof useDeviceStore>["devices"] }) {
+  const router = useRouter()
   const rows = useMemo(() => computeRepairPerformance(devices), [devices])
 
   const tiles: StatTileData[] = [
     { label: "Technicians", value: String(rows.length), icon: Wrench, tone: "purple" },
-    { label: "Devices Repaired", value: String(rows.reduce((s, r) => s + r.devicesHandled, 0)), icon: Boxes, tone: "blue" },
+    {
+      label: "Devices Repaired",
+      value: String(rows.reduce((s, r) => s + r.devicesHandled, 0)),
+      icon: Boxes,
+      tone: "blue",
+      onClick: () => router.push("/repair"),
+    },
   ]
 
   const exportCsv = () => {
