@@ -191,6 +191,22 @@ export function PartsPage() {
           note: adjustNote.trim() || undefined,
         })
         notify(`Used ${qty} × ${adjustPart.name}.`)
+
+        // A part sold/used against a device that's sitting in the Parts Only holding
+        // list means that device has now been stripped for value — close it out and
+        // let it leave the Parts Only page back into the regular devices pool.
+        const ref = adjustDeviceRef.trim().toLowerCase()
+        if (ref) {
+          const partedDevice = devices.find(
+            (d) => d.status === "parts_only" && (d.sku.toLowerCase() === ref || d.imei.toLowerCase() === ref)
+          )
+          if (partedDevice) {
+            await updateDevice(partedDevice.id, {
+              status: "sold",
+              dateSold: partedDevice.dateSold ?? new Date().toISOString().slice(0, 10),
+            })
+          }
+        }
       } else {
         await updatePart(adjustPart.id, { quantityInStock: adjustPart.quantityInStock + qty })
         notify(`Restocked ${qty} × ${adjustPart.name}.`)
