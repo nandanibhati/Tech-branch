@@ -433,14 +433,45 @@ function RepairTab({
   form,
   onFormChange,
   onRemoveTimelineEvent,
+  onEditTimelineEvent,
 }: {
   device: Device
   editMode: boolean
   form: EditableFields | null
   onFormChange: FormChange
   onRemoveTimelineEvent: (eventId: string) => void
+  onEditTimelineEvent: (eventId: string, patch: Partial<RepairTimelineEvent>) => void
 }) {
   const { settings } = useSettingsStore()
+  const [editingEventId, setEditingEventId] = useState<string | null>(null)
+  const [eventForm, setEventForm] = useState<{ date: string; label: string; note: string; cost: string }>({
+    date: "",
+    label: "",
+    note: "",
+    cost: "",
+  })
+
+  const startEditEvent = (event: RepairTimelineEvent) => {
+    setEditingEventId(event.id)
+    setEventForm({
+      date: event.date?.slice(0, 10) ?? "",
+      label: event.label,
+      note: event.note ?? "",
+      cost: event.cost !== undefined ? String(event.cost) : "",
+    })
+  }
+
+  const saveEditEvent = () => {
+    if (!editingEventId) return
+    onEditTimelineEvent(editingEventId, {
+      date: eventForm.date || undefined,
+      label: eventForm.label.trim() || "Repair",
+      note: eventForm.note.trim() || undefined,
+      cost: eventForm.cost.trim() ? Number(eventForm.cost) : undefined,
+    })
+    setEditingEventId(null)
+  }
+
   return (
     <div className="flex flex-col gap-6 px-6 py-5">
       <div>
@@ -580,23 +611,72 @@ function RepairTab({
                   {i < device.repairTimeline.length - 1 && <span className="mt-1 w-px flex-1 bg-surface-200" />}
                 </div>
                 <div className="flex flex-1 items-start justify-between gap-2 pb-1">
-                  <div>
-                    <div className="text-sm font-medium text-surface-800">{event.label}</div>
-                    <div className="text-xs text-surface-400">{formatDate(event.date)}</div>
-                    {event.note && <div className="mt-0.5 text-xs text-surface-500">{event.note}</div>}
-                    {event.cost !== undefined && (
-                      <div className="mt-0.5 text-xs text-surface-500">Cost: {formatGBP(event.cost)}</div>
-                    )}
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-6 shrink-0 text-surface-400 hover:text-danger-600"
-                    title="Remove entry"
-                    onClick={() => onRemoveTimelineEvent(event.id)}
-                  >
-                    <Trash2 className="size-3.5" />
-                  </Button>
+                  {editingEventId === event.id ? (
+                    <div className="flex flex-1 flex-col gap-2">
+                      <div className="grid grid-cols-2 gap-2">
+                        <Input
+                          type="date"
+                          value={eventForm.date}
+                          onChange={(e) => setEventForm((prev) => ({ ...prev, date: e.target.value }))}
+                        />
+                        <Input
+                          type="number"
+                          min={0}
+                          step="0.01"
+                          placeholder="Cost"
+                          value={eventForm.cost}
+                          onChange={(e) => setEventForm((prev) => ({ ...prev, cost: e.target.value }))}
+                        />
+                      </div>
+                      <Input
+                        value={eventForm.label}
+                        placeholder="Label"
+                        onChange={(e) => setEventForm((prev) => ({ ...prev, label: e.target.value }))}
+                      />
+                      <Textarea
+                        value={eventForm.note}
+                        placeholder="Note"
+                        onChange={(e) => setEventForm((prev) => ({ ...prev, note: e.target.value }))}
+                      />
+                      <div className="flex justify-end gap-1.5">
+                        <Button variant="ghost" size="sm" onClick={() => setEditingEventId(null)}>
+                          Cancel
+                        </Button>
+                        <Button size="sm" onClick={saveEditEvent}>Save</Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div>
+                        <div className="text-sm font-medium text-surface-800">{event.label}</div>
+                        <div className="text-xs text-surface-400">{formatDate(event.date)}</div>
+                        {event.note && <div className="mt-0.5 text-xs text-surface-500">{event.note}</div>}
+                        {event.cost !== undefined && (
+                          <div className="mt-0.5 text-xs text-surface-500">Cost: {formatGBP(event.cost)}</div>
+                        )}
+                      </div>
+                      <div className="flex shrink-0 items-center gap-0.5">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-6 text-surface-400 hover:text-surface-700"
+                          title="Edit entry"
+                          onClick={() => startEditEvent(event)}
+                        >
+                          <Pencil className="size-3.5" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-6 text-surface-400 hover:text-danger-600"
+                          title="Remove entry"
+                          onClick={() => onRemoveTimelineEvent(event.id)}
+                        >
+                          <Trash2 className="size-3.5" />
+                        </Button>
+                      </div>
+                    </>
+                  )}
                 </div>
               </li>
             ))}
@@ -1071,6 +1151,13 @@ export function DeviceDrawer({
 
     const repairPartsCost = Number(form.repairPartsCost) || 0
     const repairLabourCost = Number(form.repairLabourCost) || 0
+    // Repair cost rolls into Additional Cost so it's visible in the stock table/reports/
+    // dashboard totals without every one of them needing to know about repair fields
+    // separately. Swap out the *previous* repair contribution rather than just adding the
+    // new total, so re-editing repair cost doesn't double-count on every save.
+    const previousRepairTotal = device.repairPartsCost + device.repairLabourCost
+    const baseAdditionalCost = Math.max(0, device.additionalCost - previousRepairTotal)
+    const additionalCost = baseAdditionalCost + repairPartsCost + repairLabourCost
     let repairTimeline: RepairTimelineEvent[] = device.repairTimeline
     if (form.dateItemGiven || form.repairIssue.trim() || form.dateReturned) {
       const technician = form.assignedTechnician.trim()
@@ -1105,6 +1192,7 @@ export function DeviceDrawer({
       colour: form.colour.trim(),
       batteryHealth: form.batteryHealth.trim() ? Number(form.batteryHealth) : undefined,
       purchasePrice: Number(form.purchasePrice) || 0,
+      additionalCost,
       supplier: form.supplier.trim(),
       purchaseDate: form.purchaseDate,
       enteredBy: form.enteredBy.trim() || undefined,
@@ -1205,6 +1293,13 @@ export function DeviceDrawer({
     })
   }
 
+  const handleEditTimelineEvent = (eventId: string, patch: Partial<RepairTimelineEvent>) => {
+    if (!device) return
+    onUpdateDevice(device.id, {
+      repairTimeline: device.repairTimeline.map((e) => (e.id === eventId ? { ...e, ...patch } : e)),
+    })
+  }
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent widthClassName="w-full sm:max-w-2xl" className="p-0">
@@ -1264,6 +1359,7 @@ export function DeviceDrawer({
                     form={form}
                     onFormChange={handleFormChange}
                     onRemoveTimelineEvent={handleRemoveTimelineEvent}
+                    onEditTimelineEvent={handleEditTimelineEvent}
                   />
                 </TabsContent>
                 <TabsContent value="qc" className="m-0">
