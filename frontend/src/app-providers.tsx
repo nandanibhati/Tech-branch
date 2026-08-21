@@ -35,8 +35,11 @@ function AuthGate({ children }: { children: ReactNode }) {
 
 // None of the resource stores block rendering themselves anymore (each mounts and starts
 // fetching immediately), so their network requests all fire in parallel instead of one
-// sequential chain — this is the single place that waits for all of them together and shows
-// one combined loading/error screen, rather than a "Loading X… Loading Y…" relay.
+// sequential chain. Only the device store gates the initial "Loading your data…" screen —
+// it's the one nearly every page depends on immediately; the rest (orders, parts, notes,
+// tasks, employees, alerts, purchase orders, templates) populate in the background once
+// they arrive, so one slow/large endpoint doesn't hold the whole app hostage on login.
+// Errors on any of them still surface immediately rather than failing silently.
 function DataLoadingGate({ children }: { children: ReactNode }) {
   const device = useDeviceStore()
   const purchaseOrder = usePurchaseOrderStore()
@@ -52,7 +55,7 @@ function DataLoadingGate({ children }: { children: ReactNode }) {
   const firstError = stores.find((s) => s.status === "error")
   if (firstError) return <ErrorScreen message={firstError.error ?? "Unknown error"} />
 
-  const stillLoading = stores.some((s) => s.status === "loading")
+  const stillLoading = device.status === "loading"
   if (stillLoading) return <LoadingScreen label="Loading your data…" />
 
   return children
