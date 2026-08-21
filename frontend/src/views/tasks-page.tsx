@@ -77,7 +77,7 @@ function PriorityBadge({ priority }: { priority: TaskPriority }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold",
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold shadow-sm",
         PRIORITY_PILL[priority]
       )}
     >
@@ -465,7 +465,7 @@ export function TasksPage() {
                         <TableCell className="py-3.5">
                           <Select value={task.status} onValueChange={(v) => handleStatusChange(task, v as TaskStatus)}>
                             <SelectTrigger size="sm" className="h-8 w-fit border-none p-0 shadow-none">
-                              <Badge variant={STATUS_TONE[task.status]} className="rounded-full px-3 py-1.5 text-[11px] font-semibold">
+                              <Badge variant={STATUS_TONE[task.status]} className="rounded-full px-3 py-1.5 text-[11px] font-semibold shadow-sm">
                                 {task.status}
                               </Badge>
                             </SelectTrigger>
