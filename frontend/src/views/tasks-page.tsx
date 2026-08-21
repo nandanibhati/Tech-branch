@@ -225,6 +225,15 @@ export function TasksPage() {
   const handleStatusChange = async (task: Task, status: TaskStatus) => {
     try {
       await updateTask(task.id, { status })
+      if (status === "Done") {
+        // The task is about to vanish from the main list into the Completed section —
+        // confirm where it went instead of it just silently disappearing, and open the
+        // section so it's immediately visible.
+        notify(`"${task.title}" marked done — moved to Completed.`)
+        setCompletedOpen(true)
+      } else if (task.status === "Done") {
+        notify(`"${task.title}" reopened.`)
+      }
     } catch (err) {
       notify(err instanceof Error ? err.message : "Failed to update task.", "info")
     }
