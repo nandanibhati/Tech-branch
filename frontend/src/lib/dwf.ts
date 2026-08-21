@@ -19,15 +19,20 @@ export function daysUntilDeadline(deadline: string): number {
 }
 
 /**
- * null means this device has never gone through a DWF deadline (currently DWP and no
- * deadline was ever set) — it shouldn't show up in the tracker at all.
+ * null means this device has no data-wipe activity to show at all — currently DWP but
+ * with neither a recorded wipe date nor a deadline it ever passed through (e.g. it was
+ * never really tracked through the workflow) — it shouldn't show up in the tracker.
  */
-export function dwfState(device: Pick<Device, "dataWipeStatus" | "dataWipeDeadline">): DwfState | null {
-  if (device.dataWipeStatus === "DWP") return device.dataWipeDeadline ? "done" : null
+export function dwfState(
+  device: Pick<Device, "dataWipeStatus" | "dataWipeDeadline" | "dataWipeDate">
+): DwfState | null {
+  if (device.dataWipeStatus === "DWP") return device.dataWipeDate || device.dataWipeDeadline ? "done" : null
   if (!device.dataWipeDeadline) return "pending"
   return daysUntilDeadline(device.dataWipeDeadline) < 0 ? "overdue" : "pending"
 }
 
-export function isDwfOverdue(device: Pick<Device, "dataWipeStatus" | "dataWipeDeadline">): boolean {
+export function isDwfOverdue(
+  device: Pick<Device, "dataWipeStatus" | "dataWipeDeadline" | "dataWipeDate">
+): boolean {
   return dwfState(device) === "overdue"
 }

@@ -43,6 +43,7 @@ const DeviceSchema = new Schema(
     dataWipeStatus: { type: String, enum: ["DWP", "DWF"], required: true },
     dataWipeDeadline: String,
     dataWipeDate: String,
+    dataWipeNotes: String,
 
     manufacturer: { type: String, required: true },
     model: { type: String, required: true },

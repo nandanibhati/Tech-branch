@@ -191,7 +191,17 @@ export function buildColumns(
       cell: ({ row }) => (
         <InlineSelectCell<DataWipeStatus>
           value={row.original.dataWipeStatus}
-          onChange={(v) => onUpdateDevice(row.original.id, { dataWipeStatus: v })}
+          onChange={(v) =>
+            onUpdateDevice(row.original.id, {
+              dataWipeStatus: v,
+              // Auto-record the date the moment a device is marked wiped, so it's never
+              // left blank just because this quick toggle (rather than the drawer form)
+              // was used — and so it actually shows up under Data Wipe → Recently Completed.
+              ...(v === "DWP" && !row.original.dataWipeDate
+                ? { dataWipeDate: new Date().toISOString().slice(0, 10) }
+                : {}),
+            })
+          }
           options={[
             { value: "DWP", label: "DWP" },
             { value: "DWF", label: "DWF" },

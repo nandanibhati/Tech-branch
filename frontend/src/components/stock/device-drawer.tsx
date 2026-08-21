@@ -71,6 +71,7 @@ interface EditableFields {
   dataWipeStatus: DataWipeStatus
   dataWipeDeadline: string
   dataWipeDate: string
+  dataWipeNotes: string
   status: DeviceStatus
   icloudStatus: ICloudStatus
   warranty: WarrantyStatus
@@ -116,6 +117,7 @@ function formFromDevice(device: Device): EditableFields {
     dataWipeStatus: device.dataWipeStatus,
     dataWipeDeadline: device.dataWipeDeadline ?? "",
     dataWipeDate: device.dataWipeDate ?? "",
+    dataWipeNotes: device.dataWipeNotes ?? "",
     status: device.status,
     icloudStatus: device.icloudStatus,
     warranty: device.warranty,
@@ -336,6 +338,18 @@ function OverviewTab({
               />
             </EditField>
           )}
+          {form.dataWipeStatus === "DWP" && (
+            <div className="col-span-2 sm:col-span-4">
+              <EditField label="Data Wiped (what was on the phone)" htmlFor="edit-dwp-notes">
+                <Textarea
+                  id="edit-dwp-notes"
+                  value={form.dataWipeNotes}
+                  onChange={(e) => onFormChange("dataWipeNotes", e.target.value)}
+                  placeholder="e.g. Contacts, photos, WhatsApp, Google account signed out"
+                />
+              </EditField>
+            </div>
+          )}
           <EditField label="Status" htmlFor="edit-status">
             <Select value={form.status} onValueChange={(v) => onFormChange("status", v as DeviceStatus)}>
               <SelectTrigger id="edit-status" className="w-full"><SelectValue /></SelectTrigger>
@@ -423,6 +437,9 @@ function OverviewTab({
         <ICloudBadge status={device.icloudStatus} />
         <WarrantyBadge status={device.warranty} />
       </div>
+      {device.dataWipeStatus === "DWP" && device.dataWipeNotes && (
+        <Field label="Data Wiped">{device.dataWipeNotes}</Field>
+      )}
     </div>
   )
 }
@@ -1202,6 +1219,7 @@ export function DeviceDrawer({
       dataWipeStatus: form.dataWipeStatus,
       dataWipeDeadline: form.dataWipeStatus === "DWF" ? form.dataWipeDeadline || undefined : undefined,
       dataWipeDate: form.dataWipeStatus === "DWP" ? form.dataWipeDate || undefined : undefined,
+      dataWipeNotes: form.dataWipeStatus === "DWP" ? form.dataWipeNotes.trim() || undefined : undefined,
       status: form.status,
       icloudStatus: form.icloudStatus,
       warranty: form.warranty,

@@ -63,6 +63,7 @@ export interface Device {
   dataWipeStatus: DataWipeStatus
   dataWipeDeadline?: string
   dataWipeDate?: string
+  dataWipeNotes?: string
 
   manufacturer: string
   model: string
