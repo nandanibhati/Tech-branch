@@ -3,7 +3,14 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react"
 
 import { authApi } from "@/lib/api"
-import { clearAuthToken, getAuthToken, setAuthToken } from "@/lib/auth-token"
+import {
+  clearAuthToken,
+  getAuthToken,
+  getCachedUser,
+  isTokenRemembered,
+  setAuthToken,
+  setCachedUser,
+} from "@/lib/auth-token"
 import type { AuthUser } from "@/types/auth"
 
 interface SignupPayload {
@@ -27,25 +34,39 @@ export function AuthStoreProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [status, setStatus] = useState<"loading" | "ready">("loading")
 
-  // Validates whatever token is already in storage against the backend once,
-  // on mount — this is what lets a reload keep you signed in instead of
-  // bouncing to /login every time.
+  // Validates whatever token is already in storage against the backend once, on mount —
+  // this is what lets a reload keep you signed in instead of bouncing to /login every
+  // time. If a cached copy of the user is sitting alongside the token, render with that
+  // immediately (no blocking "Checking your session…" screen) and let /me verify quietly
+  // in the background; only a token that's actually gone bad forces a re-check wait.
   useEffect(() => {
     const token = getAuthToken()
     if (!token) {
       setStatus("ready")
       return
     }
+    const cached = getCachedUser<AuthUser>()
+    if (cached) {
+      setUser(cached)
+      setStatus("ready")
+    }
     authApi
       .me()
-      .then(({ user }) => setUser(user))
-      .catch(() => clearAuthToken())
+      .then(({ user }) => {
+        setUser(user)
+        setCachedUser(user, isTokenRemembered())
+      })
+      .catch(() => {
+        clearAuthToken()
+        setUser(null)
+      })
       .finally(() => setStatus("ready"))
   }, [])
 
   const login = useCallback(async (email: string, password: string, rememberMe = true) => {
     const { token, user } = await authApi.login({ email, password })
     setAuthToken(token, rememberMe)
+    setCachedUser(user, rememberMe)
     setUser(user)
   }, [])
 
@@ -55,6 +76,7 @@ export function AuthStoreProvider({ children }: { children: ReactNode }) {
       return { pending: true, message: result.message }
     }
     setAuthToken(result.token)
+    setCachedUser(result.user)
     setUser(result.user)
     return { pending: false }
   }, [])
