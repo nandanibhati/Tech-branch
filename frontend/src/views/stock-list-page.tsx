@@ -179,7 +179,14 @@ export function StockListPage() {
         const tileFilters = tileMetricToFilters(t.metric)
         return {
           label: t.label,
-          value: formatTileValue(t.metric, computeTileValue(devices, t.metric)),
+          // Tile *values* reflect the true full inventory (matching the Dashboard's
+          // numbers) even though the table below only shows the sellable subset —
+          // otherwise "Devices in Stock" here undercounted by however many were off in
+          // repair/parts-only, since those get filtered out of `devices` before this ever
+          // ran. Click-through filtering still targets the table's own scoped `devices`,
+          // which is fine: a device excluded from the table by definition can't match a
+          // click-through filter's results either way.
+          value: formatTileValue(t.metric, computeTileValue(allDevices, t.metric)),
           icon: TILE_ICONS[t.icon],
           tone: t.tone,
           onClick: tileFilters
