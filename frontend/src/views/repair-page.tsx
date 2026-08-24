@@ -92,7 +92,14 @@ export function RepairPage() {
   const [drawerDeviceId, setDrawerDeviceId] = useState<string | null>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
 
-  const inRepair = useMemo(() => devices.filter((d) => d.status === "in_repair"), [devices])
+  // "awaiting_repair" (identified as needing repair, not yet picked up) and "in_repair"
+  // (actively with a technician) are both part of the repair backlog — showing only
+  // in_repair left every device that hadn't been explicitly started invisible here,
+  // even though Stock List already hides both statuses (they've left the sellable list).
+  const inRepair = useMemo(
+    () => devices.filter((d) => d.status === "in_repair" || d.status === "awaiting_repair"),
+    [devices]
+  )
 
   const groups = useMemo(() => {
     const byTechnician = new Map<string, Device[]>()
