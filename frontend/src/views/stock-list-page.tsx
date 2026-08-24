@@ -26,6 +26,7 @@ import { EMPTY_FILTERS, type StockFilters } from "@/types/filters"
 import {
   computeTileValue,
   formatTileValue,
+  OUT_OF_STOCK_STATUSES,
   STOCK_DEFAULT_TILE_CONFIGS,
   tileMetricToFilters,
   type TileConfig,
@@ -72,10 +73,13 @@ export function StockListPage() {
   const router = useRouter()
   const { devices: allDevices, updateDevice, bulkUpdateDevices, removeDevices, importDevices } = useDeviceStore()
   const { settings } = useSettingsStore()
-  // Devices marked "Parts Only" move to Parts Inventory, and devices sent to repair move to
-  // the Repair page, instead of staying in the sellable stock list.
+  // Per the client: only sold devices and devices allocated for parts come off this
+  // list — devices awaiting/in repair stay visible here too (they also show on the
+  // Repair page, but that doesn't remove them from the main stock list). Uses the same
+  // OUT_OF_STOCK_STATUSES list the "Devices in Stock" tile is built from, so the tile
+  // and this table can never drift out of sync with each other again.
   const devices = useMemo(
-    () => allDevices.filter((d) => !["parts_only", "awaiting_repair", "in_repair"].includes(d.status)),
+    () => allDevices.filter((d) => !OUT_OF_STOCK_STATUSES.includes(d.status)),
     [allDevices]
   )
   // Lazy-inits from EMPTY_FILTERS on the server (and on the client's first render, to match

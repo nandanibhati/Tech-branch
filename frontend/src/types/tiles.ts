@@ -35,8 +35,11 @@ export type TileIconKey =
   | "Timer"
 
 // Devices that no longer count as "in stock" once they're off the shelf for good —
-// sold, returned to a supplier, or stripped down to parts.
-const OUT_OF_STOCK_STATUSES: DeviceStatus[] = ["sold", "returned", "parts_only"]
+// sold, returned to a supplier, or stripped down to parts. Exported so the Stock List
+// page can filter its own table by the exact same rule (client: "the only things that
+// should be minus from the devices are the devices sold or devices allocated for
+// parts" — awaiting/in repair devices stay in the list) instead of drifting out of sync.
+export const OUT_OF_STOCK_STATUSES: DeviceStatus[] = ["sold", "returned", "parts_only"]
 
 export type TileMetric =
   | { type: "total" }
