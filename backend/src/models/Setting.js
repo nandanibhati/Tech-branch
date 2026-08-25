@@ -46,6 +46,10 @@ const SettingSchema = new Schema(
       type: [String],
       default: ["Technician", "Sales", "Warehouse", "Admin"],
     },
+    taskCategories: {
+      type: [String],
+      default: ["General", "Reminders", "Deadlines", "eBay", "Other"],
+    },
     qcChecklistLabels: {
       type: [String],
       default: [

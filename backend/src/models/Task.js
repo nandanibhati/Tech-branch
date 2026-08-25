@@ -13,11 +13,9 @@ const TaskSchema = new Schema(
     dueDate: String,
     status: { type: String, enum: ["Pending", "In Progress", "Done"], default: "Pending" },
     priority: { type: String, enum: ["Low", "Medium", "High"], default: "Medium" },
-    category: {
-      type: String,
-      enum: ["General", "Reminders", "Deadlines", "eBay", "Other"],
-      default: "General",
-    },
+    // Not a fixed enum — the list of categories is managed as CMS content in Settings
+    // (settings.taskCategories), same as soldToChannels/templateCategories.
+    category: { type: String, default: "General" },
     responseNote: String,
   },
   {

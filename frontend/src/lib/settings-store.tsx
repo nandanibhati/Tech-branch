@@ -25,6 +25,7 @@ const DEFAULT_SETTINGS: Settings = {
   soldToChannels: ["eBay", "Back Market", "Facebook Marketplace", "Trade Shopkeeper", "Private Customer"],
   templateCategories: ["General", "Customer Reply", "Refund", "Listing"],
   employeeRoles: ["Technician", "Sales", "Warehouse", "Admin"],
+  taskCategories: ["General", "Reminders", "Deadlines", "eBay", "Other"],
   qcChecklistLabels: [
     "Powers on & boots to home screen",
     "Screen / digitiser fully functional",

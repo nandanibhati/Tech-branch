@@ -1,8 +1,8 @@
 export type TaskStatus = "Pending" | "In Progress" | "Done"
 export type TaskPriority = "Low" | "Medium" | "High"
-export type TaskCategory = "General" | "Reminders" | "Deadlines" | "eBay" | "Other"
-
-export const TASK_CATEGORIES: TaskCategory[] = ["General", "Reminders", "Deadlines", "eBay", "Other"]
+// Not a fixed union — the list of categories is managed as CMS content in Settings
+// (settings.taskCategories), same as SoldToChannel/template categories.
+export type TaskCategory = string
 
 export interface Task {
   id: string

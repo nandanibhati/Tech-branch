@@ -317,6 +317,14 @@ export function SettingsPage() {
                   placeholder="Add a checklist item…"
                 />
               </SettingsSection>
+
+              <SettingsSection title="Task Categories" description="Options for the Category field when assigning a task.">
+                <EditableList
+                  items={form.taskCategories}
+                  onChange={(items) => set("taskCategories", items)}
+                  placeholder="Add a category…"
+                />
+              </SettingsSection>
             </div>
           </TabsContent>
 

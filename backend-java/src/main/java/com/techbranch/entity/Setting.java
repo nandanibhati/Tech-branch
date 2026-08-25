@@ -104,6 +104,12 @@ public class Setting {
   private List<String> employeeRoles = new ArrayList<>(List.of("Technician", "Sales", "Warehouse", "Admin"));
 
   @ElementCollection(fetch = FetchType.EAGER)
+  @CollectionTable(name = "settings_task_categories", joinColumns = @JoinColumn(name = "setting_id"))
+  @OrderColumn(name = "order_index")
+  @Column(name = "value")
+  private List<String> taskCategories = new ArrayList<>(List.of("General", "Reminders", "Deadlines", "eBay", "Other"));
+
+  @ElementCollection(fetch = FetchType.EAGER)
   @CollectionTable(name = "settings_qc_checklist_labels", joinColumns = @JoinColumn(name = "setting_id"))
   @OrderColumn(name = "order_index")
   @Column(name = "value")

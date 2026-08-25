@@ -26,7 +26,8 @@ import { useAuth } from "@/lib/auth-store"
 import { useEmployeeStore } from "@/lib/employee-store"
 import { useTaskStore } from "@/lib/task-store"
 import { cn } from "@/lib/utils"
-import { TASK_CATEGORIES, type Task, type TaskCategory, type TaskPriority, type TaskStatus } from "@/types/task"
+import { useSettingsStore } from "@/lib/settings-store"
+import { type Task, type TaskCategory, type TaskPriority, type TaskStatus } from "@/types/task"
 
 const STATUS_TONE: Record<TaskStatus, "default" | "warning" | "success"> = {
   Pending: "default",
@@ -140,6 +141,7 @@ export function TasksPage() {
   const { user } = useAuth()
   const { tasks, addTask, updateTask, removeTask } = useTaskStore()
   const { employees } = useEmployeeStore()
+  const { settings } = useSettingsStore()
   const isAdmin = user?.role === "admin"
   const activeEmployees = useMemo(() => employees.filter((e) => e.status === "Active"), [employees])
 
@@ -395,7 +397,7 @@ export function TasksPage() {
             <SelectTrigger size="sm" className="w-[150px]"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Categories</SelectItem>
-              {TASK_CATEGORIES.map((c) => (
+              {settings.taskCategories.map((c) => (
                 <SelectItem key={c} value={c}>{c}</SelectItem>
               ))}
             </SelectContent>
@@ -628,7 +630,7 @@ export function TasksPage() {
                   <Select value={form.category} onValueChange={(v) => set("category", v as TaskCategory)}>
                     <SelectTrigger id="taskCategory" className="w-full"><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      {TASK_CATEGORIES.map((c) => (
+                      {settings.taskCategories.map((c) => (
                         <SelectItem key={c} value={c}>{c}</SelectItem>
                       ))}
                     </SelectContent>
