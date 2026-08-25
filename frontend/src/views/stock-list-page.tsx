@@ -183,12 +183,13 @@ export function StockListPage() {
         const tileFilters = tileMetricToFilters(t.metric)
         return {
           label: t.label,
-          // Tile values match the table directly below them (the sellable-stock
-          // `devices`, not `allDevices`) — showing a bigger "true inventory" number here
-          // reads as a bug regardless of which is more technically correct, since a
-          // reasonable reader expects this tile to describe the list right underneath it.
-          // The Dashboard's own tiles (no accompanying table) still use the full count.
-          value: formatTileValue(t.metric, computeTileValue(devices, t.metric)),
+          // Must read from allDevices, not the already-filtered `devices` — a status-based
+          // tile like "Sold" counts devices *with* status=sold, but `devices` has already
+          // excluded every sold device by definition, so computed from `devices` it could
+          // only ever show 0 regardless of the real count. "Devices in Stock" still lines
+          // up with the table below either way, since its inStock metric excludes the
+          // exact same statuses (sold/returned/parts_only) the table itself excludes.
+          value: formatTileValue(t.metric, computeTileValue(allDevices, t.metric)),
           icon: TILE_ICONS[t.icon],
           tone: t.tone,
           onClick: tileFilters
