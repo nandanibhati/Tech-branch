@@ -133,6 +133,11 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
   const { user, logout } = useAuth()
   const role = user?.role ?? "employee"
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
+  // Section groups (Main/Device Management/Sales/...) start expanded so nothing already
+  // in use suddenly looks like it vanished — collapsing one is an explicit user action.
+  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(
+    () => new Set(NAV_GROUPS.map((g) => g.label))
+  )
   // Filter role-gated items per group, then drop any group left with nothing in it
   // (e.g. every item in a group being admin-only, for an Employee viewer).
   const navGroups = NAV_GROUPS.map((group) => ({
@@ -147,6 +152,15 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
 
   const toggleExpanded = (label: string) => {
     setExpanded((prev) => {
+      const next = new Set(prev)
+      if (next.has(label)) next.delete(label)
+      else next.add(label)
+      return next
+    })
+  }
+
+  const toggleGroup = (label: string) => {
+    setExpandedGroups((prev) => {
       const next = new Set(prev)
       if (next.has(label)) next.delete(label)
       else next.add(label)
@@ -178,14 +192,21 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
 
       <nav className="thin-scrollbar flex-1 overflow-y-auto px-3 py-4">
         <div className="flex flex-col gap-4">
-          {navGroups.map((group) => (
+          {navGroups.map((group) => {
+            const groupOpen = collapsed || expandedGroups.has(group.label)
+            return (
             <div key={group.label} className="flex flex-col gap-1.5">
               {!collapsed && (
-                <div className="px-2.5 text-[10.5px] font-semibold tracking-wide text-sidebar-muted/60 uppercase">
+                <button
+                  type="button"
+                  onClick={() => toggleGroup(group.label)}
+                  className="flex w-full items-center justify-between rounded px-2.5 py-0.5 text-[10.5px] font-semibold tracking-wide text-sidebar-muted/60 uppercase hover:text-sidebar-muted"
+                >
                   {group.label}
-                </div>
+                  <ChevronDown className={cn("size-3 shrink-0 transition-transform", !groupOpen && "-rotate-90")} />
+                </button>
               )}
-              {group.items.map((item) => {
+              {groupOpen && group.items.map((item) => {
             const hasChildren = !!item.children?.length
             const childActive = item.children?.some((c) => c.path !== undefined && pathname === c.path)
             const directActive =
@@ -289,7 +310,8 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
             )
               })}
             </div>
-          ))}
+            )
+          })}
         </div>
       </nav>
 
