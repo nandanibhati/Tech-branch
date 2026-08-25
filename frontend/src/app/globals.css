@@ -252,12 +252,14 @@
     -webkit-font-smoothing: antialiased;
   }
   /* html/body never actually scroll in this app — the layout is height-locked
-     (h-dvh + overflow-hidden) and every page's own inner container does the real
+     (h-dvh + overflow-hidden) and every page's own outer container does the real
      scrolling instead, so the overscroll-behavior above never touched the element
-     that was actually bouncing. Catches every such container (they all use Tailwind's
-     overflow-y-auto/overflow-auto utilities) without having to touch each page. */
-  [class*="overflow-y-auto"],
-  [class*="overflow-auto"] {
+     that was actually bouncing. Scoped to overflow-y-auto only (the page-level/modal
+     wrappers) — NOT overflow-auto, which is what nested inner scroll areas (data
+     tables, the Completed tasks list, etc.) use. Containing those too broke normal
+     desktop scroll-chaining: once an inner table hit its own scroll limit, the wheel
+     event stopped there instead of continuing to scroll the page underneath it. */
+  [class*="overflow-y-auto"] {
     overscroll-behavior: contain;
   }
   /* Safety net: a page-level scroll container (overflow-y-auto) should never itself

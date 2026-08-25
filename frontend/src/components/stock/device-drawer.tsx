@@ -31,6 +31,7 @@ import {
   StatusChip,
   WarrantyBadge,
 } from "@/components/stock/device-badges"
+import { useAuth } from "@/lib/auth-store"
 import { addDaysFromToday, dwfState } from "@/lib/dwf"
 import { useOrderStore } from "@/lib/order-store"
 import { useSettingsStore } from "@/lib/settings-store"
@@ -1103,7 +1104,8 @@ export function DeviceDrawer({
   onUpdateDevice: (id: string, patch: Partial<Device>) => Promise<boolean>
 }) {
   const { settings } = useSettingsStore()
-  const { addOrder } = useOrderStore()
+  const { orders, addOrder } = useOrderStore()
+  const { user } = useAuth()
   const [tab, setTab] = useState(initialTab)
   const [editMode, setEditMode] = useState(false)
   const [form, setForm] = useState<EditableFields | null>(null)
@@ -1242,9 +1244,19 @@ export function DeviceDrawer({
       returnDetails: form.returnDetails.trim() || undefined,
     })
 
-    // A device newly marked Sold (not already Sold before this save) auto-logs into
-    // Sales & Orders — best-effort: a failure here shouldn't block the device save itself.
-    if (ok && form.status === "sold" && device.status !== "sold") {
+    // A device newly marked Sold auto-logs into Sales & Orders — best-effort: a failure
+    // here shouldn't block the device save itself. Two triggers: the obvious one (this
+    // save is what just flipped it to Sold), plus — admin only, since only admins can
+    // actually see the orders list to check — catching a device that was already Sold
+    // (e.g. flipped via the quick status dropdown) but never got its order logged
+    // because the sale details were only filled in on a later, separate save.
+    const justSold = form.status === "sold" && device.status !== "sold"
+    const missingOrderForSoldDevice =
+      user?.role === "admin" &&
+      form.status === "sold" &&
+      device.status === "sold" &&
+      !orders.some((o) => o.orderId === device.sku)
+    if (ok && (justSold || missingOrderForSoldDevice)) {
       const sellingPrice = Number(form.salePrice) || 0
       const costPrice = Number(form.purchasePrice) || 0
       try {
