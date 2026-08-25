@@ -338,8 +338,10 @@ export function TasksPage() {
               )}
             >
               <ClipboardList className="size-5 text-brand-600" />
-              <span className="text-lg font-semibold text-surface-900">{tasks.length}</span>
-              <span className="text-xs font-medium text-surface-500">Everyone</span>
+              <span className="text-lg font-semibold text-surface-900">
+                {tasks.filter((t) => t.status !== "Done").length}
+              </span>
+              <span className="text-xs font-medium text-surface-500">Everyone · {tasks.length} total</span>
             </button>
             {activeEmployees.map((emp) => {
               const counts = tileCounts.get(emp.name) ?? { total: 0, pending: 0 }
@@ -355,9 +357,11 @@ export function TasksPage() {
                   )}
                 >
                   <UserRound className="size-5 text-brand-600" />
-                  <span className="text-lg font-semibold text-surface-900">{counts.total}</span>
+                  {/* Open task count is the number that matters day-to-day, so it's the big
+                      one — total is secondary context, not the headline. */}
+                  <span className="text-lg font-semibold text-surface-900">{counts.pending}</span>
                   <span className="truncate text-xs font-medium text-surface-500">
-                    {emp.name} {counts.pending > 0 ? `· ${counts.pending} open` : ""}
+                    {emp.name} · {counts.total} total
                   </span>
                 </button>
               )

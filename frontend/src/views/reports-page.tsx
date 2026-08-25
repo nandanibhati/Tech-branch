@@ -154,7 +154,7 @@ function InventoryTab({ devices }: { devices: ReturnType<typeof useDeviceStore>[
   }
 
   const tiles: StatTileData[] = [
-    { label: "Devices in Stock", value: String(report.totalUnits), icon: Boxes, tone: "blue", onClick: () => scrollToSection(breakdownSectionRef) },
+    { label: "Devices in Stock", value: String(report.totalUnits), icon: Boxes, tone: "blue", onClick: () => goToStock({}) },
     { label: "Stock Value", value: formatGBP(report.totalValue), icon: PiggyBank, tone: "green" },
     { label: "Avg Battery Health", value: `${report.avgBatteryHealth.toFixed(0)}%`, icon: PackageCheck, tone: "cyan" },
     { label: "Manufacturers", value: String(report.byManufacturer.length), icon: Award, tone: "purple", onClick: () => scrollToSection(breakdownSectionRef) },
