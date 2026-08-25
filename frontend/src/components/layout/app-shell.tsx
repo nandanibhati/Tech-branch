@@ -133,11 +133,9 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
   const { user, logout } = useAuth()
   const role = user?.role ?? "employee"
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
-  // Section groups (Main/Device Management/Sales/...) start expanded so nothing already
-  // in use suddenly looks like it vanished — collapsing one is an explicit user action.
-  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(
-    () => new Set(NAV_GROUPS.map((g) => g.label))
-  )
+  // Section groups (Main/Device Management/Sales/...) start collapsed — just the section
+  // labels show at first, and opening one to navigate within it is an explicit click.
+  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(() => new Set())
   // Filter role-gated items per group, then drop any group left with nothing in it
   // (e.g. every item in a group being admin-only, for an Employee viewer).
   const navGroups = NAV_GROUPS.map((group) => ({
