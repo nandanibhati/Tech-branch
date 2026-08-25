@@ -6,6 +6,11 @@ export interface DateRange {
 }
 
 function inRange(date: string | undefined, range: DateRange): boolean {
+  // With no date filter applied, a sold device with no recorded sale date should still
+  // count (it's a real sale, just missing a field) — it only needs to be excluded once
+  // there's an actual range to fall outside of, since then there's no way to confirm it
+  // belongs in it.
+  if (!range.from && !range.to) return true
   if (!date) return false
   if (range.from && date < range.from) return false
   if (range.to && date > range.to) return false
