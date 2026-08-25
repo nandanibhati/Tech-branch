@@ -66,35 +66,65 @@ interface NavItem {
   roles?: UserRole[]
 }
 
-const NAV_ITEMS: NavItem[] = [
-  { label: "Dashboard", icon: LayoutDashboard, path: "/" },
-  { label: "Alerts", icon: Bell, path: "/alerts" },
-  { label: "All Devices", icon: Boxes, path: "/stock" },
-  { label: "Manual Entry", icon: FilePlus, path: "/stock/new" },
-  { label: "IMEI Lookup", icon: Search, path: "/stock/imei-lookup" },
-  { label: "Purchase", icon: ShoppingCart, path: "/purchase", roles: ["admin"] },
-  { label: "Awaiting Inspection", icon: ClipboardCheck, path: "/awaiting-inspection" },
-  { label: "Repair", icon: Wrench, path: "/repair" },
-  { label: "Grading & QC", icon: Award, path: "/grading" },
+interface NavGroup {
+  label: string
+  items: NavItem[]
+}
+
+const NAV_GROUPS: NavGroup[] = [
   {
-    label: "Data Wipe",
-    icon: Timer,
-    path: "/data-wipe",
-    children: [
-      { label: "Ready to List", path: "/ready-to-list" },
-      { label: "Ready to Restock", path: "/ready-to-restock" },
-      { label: "Listed", path: "/listed" },
+    label: "Main",
+    items: [
+      { label: "Dashboard", icon: LayoutDashboard, path: "/" },
+      { label: "Alerts", icon: Bell, path: "/alerts" },
     ],
   },
-  { label: "Parts Inventory", icon: PackageSearch, path: "/parts" },
-  { label: "eBay Integration", icon: ShoppingBag },
-  { label: "Sales & Orders", icon: Receipt, path: "/sales-orders", roles: ["admin"] },
-  { label: "Templates", icon: MessageSquareText, path: "/templates" },
-  { label: "Notes", icon: NotebookPen, path: "/notes" },
-  { label: "Tasks", icon: CheckSquare, path: "/tasks" },
-  { label: "Reports", icon: FileText, path: "/reports", roles: ["admin"] },
-  { label: "Employees", icon: Users, path: "/employees", roles: ["admin"] },
-  { label: "Settings", icon: Settings, path: "/settings", roles: ["admin"] },
+  {
+    label: "Device Management",
+    items: [
+      { label: "All Devices", icon: Boxes, path: "/stock" },
+      { label: "Manual Entry", icon: FilePlus, path: "/stock/new" },
+      { label: "IMEI Lookup", icon: Search, path: "/stock/imei-lookup" },
+      { label: "Purchase", icon: ShoppingCart, path: "/purchase", roles: ["admin"] },
+      { label: "Awaiting Inspection", icon: ClipboardCheck, path: "/awaiting-inspection" },
+      { label: "Repair", icon: Wrench, path: "/repair" },
+      { label: "Grading & QC", icon: Award, path: "/grading" },
+      {
+        label: "Data Wipe",
+        icon: Timer,
+        path: "/data-wipe",
+        children: [
+          { label: "Ready to List", path: "/ready-to-list" },
+          { label: "Ready to Restock", path: "/ready-to-restock" },
+          { label: "Listed", path: "/listed" },
+        ],
+      },
+      { label: "Parts Inventory", icon: PackageSearch, path: "/parts" },
+    ],
+  },
+  {
+    label: "Sales",
+    items: [
+      { label: "eBay Integration", icon: ShoppingBag },
+      { label: "Sales & Orders", icon: Receipt, path: "/sales-orders", roles: ["admin"] },
+      { label: "Templates", icon: MessageSquareText, path: "/templates" },
+    ],
+  },
+  {
+    label: "Workspace",
+    items: [
+      { label: "Notes", icon: NotebookPen, path: "/notes" },
+      { label: "Tasks", icon: CheckSquare, path: "/tasks" },
+      { label: "Reports", icon: FileText, path: "/reports", roles: ["admin"] },
+    ],
+  },
+  {
+    label: "Administration",
+    items: [
+      { label: "Employees", icon: Users, path: "/employees", roles: ["admin"] },
+      { label: "Settings", icon: Settings, path: "/settings", roles: ["admin"] },
+    ],
+  },
 ]
 
 function Sidebar({ collapsed }: { collapsed: boolean }) {
@@ -103,7 +133,12 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
   const { user, logout } = useAuth()
   const role = user?.role ?? "employee"
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
-  const navItems = NAV_ITEMS.filter((item) => !item.roles || item.roles.includes(role))
+  // Filter role-gated items per group, then drop any group left with nothing in it
+  // (e.g. every item in a group being admin-only, for an Employee viewer).
+  const navGroups = NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => !item.roles || item.roles.includes(role)),
+  })).filter((group) => group.items.length > 0)
 
   const handleLogout = () => {
     logout()
@@ -142,8 +177,15 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
       </div>
 
       <nav className="thin-scrollbar flex-1 overflow-y-auto px-3 py-4">
-        <div className="flex flex-col gap-1.5">
-          {navItems.map((item) => {
+        <div className="flex flex-col gap-4">
+          {navGroups.map((group) => (
+            <div key={group.label} className="flex flex-col gap-1.5">
+              {!collapsed && (
+                <div className="px-2.5 text-[10.5px] font-semibold tracking-wide text-sidebar-muted/60 uppercase">
+                  {group.label}
+                </div>
+              )}
+              {group.items.map((item) => {
             const hasChildren = !!item.children?.length
             const childActive = item.children?.some((c) => c.path !== undefined && pathname === c.path)
             const directActive =
@@ -245,7 +287,9 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
                 )}
               </div>
             )
-          })}
+              })}
+            </div>
+          ))}
         </div>
       </nav>
 
