@@ -192,12 +192,19 @@ export function StockListPage() {
           value: formatTileValue(t.metric, computeTileValue(allDevices, t.metric)),
           icon: TILE_ICONS[t.icon],
           tone: t.tone,
-          onClick: tileFilters
-            ? () => {
-                setFilters({ ...EMPTY_FILTERS, ...tileFilters })
-                setSearch("")
-              }
-            : undefined,
+          // A tile targeting a status this table excludes (sold/returned/parts_only) can
+          // never show results here no matter what — filtering to it is a dead end, so
+          // send that one specifically to where those devices actually live instead of
+          // silently returning an empty table.
+          onClick:
+            t.metric.type === "status" && OUT_OF_STOCK_STATUSES.includes(t.metric.value)
+              ? () => router.push("/sales-orders")
+              : tileFilters
+                ? () => {
+                    setFilters({ ...EMPTY_FILTERS, ...tileFilters })
+                    setSearch("")
+                  }
+                : undefined,
         }
       }),
     [tileConfigs, devices]

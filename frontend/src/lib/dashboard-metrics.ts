@@ -47,8 +47,13 @@ const CHANNEL_COLORS: Record<string, string> = {
 export function computeOrdersByChannel(devices: Device[]): DonutSlice[] {
   const counts = new Map<string, number>()
   for (const d of devices) {
-    if (d.status !== "sold" || !d.soldTo) continue
-    counts.set(d.soldTo, (counts.get(d.soldTo) ?? 0) + 1)
+    if (d.status !== "sold") continue
+    // A sold device with no channel recorded still counts as a sale — group it under
+    // "Unspecified" instead of silently dropping it, so this total always matches the
+    // real number of sold devices instead of quietly undercounting whenever that one
+    // field wasn't filled in.
+    const channel = d.soldTo || "Unspecified"
+    counts.set(channel, (counts.get(channel) ?? 0) + 1)
   }
   return [...counts.entries()]
     .sort((a, b) => b[1] - a[1])
