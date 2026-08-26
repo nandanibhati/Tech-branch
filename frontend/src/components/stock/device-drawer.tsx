@@ -1207,6 +1207,15 @@ export function DeviceDrawer({
       ]
     }
 
+    // Staff were filling in Sale Price/Sold To on the Sales tab and saving without also
+    // remembering to flip the separate Status dropdown to "Sold" by hand — the device sat
+    // showing as still in stock despite having sale details on file. Sale Price + Sold To
+    // together is what "sale details are added" means here; Scrap is excluded since a
+    // scrapped device carrying stale sale-field leftovers shouldn't be resurrected as Sold.
+    const hasNewSaleDetails = (Number(form.salePrice) || 0) > 0 && !!form.soldTo
+    const resolvedStatus: DeviceStatus =
+      hasNewSaleDetails && form.status !== "scrap" ? "sold" : form.status
+
     setSaving(true)
     setSaveError(null)
     const ok = await onUpdateDevice(device.id, {
@@ -1228,7 +1237,7 @@ export function DeviceDrawer({
       dataWipeDeadline: form.dataWipeStatus === "DWF" ? form.dataWipeDeadline || undefined : undefined,
       dataWipeDate: form.dataWipeStatus === "DWP" ? form.dataWipeDate || undefined : undefined,
       dataWipeNotes: form.dataWipeStatus === "DWP" ? form.dataWipeNotes.trim() || undefined : undefined,
-      status: form.status,
+      status: resolvedStatus,
       icloudStatus: form.icloudStatus,
       warranty: form.warranty,
       assignedTechnician: form.assignedTechnician.trim() || undefined,
@@ -1260,7 +1269,7 @@ export function DeviceDrawer({
     // see the orders list to check for one.
     const missingOrderForSoldDevice =
       user?.role === "admin" &&
-      form.status === "sold" &&
+      resolvedStatus === "sold" &&
       device.status === "sold" &&
       !orders.some((o) => o.orderId === device.sku)
     if (ok && missingOrderForSoldDevice) {
@@ -1302,18 +1311,32 @@ export function DeviceDrawer({
     }
   }
 
+  // Quick checklist toggles fire an update per click without waiting for the previous one
+  // to round-trip, so reading `device.qcChecklist` (a prop that only updates once its own
+  // update resolves) means a second fast click builds its patch off the pre-first-click
+  // array — the first click's change never makes it into the array the second click sends,
+  // and the whole checklist appears to "reset" once both requests land. Routing every click
+  // through this ref instead (updated synchronously, in click order) keeps each patch built
+  // on top of the one before it regardless of network timing.
+  const checklistRef = useRef<QcChecklistItem[]>(device?.qcChecklist ?? [])
+  useEffect(() => {
+    checklistRef.current = device?.qcChecklist ?? []
+  }, [device?.qcChecklist])
+
   const handleChecklistItemChange = (itemId: string, passed: boolean | null) => {
     if (!device) return
-    onUpdateDevice(device.id, {
-      qcChecklist: device.qcChecklist.map((item) => (item.id === itemId ? { ...item, passed } : item)),
-    })
+    const next = checklistRef.current.map((item) => (item.id === itemId ? { ...item, passed } : item))
+    checklistRef.current = next
+    onUpdateDevice(device.id, { qcChecklist: next })
   }
 
   const handleBulkChecklistChange = (passed: boolean) => {
     if (!device) return
     const locked = QC_LOCKED_STATUSES.includes(device.status)
+    const next = checklistRef.current.map((item) => ({ ...item, passed }))
+    checklistRef.current = next
     onUpdateDevice(device.id, {
-      qcChecklist: device.qcChecklist.map((item) => ({ ...item, passed })),
+      qcChecklist: next,
       qcResult: passed ? "Pass" : "Fail",
       // A device that just passed/failed QC moves on — but never once it's already past
       // QC (Ready to List or later), so this can't drag it back into the QC queue.

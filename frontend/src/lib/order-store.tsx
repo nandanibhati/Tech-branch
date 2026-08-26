@@ -1,8 +1,32 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 
-import { ordersApi } from "@/lib/api"
+import { devicesApi, ordersApi } from "@/lib/api"
 import { useAuth } from "@/lib/auth-store"
-import type { Order } from "@/types/order"
+import type { Order, OrderStatus } from "@/types/order"
+
+// An order going Cancelled/Returned means the physical device is back in hand — it
+// shouldn't stay hidden from the main Stock List as if still sold. Matched by SKU (orders
+// don't carry a device id) and pushed via the API directly (order-store has no access to
+// device-store's React state, same reason device-store's own maybeLogSaleOrder bypasses
+// order-store) — bounces to "ready_to_restock" rather than back to its old pre-sale status,
+// since it needs a look-over before it's fit to relist. Best-effort: a failure here
+// shouldn't block the order update itself, and only applies to devices still marked sold
+// (an order edited to Cancelled after the device was already moved on some other way, e.g.
+// scrapped, shouldn't get silently pulled back into the restock pipeline).
+const RESTOCK_ON_ORDER_STATUSES: OrderStatus[] = ["Cancelled", "Returned"]
+
+async function maybeRestockDevice(order: Order) {
+  if (!RESTOCK_ON_ORDER_STATUSES.includes(order.status) || !order.sku) return
+  try {
+    const devices = await devicesApi.list()
+    const device = devices.find((d) => d.sku === order.sku)
+    if (device && device.status === "sold") {
+      await devicesApi.update(device.id, { status: "ready_to_restock" })
+    }
+  } catch (err) {
+    console.error("Failed to restock device for cancelled/returned order:", err)
+  }
+}
 
 interface OrderStoreValue {
   orders: Order[]
@@ -52,6 +76,7 @@ export function OrderStoreProvider({ children }: { children: ReactNode }) {
   const updateOrder = useCallback(async (id: string, patch: Partial<Order>) => {
     const updated = await ordersApi.update(id, patch)
     setOrders((prev) => prev.map((o) => (o.id === id ? updated : o)))
+    void maybeRestockDevice(updated)
     return updated
   }, [])
 

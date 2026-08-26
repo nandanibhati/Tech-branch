@@ -11,6 +11,18 @@ import type { Device } from "@/types/device"
 // got logged unless someone happened to reopen it in the full drawer afterward — this is
 // what kept leaving Sales & Orders short of the real sold count. Best-effort: never throws
 // into the caller, a failure here shouldn't block the device update itself.
+// "Returned" was being used as a terminal status devices just sat in — invisible on the
+// main Stock List (it's in OUT_OF_STOCK_STATUSES, same as Sold/Parts Only) with no forced
+// next step, so a returned device silently vanished from the pipeline until someone
+// remembered to flip it again by hand. Per the client: a returned item should go straight
+// back into visible stock. Rewriting the patch itself (rather than a second follow-up
+// update) keeps this a single API call and applies to every entry point that can set
+// status, same as maybeLogSaleOrder below.
+function normalizeStatusPatch<T extends Partial<Device>>(patch: T): T {
+  if (patch.status !== "returned") return patch
+  return { ...patch, status: "ready_to_restock" }
+}
+
 async function maybeLogSaleOrder(prevDevice: Device | undefined, updated: Device) {
   if (updated.status !== "sold" || prevDevice?.status === "sold") return
   const sellingPrice = updated.salePrice ?? 0
@@ -88,7 +100,7 @@ export function DeviceStoreProvider({ children }: { children: ReactNode }) {
 
   const updateDevice = useCallback(async (id: string, patch: Partial<Device>) => {
     const prevDevice = devicesRef.current.find((d) => d.id === id)
-    const updated = await devicesApi.update(id, patch)
+    const updated = await devicesApi.update(id, normalizeStatusPatch(patch))
     setDevices((prev) => prev.map((d) => (d.id === id ? updated : d)))
     void maybeLogSaleOrder(prevDevice, updated)
     return updated
@@ -96,7 +108,7 @@ export function DeviceStoreProvider({ children }: { children: ReactNode }) {
 
   const bulkUpdateDevices = useCallback(async (ids: string[], patch: Partial<Device>) => {
     const prevById = new Map(devicesRef.current.map((d) => [d.id, d]))
-    const { devices: updated } = await devicesApi.bulkUpdate(ids, patch)
+    const { devices: updated } = await devicesApi.bulkUpdate(ids, normalizeStatusPatch(patch))
     const byId = new Map(updated.map((d) => [d.id, d]))
     setDevices((prev) => prev.map((d) => byId.get(d.id) ?? d))
     for (const d of updated) void maybeLogSaleOrder(prevById.get(d.id), d)

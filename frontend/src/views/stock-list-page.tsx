@@ -18,7 +18,7 @@ import { useDeviceStore } from "@/lib/device-store"
 import { loadStockFilters, loadStockSearch, saveStockFilters, saveStockSearch } from "@/lib/filter-store"
 import { importDevicesFromWorkbook } from "@/lib/import-excel"
 import { TILE_ICONS } from "@/lib/tile-icons"
-import { NAV_STATE_KEYS, popNavState } from "@/lib/nav-state"
+import { NAV_STATE_KEYS, popNavState, subscribeNavState } from "@/lib/nav-state"
 import { useSettingsStore } from "@/lib/settings-store"
 import { loadTileConfigs, saveTileConfigs } from "@/lib/tile-store"
 import type { Device } from "@/types/device"
@@ -129,10 +129,14 @@ export function StockListPage() {
   }, [])
 
   useEffect(() => {
-    const presetFilters = popNavState<Partial<StockFilters>>(NAV_STATE_KEYS.presetFilters)
-    if (presetFilters) setFilters({ ...EMPTY_FILTERS, ...presetFilters })
-    const presetSearch = popNavState<string>(NAV_STATE_KEYS.presetSearch)
-    if (presetSearch) setSearch(presetSearch)
+    const applyPresetNavState = () => {
+      const presetFilters = popNavState<Partial<StockFilters>>(NAV_STATE_KEYS.presetFilters)
+      if (presetFilters) setFilters({ ...EMPTY_FILTERS, ...presetFilters })
+      const presetSearch = popNavState<string>(NAV_STATE_KEYS.presetSearch)
+      if (presetSearch) setSearch(presetSearch)
+    }
+    applyPresetNavState()
+    return subscribeNavState(applyPresetNavState)
   }, [])
 
   const [drawerDeviceId, setDrawerDeviceId] = useState<string | null>(null)
