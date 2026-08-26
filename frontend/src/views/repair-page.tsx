@@ -1,12 +1,15 @@
 "use client"
 
 import { useMemo, useState } from "react"
+import { Search } from "lucide-react"
 
+import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { DeviceImage } from "@/components/stock/device-image"
 import { DeviceDrawer } from "@/components/stock/device-drawer"
 import { formatDate, formatGBP } from "@/lib/format"
 import { useDeviceStore } from "@/lib/device-store"
+import { useLiveSearch } from "@/lib/nav-state"
 import { useSettingsStore } from "@/lib/settings-store"
 import type { Device } from "@/types/device"
 
@@ -91,15 +94,20 @@ export function RepairPage() {
   const { settings } = useSettingsStore()
   const [drawerDeviceId, setDrawerDeviceId] = useState<string | null>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [search, setSearch] = useLiveSearch()
 
   // "awaiting_repair" (identified as needing repair, not yet picked up) and "in_repair"
   // (actively with a technician) are both part of the repair backlog — showing only
   // in_repair left every device that hadn't been explicitly started invisible here,
   // even though Stock List already hides both statuses (they've left the sellable list).
-  const inRepair = useMemo(
-    () => devices.filter((d) => d.status === "in_repair" || d.status === "awaiting_repair"),
-    [devices]
-  )
+  const inRepair = useMemo(() => {
+    const backlog = devices.filter((d) => d.status === "in_repair" || d.status === "awaiting_repair")
+    const q = search.trim().toLowerCase()
+    if (!q) return backlog
+    return backlog.filter((d) =>
+      [d.manufacturer, d.model, d.imei, d.sku].filter(Boolean).join(" ").toLowerCase().includes(q)
+    )
+  }, [devices, search])
 
   const groups = useMemo(() => {
     const byTechnician = new Map<string, Device[]>()
@@ -160,6 +168,16 @@ export function RepairPage() {
             {inRepair.length} device{inRepair.length === 1 ? "" : "s"} currently out for repair.
             {totalCost > 0 && ` ${formatGBP(totalCost)} in repair costs so far.`}
           </p>
+        </div>
+
+        <div className="relative max-w-sm">
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-[15px] -translate-y-1/2 text-surface-400" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by model, IMEI, or SKU…"
+            className="h-9 pl-9"
+          />
         </div>
 
         <RepairGroupTable title="Internal Repairs" devices={groups.internal} onOpenDevice={openDevice} />

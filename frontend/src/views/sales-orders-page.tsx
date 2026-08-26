@@ -21,6 +21,7 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Toast, type ToastState } from "@/components/ui/toast"
 import { StatTile, type StatTileData } from "@/components/stock/stat-tiles"
+import { useLiveSearch } from "@/lib/nav-state"
 import { useOrderStore } from "@/lib/order-store"
 import { cn } from "@/lib/utils"
 import { formatDate, formatGBP } from "@/lib/format"
@@ -101,7 +102,7 @@ export function SalesOrdersPage() {
   const notify = (message: string, variant: ToastState["variant"] = "success") =>
     setToast({ id: Date.now(), message, variant })
 
-  const [search, setSearch] = useState("")
+  const [search, setSearch] = useLiveSearch()
   const [siteFilter, setSiteFilter] = useState("all")
   const [statusFilter, setStatusFilter] = useState("all")
   const [dateFrom, setDateFrom] = useState("")

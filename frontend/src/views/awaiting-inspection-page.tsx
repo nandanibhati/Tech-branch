@@ -1,20 +1,31 @@
 "use client"
 
 import { useMemo, useState } from "react"
+import { Search } from "lucide-react"
 
+import { Input } from "@/components/ui/input"
 import { DeviceImage } from "@/components/stock/device-image"
 import { GradeBadge } from "@/components/stock/device-badges"
 import { DeviceDrawer } from "@/components/stock/device-drawer"
 import { formatGBP } from "@/lib/format"
 import { useDeviceStore } from "@/lib/device-store"
+import { useLiveSearch } from "@/lib/nav-state"
 import type { Device } from "@/types/device"
 
 export function AwaitingInspectionPage() {
   const { devices, updateDevice } = useDeviceStore()
   const [drawerDeviceId, setDrawerDeviceId] = useState<string | null>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [search, setSearch] = useLiveSearch()
 
-  const awaitingInspection = useMemo(() => devices.filter((d) => d.status === "testing"), [devices])
+  const awaitingInspection = useMemo(() => {
+    const pending = devices.filter((d) => d.status === "testing")
+    const q = search.trim().toLowerCase()
+    if (!q) return pending
+    return pending.filter((d) =>
+      [d.manufacturer, d.model, d.imei, d.sku].filter(Boolean).join(" ").toLowerCase().includes(q)
+    )
+  }, [devices, search])
 
   const drawerDevice = useMemo(
     () => devices.find((d) => d.id === drawerDeviceId) ?? null,
@@ -46,9 +57,19 @@ export function AwaitingInspectionPage() {
           </p>
         </div>
 
+        <div className="relative max-w-sm">
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-[15px] -translate-y-1/2 text-surface-400" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by model, IMEI, or SKU…"
+            className="h-9 pl-9"
+          />
+        </div>
+
         {awaitingInspection.length === 0 ? (
           <p className="rounded-xl border border-surface-200 bg-card p-6 text-center text-sm text-muted-foreground shadow-soft">
-            Nothing waiting — no devices are awaiting inspection.
+            {search.trim() ? "No devices match your search." : "Nothing waiting — no devices are awaiting inspection."}
           </p>
         ) : (
           <div className="flex flex-col gap-2">

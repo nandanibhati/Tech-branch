@@ -10,6 +10,7 @@ import { DeviceImage } from "@/components/stock/device-image"
 import { GradeBadge, StatusChip } from "@/components/stock/device-badges"
 import { DeviceDrawer } from "@/components/stock/device-drawer"
 import { useDeviceStore } from "@/lib/device-store"
+import { useLiveSearch } from "@/lib/nav-state"
 import type { Device } from "@/types/device"
 
 // Devices not yet graded (intake/testing) and devices actively going through the QC
@@ -27,7 +28,7 @@ export function GradingQcPage() {
   const { devices, updateDevice } = useDeviceStore()
   const [drawerDeviceId, setDrawerDeviceId] = useState<string | null>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
-  const [search, setSearch] = useState("")
+  const [search, setSearch] = useLiveSearch()
 
   const pending = useMemo(() => {
     const inQueue = devices.filter((d) => PENDING_STATUSES.includes(d.status))

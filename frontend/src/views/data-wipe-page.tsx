@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { CheckCircle2, ShieldAlert } from "lucide-react"
+import { CheckCircle2, Search, ShieldAlert } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -12,6 +12,7 @@ import { DeviceDrawer } from "@/components/stock/device-drawer"
 import { daysUntilDeadline, dwfState } from "@/lib/dwf"
 import { useDeviceStore } from "@/lib/device-store"
 import { formatDate } from "@/lib/format"
+import { useLiveSearch } from "@/lib/nav-state"
 import type { Device } from "@/types/device"
 
 function DeadlineNote({ deadline }: { deadline: string }) {
@@ -26,20 +27,24 @@ export function DataWipePage() {
   const [toast, setToast] = useState<ToastState | null>(null)
   const [drawerDeviceId, setDrawerDeviceId] = useState<string | null>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [search, setSearch] = useLiveSearch()
   const notify = (message: string, variant: ToastState["variant"] = "success") =>
     setToast({ id: Date.now(), message, variant })
 
-  const pending = useMemo(
-    () =>
-      devices
-        .filter((d) => dwfState(d) === "overdue" || dwfState(d) === "pending")
-        .sort((a, b) => {
-          const aDeadline = a.dataWipeDeadline ?? "9999-99-99"
-          const bDeadline = b.dataWipeDeadline ?? "9999-99-99"
-          return aDeadline.localeCompare(bDeadline)
-        }),
-    [devices]
-  )
+  const pending = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return devices
+      .filter((d) => dwfState(d) === "overdue" || dwfState(d) === "pending")
+      .filter(
+        (d) =>
+          !q || [d.manufacturer, d.model, d.imei, d.sku].filter(Boolean).join(" ").toLowerCase().includes(q)
+      )
+      .sort((a, b) => {
+        const aDeadline = a.dataWipeDeadline ?? "9999-99-99"
+        const bDeadline = b.dataWipeDeadline ?? "9999-99-99"
+        return aDeadline.localeCompare(bDeadline)
+      })
+  }, [devices, search])
 
   const overdueCount = pending.filter((d) => dwfState(d) === "overdue").length
 
@@ -92,9 +97,19 @@ export function DataWipePage() {
           </p>
         </div>
 
+        <div className="relative max-w-sm">
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-[15px] -translate-y-1/2 text-surface-400" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by model, IMEI, or SKU…"
+            className="h-9 pl-9"
+          />
+        </div>
+
         {pending.length === 0 ? (
           <p className="rounded-xl border border-surface-200 bg-card p-6 text-center text-sm text-muted-foreground shadow-soft">
-            Nothing waiting — every DWF device has a clean deadline or has been wiped.
+            {search.trim() ? "No devices match your search." : "Nothing waiting — every DWF device has a clean deadline or has been wiped."}
           </p>
         ) : (
           <div className="flex flex-col gap-2">

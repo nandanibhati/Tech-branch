@@ -38,7 +38,7 @@ import { useAuth } from "@/lib/auth-store"
 import type { UserRole } from "@/types/auth"
 import { useDashboardData } from "@/lib/use-dashboard-data"
 import { ALERT_LINK } from "@/lib/dashboard-metrics"
-import { NAV_STATE_KEYS, pushNavState } from "@/lib/nav-state"
+import { NAV_STATE_KEYS, pushNavState, useLiveSearch } from "@/lib/nav-state"
 import { Input } from "@/components/ui/input"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { ALERT_ICON } from "@/components/dashboard/dashboard-ui"
@@ -419,16 +419,27 @@ function ThemeToggle() {
   )
 }
 
+// Pages that can filter their own content from the shared search value (useLiveSearch) —
+// searching from any of these stays put. Anywhere else (Dashboard, Settings, a page with no
+// searchable list of its own) falls back to the old behavior of jumping to the Stock List.
+const SEARCH_AWARE_PATHS = ["/stock", "/repair", "/awaiting-inspection", "/data-wipe", "/grading", "/sales-orders"]
+
 function Topbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
   const router = useRouter()
+  const pathname = usePathname()
   const { user, logout } = useAuth()
   const role = user?.role ?? "employee"
-  const [searchValue, setSearchValue] = useState("")
+  const [searchValue, setSearchValue] = useLiveSearch()
 
   const runSearch = () => {
     const term = searchValue.trim()
     if (!term) return
+    // Stock List still reads this the old way (a one-time handoff, applied via
+    // subscribeNavState if already on the page) — pushing it unconditionally costs nothing
+    // on pages that don't consume it. useLiveSearch (searchValue itself) already covers
+    // every other search-aware page live, as the user types, no Enter needed there.
     pushNavState(NAV_STATE_KEYS.presetSearch, term)
+    if (SEARCH_AWARE_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return
     router.push("/stock")
   }
 
