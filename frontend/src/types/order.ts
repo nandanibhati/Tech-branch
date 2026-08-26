@@ -19,6 +19,11 @@ export const ORDER_STATUSES: OrderStatus[] = [
   "Partial Refund",
 ]
 
+// Statuses that don't represent real, counted revenue — shared between the Sales & Orders
+// page's own totals and anywhere else (dashboard chart, reports) that sums order revenue,
+// so "what counts as a real sale" can't drift between those views.
+export const REVENUE_EXCLUDED_STATUSES: OrderStatus[] = ["Hold", "Cancelled", "Returned"]
+
 export const ORDER_STATUS_TONE: Record<OrderStatus, "neutral" | "info" | "warning" | "success" | "danger" | "brand"> = {
   Pending: "warning",
   Hold: "warning",

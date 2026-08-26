@@ -13,6 +13,7 @@ import { StatTileRow, type StatTileData } from "@/components/stock/stat-tiles"
 import { TileManagerSheet } from "@/components/stock/tile-manager"
 import { formatGBP } from "@/lib/format"
 import { useDeviceStore } from "@/lib/device-store"
+import { useOrderStore } from "@/lib/order-store"
 import { TILE_ICONS } from "@/lib/tile-icons"
 import { loadTileConfigs, saveTileConfigs } from "@/lib/tile-store"
 import { useDashboardData } from "@/lib/use-dashboard-data"
@@ -31,6 +32,7 @@ const DASHBOARD_TILES_STORAGE_KEY = "techbranch:dashboard-stat-tiles"
 export function DashboardPage() {
   const router = useRouter()
   const { devices } = useDeviceStore()
+  const { orders } = useOrderStore()
   const {
     brandSlices,
     gradeSlices,
@@ -58,7 +60,7 @@ export function DashboardPage() {
     saveTileConfigs(DASHBOARD_TILES_STORAGE_KEY, next)
   }, [])
 
-  const weeklySalesOrders = useMemo(() => computeWeeklySalesOrders(devices), [devices])
+  const weeklySalesOrders = useMemo(() => computeWeeklySalesOrders(orders), [orders])
 
   const tiles: StatTileData[] = useMemo(
     () =>

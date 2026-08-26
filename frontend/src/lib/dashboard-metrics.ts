@@ -2,6 +2,7 @@ import type { Device } from "@/types/device"
 import type { SalesOrdersPoint } from "@/components/dashboard/sales-orders-chart"
 import type { DonutSlice } from "@/components/dashboard/orders-donut"
 import { isDwfOverdue } from "@/lib/dwf"
+import { REVENUE_EXCLUDED_STATUSES, type Order } from "@/types/order"
 
 const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
@@ -19,19 +20,25 @@ function dateKey(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
 }
 
-// Real daily sales/units-sold for the last 7 days, bucketed from actual sold devices
-// (there's no separate "order" concept yet — each sold device is one point of sale).
-export function computeWeeklySalesOrders(devices: Device[], today: Date = new Date()): SalesOrdersPoint[] {
+// Real daily sales/order counts for the last 7 days, bucketed from the actual Sales &
+// Orders log. Previously bucketed from devices instead (dev.status === "sold" && dev.dateSold
+// === key) from before Sales & Orders existed as its own thing — that missed any device
+// marked Sold without dateSold explicitly filled in (the quick status dropdown, bulk edit,
+// anything other than the drawer's Sales tab never sets it), so the chart could sit flat at
+// £0/0 for days that had real logged sales. Orders always carry a date and revenue, so
+// they're the reliable source now — same statuses excluded as everywhere else that sums
+// order revenue (Sales & Orders' own totals, reports).
+export function computeWeeklySalesOrders(orders: Order[], today: Date = new Date()): SalesOrdersPoint[] {
   return Array.from({ length: 7 }).map((_, i) => {
     const d = new Date(today)
     d.setDate(d.getDate() - (6 - i))
     const key = dateKey(d)
-    const soldThatDay = devices.filter((dev) => dev.status === "sold" && dev.dateSold === key)
+    const ordersThatDay = orders.filter((o) => o.date === key && !REVENUE_EXCLUDED_STATUSES.includes(o.status))
     return {
       label: `${DAY_LABELS[d.getDay()]} ${d.getDate()}`,
       date: d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" }),
-      sales: soldThatDay.reduce((sum, dev) => sum + (dev.salePrice ?? 0), 0),
-      orders: soldThatDay.length,
+      sales: ordersThatDay.reduce((sum, o) => sum + o.revenue, 0),
+      orders: ordersThatDay.length,
     }
   })
 }

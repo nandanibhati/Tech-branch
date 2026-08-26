@@ -24,7 +24,7 @@ import { StatTile, type StatTileData } from "@/components/stock/stat-tiles"
 import { useOrderStore } from "@/lib/order-store"
 import { cn } from "@/lib/utils"
 import { formatDate, formatGBP } from "@/lib/format"
-import { ORDER_STATUSES, ORDER_STATUS_TONE, type Order, type OrderStatus } from "@/types/order"
+import { ORDER_STATUSES, ORDER_STATUS_TONE, REVENUE_EXCLUDED_STATUSES, type Order, type OrderStatus } from "@/types/order"
 
 const TONE_VARIANT = {
   neutral: "default",
@@ -34,8 +34,6 @@ const TONE_VARIANT = {
   danger: "danger",
   brand: "brand",
 } as const
-
-const REVENUE_EXCLUDED_STATUSES: OrderStatus[] = ["Hold", "Cancelled", "Returned"]
 
 interface FormState {
   site: string
