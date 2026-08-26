@@ -48,14 +48,16 @@ export function DataWipePage() {
 
   const overdueCount = pending.filter((d) => dwfState(d) === "overdue").length
 
-  const recentlyDone = useMemo(
+  const [showAllDone, setShowAllDone] = useState(false)
+
+  const allDone = useMemo(
     () =>
       devices
         .filter((d) => dwfState(d) === "done")
-        .sort((a, b) => (b.dataWipeDate ?? b.updatedAt ?? "").localeCompare(a.dataWipeDate ?? a.updatedAt ?? ""))
-        .slice(0, 10),
+        .sort((a, b) => (b.dataWipeDate ?? b.updatedAt ?? "").localeCompare(a.dataWipeDate ?? a.updatedAt ?? "")),
     [devices]
   )
+  const recentlyDone = showAllDone ? allDone : allDone.slice(0, 10)
 
   const drawerDevice = useMemo(() => devices.find((d) => d.id === drawerDeviceId) ?? null, [devices, drawerDeviceId])
 
@@ -161,9 +163,22 @@ export function DataWipePage() {
           </div>
         )}
 
-        {recentlyDone.length > 0 && (
+        {allDone.length > 0 && (
           <div className="mt-2">
-            <h2 className="mb-2 text-sm font-semibold text-surface-700">Recently Completed</h2>
+            <div className="mb-2 flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-surface-700">
+                {showAllDone ? "Completed" : "Recently Completed"}
+              </h2>
+              {allDone.length > 10 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllDone((prev) => !prev)}
+                  className="text-xs font-medium text-brand-600 hover:underline"
+                >
+                  {showAllDone ? "Show less" : `View All (${allDone.length})`}
+                </button>
+              )}
+            </div>
             <div className="flex flex-col gap-1.5">
               {recentlyDone.map((device) => (
                 <button
