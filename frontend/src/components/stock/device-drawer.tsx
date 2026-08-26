@@ -1244,19 +1244,19 @@ export function DeviceDrawer({
       returnDetails: form.returnDetails.trim() || undefined,
     })
 
-    // A device newly marked Sold auto-logs into Sales & Orders — best-effort: a failure
-    // here shouldn't block the device save itself. Two triggers: the obvious one (this
-    // save is what just flipped it to Sold), plus — admin only, since only admins can
-    // actually see the orders list to check — catching a device that was already Sold
-    // (e.g. flipped via the quick status dropdown) but never got its order logged
-    // because the sale details were only filled in on a later, separate save.
-    const justSold = form.status === "sold" && device.status !== "sold"
+    // The obvious case (this save is what just flipped status to Sold) is now handled
+    // centrally in device-store.tsx's updateDevice, covering every path that can change a
+    // device's status, not just this drawer. What's left here is the narrower backfill
+    // case only this drawer can check: a device that was already Sold (e.g. flipped via
+    // the quick status dropdown) but never got its order logged because the sale details
+    // were only filled in on a later, separate save. Admin-only, since only admins can
+    // see the orders list to check for one.
     const missingOrderForSoldDevice =
       user?.role === "admin" &&
       form.status === "sold" &&
       device.status === "sold" &&
       !orders.some((o) => o.orderId === device.sku)
-    if (ok && (justSold || missingOrderForSoldDevice)) {
+    if (ok && missingOrderForSoldDevice) {
       const sellingPrice = Number(form.salePrice) || 0
       const costPrice = Number(form.purchasePrice) || 0
       try {

@@ -1,7 +1,47 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 
-import { devicesApi } from "@/lib/api"
+import { devicesApi, ordersApi } from "@/lib/api"
 import type { Device } from "@/types/device"
+
+// Fires from the *one* place every device update goes through (updateDevice/
+// bulkUpdateDevices), regardless of which screen triggered it — the quick status dropdown
+// on the stock table, bulk edit, the device drawer's Sale tab, parts-page's auto-sold-on-
+// parts-used flow, anything. Previously this only lived inside the device drawer's own
+// Save handler, so a device marked Sold via the quick dropdown (a very common path) never
+// got logged unless someone happened to reopen it in the full drawer afterward — this is
+// what kept leaving Sales & Orders short of the real sold count. Best-effort: never throws
+// into the caller, a failure here shouldn't block the device update itself.
+async function maybeLogSaleOrder(prevDevice: Device | undefined, updated: Device) {
+  if (updated.status !== "sold" || prevDevice?.status === "sold") return
+  const sellingPrice = updated.salePrice ?? 0
+  const costPrice = updated.purchasePrice ?? 0
+  try {
+    await ordersApi.create({
+      id: crypto.randomUUID(),
+      site: updated.soldTo || "Manual Sale",
+      orderId: updated.sku,
+      sku: updated.sku,
+      product: `${updated.manufacturer} ${updated.model}`,
+      date: updated.dateSold || new Date().toISOString().slice(0, 10),
+      employeeName: updated.enteredBy || undefined,
+      status: "Delivered",
+      quantity: 1,
+      sellingPrice,
+      costPrice,
+      ebayFee: 0,
+      adFee: 0,
+      deliveryCost: 0,
+      revenue: sellingPrice,
+      profit: sellingPrice - costPrice,
+      margin: sellingPrice > 0 ? Number((((sellingPrice - costPrice) / sellingPrice) * 100).toFixed(2)) : 0,
+      trackingNo: updated.trackingNumber || undefined,
+      courierScanned: "No",
+      notes: updated.customerName ? `Customer: ${updated.customerName}` : undefined,
+    })
+  } catch (err) {
+    console.error("Failed to auto-log order for sold device:", err)
+  }
+}
 
 interface DeviceStoreValue {
   devices: Device[]
@@ -20,6 +60,12 @@ export function DeviceStoreProvider({ children }: { children: ReactNode }) {
   const [devices, setDevices] = useState<Device[]>([])
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading")
   const [error, setError] = useState<string | null>(null)
+  // updateDevice/bulkUpdateDevices are memoized with an empty dep array, so they can't
+  // close over `devices` directly without going stale — this ref stays current instead.
+  const devicesRef = useRef<Device[]>([])
+  useEffect(() => {
+    devicesRef.current = devices
+  }, [devices])
 
   useEffect(() => {
     devicesApi
@@ -41,15 +87,19 @@ export function DeviceStoreProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const updateDevice = useCallback(async (id: string, patch: Partial<Device>) => {
+    const prevDevice = devicesRef.current.find((d) => d.id === id)
     const updated = await devicesApi.update(id, patch)
     setDevices((prev) => prev.map((d) => (d.id === id ? updated : d)))
+    void maybeLogSaleOrder(prevDevice, updated)
     return updated
   }, [])
 
   const bulkUpdateDevices = useCallback(async (ids: string[], patch: Partial<Device>) => {
+    const prevById = new Map(devicesRef.current.map((d) => [d.id, d]))
     const { devices: updated } = await devicesApi.bulkUpdate(ids, patch)
     const byId = new Map(updated.map((d) => [d.id, d]))
     setDevices((prev) => prev.map((d) => byId.get(d.id) ?? d))
+    for (const d of updated) void maybeLogSaleOrder(prevById.get(d.id), d)
     return updated.length
   }, [])
 
