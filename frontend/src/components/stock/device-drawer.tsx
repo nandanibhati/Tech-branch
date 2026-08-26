@@ -1135,18 +1135,23 @@ export function DeviceDrawer({
   // — onUpdateDevice isn't memoized by every caller (e.g. grading-qc-page.tsx), so
   // this effect can re-fire on parent re-renders before the first request resolves and
   // updates device.qcChecklist.
+  //
+  // Also re-syncs a device stuck on a *stale* checklist: editing Settings' QC Checklist
+  // Labels only ever affected devices seeded afterward — a device seeded before the edit
+  // kept its old label set forever, even if every item on it was still untouched (Pending,
+  // never actually gone through QC). Only refreshes when nothing has been answered yet, so
+  // real QC work already recorded on the old label set is never silently discarded.
   const seededDeviceIdRef = useRef<string | null>(null)
   useEffect(() => {
-    if (
-      open &&
-      device &&
-      device.qcChecklist.length === 0 &&
-      settings.qcChecklistLabels.length > 0 &&
-      seededDeviceIdRef.current !== device.id
-    ) {
+    if (!open || !device || settings.qcChecklistLabels.length === 0 || seededDeviceIdRef.current === device.id) return
+    const labels = settings.qcChecklistLabels
+    const untouched = device.qcChecklist.every((item) => item.passed === null)
+    const stale =
+      device.qcChecklist.length !== labels.length || device.qcChecklist.some((item, i) => item.label !== labels[i])
+    if (untouched && stale) {
       seededDeviceIdRef.current = device.id
       onUpdateDevice(device.id, {
-        qcChecklist: settings.qcChecklistLabels.map((label, i) => ({ id: `qc-${i}`, label, passed: null })),
+        qcChecklist: labels.map((label, i) => ({ id: `qc-${i}`, label, passed: null })),
       })
     }
   }, [open, device, settings.qcChecklistLabels, onUpdateDevice, seededDeviceIdRef])
