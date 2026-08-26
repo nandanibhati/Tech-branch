@@ -506,7 +506,14 @@ function RepairTab({
                 <SelectTrigger id="edit-technician" className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="internal">Internal Repair</SelectItem>
-                  {settings.technicians.map((name) => (
+                  {/* A device already assigned to a technician who's since been removed from
+                      Settings still needs its own name in the list — otherwise the Select
+                      can't match the current value and silently shows blank instead of who
+                      it's actually assigned to. */}
+                  {(settings.technicians.includes(form.assignedTechnician)
+                    ? settings.technicians
+                    : [form.assignedTechnician, ...settings.technicians].filter(Boolean)
+                  ).map((name) => (
                     <SelectItem key={name} value={name}>{name}</SelectItem>
                   ))}
                 </SelectContent>
