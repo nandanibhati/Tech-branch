@@ -28,6 +28,12 @@ async function maybeLogSaleOrder(prevDevice: Device | undefined, updated: Device
   const sellingPrice = updated.salePrice ?? 0
   const costPrice = updated.purchasePrice ?? 0
   try {
+    // A device flipping to Sold doesn't always mean a brand-new sale — e.g. correcting a
+    // status that drifted away from Sold back to Sold, or re-saving after some other edit.
+    // Without this check, that re-triggers a fresh order every time, duplicating whatever
+    // order (eBay import, an earlier manual sale) already logged the real sale for this SKU.
+    const existing = await ordersApi.list()
+    if (existing.some((o) => o.orderId === updated.sku || o.sku === updated.sku)) return
     await ordersApi.create({
       id: crypto.randomUUID(),
       site: updated.soldTo || "Manual Sale",
