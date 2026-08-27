@@ -19,6 +19,14 @@ import org.springframework.stereotype.Service;
 @Service
 public class AuthService {
 
+  // Not a real account's hash — just something bcrypt will happily spend its usual
+  // ~tens-of-ms comparing against when the email doesn't exist, so an unknown-email
+  // login fails in about the same time as a wrong-password one. Without this, the
+  // early-out on `user == null` responds measurably faster and lets an attacker
+  // enumerate registered emails by timing alone.
+  private static final String DUMMY_PASSWORD_HASH =
+      "$2a$12$CwTycUXWue0Thq9StjUM0uJ8yV/Fj4ZR/8/gd3.Rg.i4gRW3aXi9O";
+
   private final UserRepository userRepository;
   private final PasswordEncoder passwordEncoder;
   private final JwtService jwtService;
@@ -73,7 +81,9 @@ public class AuthService {
     String password = request.password() == null ? "" : request.password();
 
     User user = userRepository.findByEmail(email).orElse(null);
-    boolean valid = user != null && passwordEncoder.matches(password, user.getPasswordHash());
+    boolean passwordMatches =
+        passwordEncoder.matches(password, user != null ? user.getPasswordHash() : DUMMY_PASSWORD_HASH);
+    boolean valid = user != null && passwordMatches;
     if (!valid) {
       throw new UnauthorizedException("Invalid email or password.");
     }

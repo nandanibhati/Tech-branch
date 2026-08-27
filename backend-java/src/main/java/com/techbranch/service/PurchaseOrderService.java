@@ -8,6 +8,7 @@ import com.techbranch.exception.NotFoundException;
 import com.techbranch.repository.PurchaseOrderRepository;
 import java.io.IOException;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -30,6 +31,12 @@ public class PurchaseOrderService {
   }
 
   public PurchaseOrder create(PurchaseOrder purchaseOrder) {
+    // id has no @GeneratedValue (it's a plain text PK) — every sibling create() falls
+    // back to a UUID when the caller omits one; this one didn't, so a direct API call
+    // without an id hit a NOT NULL violation instead of a clean save.
+    if (purchaseOrder.getId() == null || purchaseOrder.getId().isBlank()) {
+      purchaseOrder.setId(UUID.randomUUID().toString());
+    }
     return repository.save(purchaseOrder);
   }
 

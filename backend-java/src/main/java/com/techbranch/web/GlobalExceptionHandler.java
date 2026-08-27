@@ -68,6 +68,10 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(Exception.class)
   public ResponseEntity<Map<String, String>> handleUnexpected(Exception e) {
     log.error("Unhandled exception", e);
-    return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("error", e.getMessage()));
+    // Log the real exception server-side but never echo e.getMessage() to the client —
+    // for things like SQLExceptions or NPEs that message can contain table/column names,
+    // query fragments, or other internals we don't want to hand to an API caller.
+    return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+        .body(Map.of("error", "Something went wrong. Please try again."));
   }
 }

@@ -34,6 +34,12 @@ public class PartService {
   }
 
   public Part create(Part part) {
+    // id has no @GeneratedValue (it's a plain text PK) — every sibling create() falls
+    // back to a UUID when the caller omits one; this one didn't, so a direct API call
+    // without an id hit a NOT NULL violation instead of a clean save.
+    if (part.getId() == null || part.getId().isBlank()) {
+      part.setId(UUID.randomUUID().toString());
+    }
     return repository.save(part);
   }
 
