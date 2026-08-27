@@ -1345,7 +1345,22 @@ export function DeviceDrawer({
     if (!device) return
     const next = checklistRef.current.map((item) => (item.id === itemId ? { ...item, passed } : item))
     checklistRef.current = next
-    onUpdateDevice(device.id, { qcChecklist: next })
+    // Ticking items off one at a time (rather than Pass All/Fail All) never recomputed the
+    // overall qcResult, so a device answered item-by-item kept showing its old Pending/Pass/
+    // Fail badge even once every item had been checked off. Only settle a verdict once
+    // nothing's left unanswered — a checklist still in progress shouldn't get a premature one.
+    const allAnswered = next.every((item) => item.passed !== null)
+    const anyFailed = next.some((item) => item.passed === false)
+    const locked = QC_LOCKED_STATUSES.includes(device.status)
+    onUpdateDevice(device.id, {
+      qcChecklist: next,
+      ...(allAnswered
+        ? {
+            qcResult: anyFailed ? "Fail" : "Pass",
+            ...(locked ? {} : { status: anyFailed ? ("qc_failed" as const) : ("ready_to_list" as const) }),
+          }
+        : {}),
+    })
   }
 
   const handleBulkChecklistChange = (passed: boolean) => {
