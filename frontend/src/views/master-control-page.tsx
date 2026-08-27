@@ -279,7 +279,7 @@ export function MasterControlPage() {
           </div>
         </form>
 
-        <div className="overflow-hidden rounded-xl border border-surface-200 bg-card shadow-soft">
+        <div className="overflow-x-auto rounded-xl border border-surface-200 bg-card shadow-soft">
           <Table>
             <TableHeader>
               <TableRow>
@@ -309,7 +309,7 @@ export function MasterControlPage() {
                     <Badge variant={u.status === "active" ? "success" : "warning"}>{u.status}</Badge>
                   </TableCell>
                   <TableCell className="text-surface-500">{formatDate(u.createdAt)}</TableCell>
-                  <TableCell className="flex justify-end gap-2 text-right">
+                  <TableCell className="flex flex-nowrap justify-end gap-2 text-right whitespace-nowrap">
                     <Button size="sm" disabled={busyId === u.id} onClick={() => enterAs(u)}>
                       <LogIn className="size-3.5" /> Enter as this account
                     </Button>
