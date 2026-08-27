@@ -309,21 +309,30 @@ export function MasterControlPage() {
                     <Badge variant={u.status === "active" ? "success" : "warning"}>{u.status}</Badge>
                   </TableCell>
                   <TableCell className="text-surface-500">{formatDate(u.createdAt)}</TableCell>
-                  <TableCell className="flex flex-nowrap justify-end gap-2 text-right whitespace-nowrap">
-                    <Button size="sm" disabled={busyId === u.id} onClick={() => enterAs(u)}>
-                      <LogIn className="size-3.5" /> Enter as this account
-                    </Button>
-                    <Button size="sm" variant="outline" disabled={busyId === u.id} onClick={() => resetPassword(u)}>
-                      Reset Password
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="destructive"
-                      disabled={busyId === u.id}
-                      onClick={() => deleteUser(u)}
-                    >
-                      <Trash2 className="size-3.5" />
-                    </Button>
+                  <TableCell className="text-right">
+                    <div className="flex items-center justify-end gap-1.5">
+                      <Button size="sm" disabled={busyId === u.id} onClick={() => enterAs(u)} title="Enter as this account">
+                        <LogIn className="size-3.5" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={busyId === u.id}
+                        onClick={() => resetPassword(u)}
+                        title="Reset Password"
+                      >
+                        <KeyRound className="size-3.5" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        disabled={busyId === u.id}
+                        onClick={() => deleteUser(u)}
+                        title="Delete"
+                      >
+                        <Trash2 className="size-3.5" />
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
