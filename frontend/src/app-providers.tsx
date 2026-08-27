@@ -41,6 +41,8 @@ function AuthGate({ children }: { children: ReactNode }) {
 // they arrive, so one slow/large endpoint doesn't hold the whole app hostage on login.
 // Errors on any of them still surface immediately rather than failing silently.
 function DataLoadingGate({ children }: { children: ReactNode }) {
+  const { logout } = useAuth()
+  const router = useRouter()
   const device = useDeviceStore()
   const purchaseOrder = usePurchaseOrderStore()
   const parts = usePartsStore()
@@ -53,7 +55,17 @@ function DataLoadingGate({ children }: { children: ReactNode }) {
 
   const stores = [device, purchaseOrder, parts, order, template, note, task, employee, alert]
   const firstError = stores.find((s) => s.status === "error")
-  if (firstError) return <ErrorScreen message={firstError.error ?? "Unknown error"} />
+  if (firstError) {
+    return (
+      <ErrorScreen
+        message={firstError.error ?? "Unknown error"}
+        onLogout={() => {
+          logout()
+          router.replace("/login")
+        }}
+      />
+    )
+  }
 
   const stillLoading = device.status === "loading"
   if (stillLoading) return <LoadingScreen label="Loading your data…" />
