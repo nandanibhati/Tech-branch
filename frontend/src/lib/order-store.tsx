@@ -20,12 +20,14 @@ const RESTOCK_ON_ORDER_STATUSES: OrderStatus[] = ["Cancelled", "Returned"]
 async function maybeRestockDevice(order: Order, knownDevices?: Device[]) {
   if (!RESTOCK_ON_ORDER_STATUSES.includes(order.status) || !order.sku) return
   try {
-    const devices = knownDevices ?? (await devicesApi.list())
     // Case/whitespace-insensitive — the order's SKU is free-typed (manual entry, Excel
     // import) rather than picked from the device record itself, so a stray space or
     // differing case shouldn't be enough to silently miss the match and leave the device
-    // stuck marked sold.
+    // stuck marked sold. Guard against a whitespace-only SKU normalizing to "" and
+    // matching on an empty string instead of finding nothing.
     const target = order.sku.trim().toLowerCase()
+    if (!target) return
+    const devices = knownDevices ?? (await devicesApi.list())
     const device = devices.find((d) => d.sku.trim().toLowerCase() === target)
     if (device && device.status === "sold") {
       await devicesApi.update(device.id, { status: "ready_to_restock" })

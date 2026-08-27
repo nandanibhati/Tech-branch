@@ -32,8 +32,14 @@ async function maybeLogSaleOrder(prevDevice: Device | undefined, updated: Device
     // status that drifted away from Sold back to Sold, or re-saving after some other edit.
     // Without this check, that re-triggers a fresh order every time, duplicating whatever
     // order (eBay import, an earlier manual sale) already logged the real sale for this SKU.
+    // Case/whitespace-insensitive for the same reason order-store's restock-on-cancel match
+    // is: an order's orderId/sku can be free-typed (manual entry, Excel/eBay import) rather
+    // than copied verbatim from the device record, so an exact-match comparison here could
+    // miss the already-logged order on a stray space or case difference and duplicate it.
+    const targetSku = updated.sku.trim().toLowerCase()
     const existing = await ordersApi.list()
-    if (existing.some((o) => o.orderId === updated.sku || o.sku === updated.sku)) return
+    if (existing.some((o) => o.orderId?.trim().toLowerCase() === targetSku || o.sku?.trim().toLowerCase() === targetSku))
+      return
     await ordersApi.create({
       id: crypto.randomUUID(),
       site: updated.soldTo || "Manual Sale",

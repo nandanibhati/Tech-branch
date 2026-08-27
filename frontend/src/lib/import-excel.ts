@@ -31,6 +31,18 @@ function statusFromAction(action: string): DeviceStatus {
   return "testing"
 }
 
+// Mirrors statusFromAction's "send to X" detection to also capture *who* it was sent to —
+// otherwise every imported in_repair device would have no assignedTechnician, making it
+// invisible in the Repair page's per-technician grouping and the Repair Performance report
+// (both group/filter on assignedTechnician, e.g. report-metrics.ts skips devices without it).
+function technicianFromAction(action: string): string | undefined {
+  const a = action.toLowerCase()
+  if (!a.includes("send to") || a.includes("ebay") || a.includes("customer")) return undefined
+  const m = action.match(/send to\s+(.+)/i)
+  const name = m?.[1]?.trim()
+  return name || undefined
+}
+
 function parseGrade(raw: string): { screen: GradeLetter; body: GradeLetter } {
   const m = raw.match(/([A-E])\s*\/\s*([A-E])/i)
   if (m) return { screen: m[1].toUpperCase() as GradeLetter, body: m[2].toUpperCase() as GradeLetter }
@@ -161,6 +173,7 @@ function rowToDevice(
     : actionRaw
       ? statusFromAction(actionRaw)
       : "awaiting_repair"
+  const assignedTechnician = status === "in_repair" ? technicianFromAction(actionRaw) : undefined
 
   const grade = parseGrade(cellAt(row, index, ["grade"]))
 
@@ -209,6 +222,7 @@ function rowToDevice(
     status,
     icloudStatus,
     warranty,
+    assignedTechnician,
     repairPartsCost: 0,
     repairLabourCost: 0,
     partsUsed: [],

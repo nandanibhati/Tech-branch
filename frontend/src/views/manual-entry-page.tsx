@@ -285,7 +285,10 @@ export function ManualEntryPage() {
       batteryHealth: Number(form.batteryHealth) || 0,
       quantity: Number(form.quantity) || 1,
       purchasePrice: Number(form.purchasePrice) || 0,
-      additionalCost: Number(form.additionalCost) || 0,
+      // Repair cost rolls into Additional Cost so it's visible in the stock table/reports/
+      // dashboard totals without every one of them needing to know about repair fields
+      // separately — same convention device-drawer.tsx uses when a repair is saved later.
+      additionalCost: (Number(form.additionalCost) || 0) + repairPartsCost + repairLabourCost,
       supplier: form.supplier.trim(),
       purchaseDate: form.purchaseDate || new Date().toISOString().slice(0, 10),
       faultMentioned: form.faultMentioned.trim(),
