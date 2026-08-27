@@ -40,7 +40,12 @@ export function EmployeeStoreProvider({ children }: { children: ReactNode }) {
 
   const updateEmployee = useCallback(async (id: string, patch: Partial<Employee>) => {
     const updated = await employeesApi.update(id, patch)
-    setEmployees((prev) => prev.map((e) => (e.id === id ? updated : e)))
+    // Re-sort, not just replace — addEmployee keeps the list alphabetical, so a name edit
+    // that isn't re-sorted here would leave that row stuck in its old position until the
+    // next add or a reload.
+    setEmployees((prev) =>
+      prev.map((e) => (e.id === id ? updated : e)).sort((a, b) => a.name.localeCompare(b.name))
+    )
     return updated
   }, [])
 
