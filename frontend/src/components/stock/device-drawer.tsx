@@ -1247,18 +1247,29 @@ export function DeviceDrawer({
       additionalCost,
       supplier: form.supplier.trim(),
       purchaseDate: form.purchaseDate,
-      enteredBy: form.enteredBy.trim() || undefined,
+      // These clearable fields all send the literal empty value ("" / 0) rather than
+      // `|| undefined` — see the assignedTechnician comment below for why `undefined`
+      // silently fails to clear a field at all via this PATCH-based save.
+      enteredBy: form.enteredBy.trim(),
       faultMentioned: form.faultMentioned.trim(),
       faultIdentified: form.faultIdentified.trim(),
       furtherNotes: form.furtherNotes.trim(),
       dataWipeStatus: form.dataWipeStatus,
-      dataWipeDeadline: form.dataWipeStatus === "DWF" ? form.dataWipeDeadline || undefined : undefined,
-      dataWipeDate: form.dataWipeStatus === "DWP" ? form.dataWipeDate || undefined : undefined,
-      dataWipeNotes: form.dataWipeStatus === "DWP" ? form.dataWipeNotes.trim() || undefined : undefined,
+      dataWipeDeadline: form.dataWipeStatus === "DWF" ? form.dataWipeDeadline : "",
+      dataWipeDate: form.dataWipeStatus === "DWP" ? form.dataWipeDate : "",
+      dataWipeNotes: form.dataWipeStatus === "DWP" ? form.dataWipeNotes.trim() : "",
       status: resolvedStatus,
       icloudStatus: form.icloudStatus,
       warranty: form.warranty,
-      assignedTechnician: form.assignedTechnician.trim() || undefined,
+      // NOT `|| undefined` — JSON.stringify drops undefined keys entirely, so the field
+      // would be *absent* from the request body rather than explicitly cleared, and the
+      // backend's partial-merge PATCH leaves whatever was already stored untouched. Clearing
+      // the technician (picking "Internal Repair") looked like it worked locally but never
+      // actually reached the database — the old assignment silently came back on next fetch.
+      // An empty string is a real JSON value (survives stringify) and reads back as falsy
+      // everywhere assignedTechnician is checked (Repair page grouping, etc.), so it's a
+      // safe stand-in for "cleared" without widening the field's type to allow null.
+      assignedTechnician: form.assignedTechnician.trim(),
       repairPartsCost,
       repairLabourCost,
       partsUsed: form.partsUsed
@@ -1268,14 +1279,14 @@ export function DeviceDrawer({
       grade: { screen: form.gradeScreen, body: form.gradeBody },
       qcResult: form.qcResult,
       qcChecklist: form.qcChecklist,
-      qcNotes: form.qcNotes.trim() || undefined,
-      ebayListingId: form.ebayListingId.trim() || undefined,
-      dateSold: form.dateSold || undefined,
-      salePrice: form.salePrice ? Number(form.salePrice) : undefined,
-      soldTo: form.soldTo || undefined,
-      customerName: form.customerName.trim() || undefined,
-      trackingNumber: form.trackingNumber.trim() || undefined,
-      returnDetails: form.returnDetails.trim() || undefined,
+      qcNotes: form.qcNotes.trim(),
+      ebayListingId: form.ebayListingId.trim(),
+      dateSold: form.dateSold,
+      salePrice: Number(form.salePrice) || 0,
+      soldTo: form.soldTo,
+      customerName: form.customerName.trim(),
+      trackingNumber: form.trackingNumber.trim(),
+      returnDetails: form.returnDetails.trim(),
     })
 
     // The obvious case (this save is what just flipped status to Sold) is now handled
