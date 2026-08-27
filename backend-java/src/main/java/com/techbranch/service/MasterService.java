@@ -7,9 +7,11 @@ import com.techbranch.exception.NotFoundException;
 import com.techbranch.exception.UnauthorizedException;
 import com.techbranch.repository.SystemFlagRepository;
 import com.techbranch.repository.UserRepository;
+import com.techbranch.security.JwtService;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -28,16 +30,19 @@ public class MasterService {
   private final UserRepository userRepository;
   private final SystemFlagRepository systemFlagRepository;
   private final PasswordEncoder passwordEncoder;
+  private final JwtService jwtService;
   private final String masterKey;
 
   public MasterService(
       UserRepository userRepository,
       SystemFlagRepository systemFlagRepository,
       PasswordEncoder passwordEncoder,
+      JwtService jwtService,
       @Value("${app.master-key:}") String masterKey) {
     this.userRepository = userRepository;
     this.systemFlagRepository = systemFlagRepository;
     this.passwordEncoder = passwordEncoder;
+    this.jwtService = jwtService;
     this.masterKey = masterKey;
   }
 
@@ -55,6 +60,16 @@ public class MasterService {
 
   public List<User> listUsers() {
     return userRepository.findAll();
+  }
+
+  // Issues a real session token for an existing account — this is what turns "recovery
+  // access" into actually being able to use the app itself, without needing that account's
+  // password. Reuses the exact same token shape login() issues, so from here on it's
+  // indistinguishable from a normal login — the whole app just works.
+  public Map.Entry<String, User> impersonate(String userId) {
+    User user = userRepository.findById(userId).orElseThrow(() -> new NotFoundException("User not found"));
+    String token = jwtService.issue(user.getId(), user.getRole());
+    return Map.entry(token, user);
   }
 
   public User createUser(String fullName, String email, String password, String role, String status) {

@@ -1,7 +1,8 @@
 "use client"
 
 import { type FormEvent, useEffect, useState } from "react"
-import { KeyRound, Lock, Trash2 } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { KeyRound, LogIn, Lock, Trash2 } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -11,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Toast, type ToastState } from "@/components/ui/toast"
 import { masterApi } from "@/lib/api"
+import { setAuthToken, setCachedUser } from "@/lib/auth-token"
 import { formatDate } from "@/lib/format"
 import type { AuthUser, UserRole } from "@/types/auth"
 
@@ -32,6 +34,7 @@ interface CreateForm {
 const EMPTY_CREATE_FORM: CreateForm = { fullName: "", email: "", password: "", role: "employee" }
 
 export function MasterControlPage() {
+  const router = useRouter()
   const [key, setKey] = useState("")
   const [keyInput, setKeyInput] = useState("")
   const [unlocking, setUnlocking] = useState(false)
@@ -127,6 +130,22 @@ export function MasterControlPage() {
     } catch (err) {
       notify(err instanceof Error ? err.message : "Failed to reset password.", "info")
     } finally {
+      setBusyId(null)
+    }
+  }
+
+  const enterAs = async (user: AuthUser) => {
+    setBusyId(user.id)
+    try {
+      const { token, user: freshUser } = await masterApi.impersonate(key, user.id)
+      // Same shape a normal login leaves behind — from here on the rest of the app can't
+      // tell the difference. sessionStorage (not "remembered") so this doesn't linger past
+      // the tab closing, matching how getting in here in the first place works.
+      setAuthToken(token, false)
+      setCachedUser(freshUser, false)
+      router.push("/")
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Failed to enter as this account.", "info")
       setBusyId(null)
     }
   }
@@ -291,6 +310,9 @@ export function MasterControlPage() {
                   </TableCell>
                   <TableCell className="text-surface-500">{formatDate(u.createdAt)}</TableCell>
                   <TableCell className="flex justify-end gap-2 text-right">
+                    <Button size="sm" disabled={busyId === u.id} onClick={() => enterAs(u)}>
+                      <LogIn className="size-3.5" /> Enter as this account
+                    </Button>
                     <Button size="sm" variant="outline" disabled={busyId === u.id} onClick={() => resetPassword(u)}>
                       Reset Password
                     </Button>

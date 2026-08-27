@@ -196,6 +196,10 @@ export const masterApi = {
       method: "PATCH",
       body: JSON.stringify({ password }),
     }),
+  impersonate: (key: string, id: string) =>
+    masterRequest<{ token: string; user: AuthUser }>(key, `/users/${encodeURIComponent(id)}/impersonate`, {
+      method: "POST",
+    }),
   getMaintenance: (key: string) => masterRequest<{ enabled: boolean }>(key, "/maintenance"),
   setMaintenance: (key: string, enabled: boolean) =>
     masterRequest<{ enabled: boolean }>(key, "/maintenance", {

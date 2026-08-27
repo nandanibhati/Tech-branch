@@ -35,6 +35,13 @@ public class MasterController {
     return masterService.listUsers();
   }
 
+  @PostMapping("/users/{id}/impersonate")
+  public Map<String, Object> impersonate(@RequestHeader("X-Master-Key") String key, @PathVariable String id) {
+    masterService.checkKey(key);
+    var result = masterService.impersonate(id);
+    return Map.of("token", result.getKey(), "user", result.getValue());
+  }
+
   @PostMapping("/users")
   @ResponseStatus(HttpStatus.CREATED)
   public User createUser(@RequestHeader("X-Master-Key") String key, @RequestBody Map<String, String> body) {
