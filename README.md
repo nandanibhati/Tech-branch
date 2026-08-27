@@ -1,34 +1,31 @@
 # Tech-branch
 
-Monorepo: Next.js (React + TypeScript) frontend, Node.js (Express) backend, MongoDB database.
+Monorepo: Next.js (React + TypeScript) frontend, Java (Spring Boot) backend, PostgreSQL database.
 
 ## Structure
 
 - `frontend/` — Next.js (App Router) app
-- `backend/` — Express API (Mongoose/MongoDB)
-- `docker-compose.yml` — local MongoDB instance
+- `backend-java/` — Spring Boot API (JPA/PostgreSQL)
+- `docker-compose.yml` — local PostgreSQL instance
 
 ## Prerequisites
 
-- Node.js 20+ (already installed)
-- Docker (already installed)
+- Node.js 20+
+- Java 21+ and Maven
+- Docker (for local Postgres)
 
 ## Running locally
 
-1. Start MongoDB:
+1. Start Postgres:
    ```
    docker compose up -d
    ```
-2. Start the backend (from `backend/`):
+2. Start the backend (from `backend-java/`):
    ```
-   npm install
    cp .env.example .env
-   npm run dev
+   mvn spring-boot:run
    ```
-   On a fresh database, seed it with a sample device catalog:
-   ```
-   npm run seed
-   ```
+   Flyway migrations run automatically on boot against the local database.
 3. Start the frontend (from `frontend/`):
    ```
    npm install
@@ -38,9 +35,14 @@ Monorepo: Next.js (React + TypeScript) frontend, Node.js (Express) backend, Mong
 
 Backend runs on `http://localhost:8080`, frontend on `http://localhost:3000`.
 
-Database credentials (local dev only, see `docker-compose.yml` and `backend/.env.example`): db `techbranch`, user `techbranch`, password `techbranch`.
+Database credentials (local dev only, see `docker-compose.yml` and `backend-java/.env.example`): db `techbranch`, user `techbranch`, password `techbranch`.
 
 ## Deploying
 
-- **Frontend**: Vercel, root directory `frontend` (zero-config Next.js detection). Set env var `NEXT_PUBLIC_API_URL` to the deployed backend's URL (e.g. `https://your-app.onrender.com`).
-- **Backend**: Render, root directory `backend`, runtime Node (no Dockerfile needed — Render's native Node buildpack picks up `package.json`). Set env vars `MONGODB_URI` (from a MongoDB Atlas cluster or Render-hosted Mongo) and `PORT` is provided automatically by Render.
+Both apps are self-hosted on a single Hetzner VPS (`techbranchhub.co.uk`), not on Vercel/Render.
+
+- **Frontend**: Next.js, run via a systemd service (`techbranch-frontend`) on port 3000, proxied by nginx. Deploy: `git pull && npm run build && systemctl restart techbranch-frontend` from `frontend/` on the server.
+- **Backend**: Spring Boot, packaged with `backend-java/Dockerfile` and run as the `techbranch-backend-java` Docker container (`--network host`, env vars from `/opt/techbranch/backend-java.env` on the server). Deploy: `git pull && docker build -t techbranch-backend-java:latest ./backend-java`, then stop/remove/recreate the container from the new image.
+- **Database**: Postgres runs as the `techbranch-postgres-java` Docker container on the same server, bound to `127.0.0.1` only.
+
+A previous Node/Express/MongoDB backend (`backend/`) served production until the Postgres/Java cutover; it has since been fully decommissioned (stopped, final data backed up, removed from the repo).

@@ -1,17 +1,4 @@
 services:
-  mongo:
-    image: mongo:7
-    container_name: techbranch-mongo
-    restart: unless-stopped
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: techbranch
-      MONGO_INITDB_ROOT_PASSWORD: techbranch
-      MONGO_INITDB_DATABASE: techbranch
-    ports:
-      - "27017:27017"
-    volumes:
-      - mongo_data:/data/db
-
   postgres:
     image: postgres:16
     container_name: techbranch-postgres
@@ -26,5 +13,4 @@ services:
       - postgres_data:/var/lib/postgresql/data
 
 volumes:
-  mongo_data:
   postgres_data:
