@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server"
 // Hardcoded flag rather than an env var — flipping this and pushing is enough to take the
 // whole site down for maintenance, no Vercel dashboard/env access needed. Flip back to
 // false (and push) to bring it back up.
-const MAINTENANCE_MODE = true
+const MAINTENANCE_MODE = false
 
 const MAINTENANCE_HTML = `<!doctype html>
 <html>
