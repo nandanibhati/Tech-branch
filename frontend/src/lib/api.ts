@@ -51,6 +51,12 @@ export const authApi = {
   approvePending: (id: string) =>
     request<AuthUser>(`/auth/pending/${encodeURIComponent(id)}/approve`, { method: "POST" }),
   rejectPending: (id: string) => request<void>(`/auth/pending/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  listUsers: () => request<AuthUser[]>("/auth/users"),
+  updateUserRole: (id: string, role: "admin" | "employee") =>
+    request<AuthUser>(`/auth/users/${encodeURIComponent(id)}/role`, {
+      method: "PATCH",
+      body: JSON.stringify({ role }),
+    }),
 }
 
 export const alertsApi = {

@@ -10,6 +10,7 @@ import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -57,5 +58,15 @@ public class AuthController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void reject(@PathVariable String id) {
     authService.reject(id);
+  }
+
+  @GetMapping("/users")
+  public List<User> listUsers() {
+    return authService.listAll();
+  }
+
+  @PatchMapping("/users/{id}/role")
+  public User updateRole(@PathVariable String id, @RequestBody Map<String, String> body, Principal principal) {
+    return authService.updateRole(id, body.get("role"), principal.getName());
   }
 }

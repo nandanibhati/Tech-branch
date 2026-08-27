@@ -38,6 +38,10 @@ public class SecurityConfig {
         // are admin-only, matching the frontend's RequireAdmin-gated pages.
         .authorizeHttpRequests(auth -> auth
             .requestMatchers("/api/auth/pending/**").hasRole("ADMIN")
+            // Full account list + role changes are admin-only — this is real access-control
+            // (who can log in as admin), not the Employees directory's free-text job-title
+            // "Role" field, which any authenticated user can already read.
+            .requestMatchers("/api/auth/users/**").hasRole("ADMIN")
             .requestMatchers("/api/purchase-orders/**").hasRole("ADMIN")
             // Any authenticated staff member can log a sale (auto-created when a device's
             // sale details are saved) — but only admins can read/edit/delete the Sales &

@@ -102,6 +102,29 @@ public class AuthService {
     return userRepository.findByStatusOrderByCreatedAtAsc("pending");
   }
 
+  // The Employees page's "Role" field (Admin/Technician/Sales/...) is a free-text job-title
+  // label, entirely separate from this — a user's *actual* access role was previously only
+  // ever set once, at signup (first-user-ever bootstraps admin, everyone else is always
+  // "employee" forever), with no way to change it afterward short of editing the database
+  // directly. This is that missing piece: an admin can promote/demote any other account.
+  // Self-role-change is blocked so an admin can't accidentally lock themselves out down to
+  // employee with no other admin around to undo it.
+  public List<User> listAll() {
+    return userRepository.findAll();
+  }
+
+  public User updateRole(String id, String role, String actingUserId) {
+    if (!"admin".equals(role) && !"employee".equals(role)) {
+      throw new BadRequestException("Role must be 'admin' or 'employee'.");
+    }
+    if (id.equals(actingUserId)) {
+      throw new BadRequestException("You can't change your own role.");
+    }
+    User user = userRepository.findById(id).orElseThrow(() -> new NotFoundException("User not found"));
+    user.setRole(role);
+    return userRepository.save(user);
+  }
+
   public User approve(String id) {
     User user = userRepository.findById(id).orElseThrow(() -> new NotFoundException("Account request not found"));
     user.setStatus("active");
