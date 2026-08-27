@@ -73,7 +73,15 @@ export function BulkEditSheet({
     setSubmitting(true)
     setError(null)
     try {
-      await onApply({ [field]: value } as Partial<Device>)
+      // Marking a batch DWP without a date leaves dwfState() unable to tell "done" from
+      // "never tracked" — the device drops out of Data Wipe entirely instead of showing as
+      // completed, unlike the inline table toggle and the drawer form, which both stamp
+      // today's date the same way when flipped to DWP.
+      const patch: Partial<Device> =
+        field === "dataWipeStatus" && value === "DWP"
+          ? { dataWipeStatus: "DWP", dataWipeDate: new Date().toISOString().slice(0, 10) }
+          : ({ [field]: value } as Partial<Device>)
+      await onApply(patch)
       onOpenChange(false)
       setValue("")
     } catch (err) {

@@ -1218,8 +1218,21 @@ export function DeviceDrawer({
     // together is what "sale details are added" means here; Scrap is excluded since a
     // scrapped device carrying stale sale-field leftovers shouldn't be resurrected as Sold.
     const hasNewSaleDetails = (Number(form.salePrice) || 0) > 0 && !!form.soldTo
+    // Same gap on the Repair tab: staff log "sent to repair" (technician/issue/date given,
+    // no return date yet — dateItemGiven/repairIssue/dateReturned all start blank on every
+    // open, so this only fires when filled in *this* save) without also flipping Status to
+    // In Repair by hand, so the device never shows up on the Repair page even though it's
+    // sitting with a technician. Only steps in from pre-repair stages — a device already
+    // further along (or sold/scrapped) that's just getting a historical repair note added
+    // shouldn't get yanked backward in the pipeline.
+    const PRE_REPAIR_STATUSES: DeviceStatus[] = ["intake", "testing", "awaiting_repair"]
+    const isNewRepairSend = (form.dateItemGiven || form.repairIssue.trim()) && !form.dateReturned
     const resolvedStatus: DeviceStatus =
-      hasNewSaleDetails && form.status !== "scrap" ? "sold" : form.status
+      hasNewSaleDetails && form.status !== "scrap"
+        ? "sold"
+        : isNewRepairSend && PRE_REPAIR_STATUSES.includes(form.status)
+          ? "in_repair"
+          : form.status
 
     setSaving(true)
     setSaveError(null)
