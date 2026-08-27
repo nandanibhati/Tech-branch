@@ -1,9 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server"
 
-// Hardcoded flag rather than an env var — flipping this and pushing is enough to take the
-// whole site down for maintenance, no Vercel dashboard/env access needed. Flip back to
-// false (and push) to bring it back up.
-const MAINTENANCE_MODE = false
+// Backed by a DB flag (toggled from the hidden master-control page, MASTER_KEY-gated) rather
+// than a hardcoded constant — flipping it no longer needs a code push + rebuild. Checked on
+// every request; fails open (site stays up) if the check itself errors or times out, since a
+// backend hiccup shouldn't take the whole frontend down as a side effect. Short timeout since
+// this call is on the request's critical path.
+const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080"
 
 const MAINTENANCE_HTML = `<!doctype html>
 <html>
@@ -28,14 +30,29 @@ const MAINTENANCE_HTML = `<!doctype html>
 </body>
 </html>`
 
-export function middleware(_request: NextRequest) {
-  if (!MAINTENANCE_MODE) return NextResponse.next()
-  return new NextResponse(MAINTENANCE_HTML, {
-    status: 503,
-    headers: { "content-type": "text/html; charset=utf-8", "retry-after": "3600" },
-  })
+async function isMaintenanceMode(): Promise<boolean> {
+  try {
+    const res = await fetch(`${API_BASE}/api/system/maintenance`, { signal: AbortSignal.timeout(2000) })
+    if (!res.ok) return false
+    const data = await res.json()
+    return Boolean(data.enabled)
+  } catch {
+    return false
+  }
+}
+
+export async function middleware(_request: NextRequest) {
+  if (await isMaintenanceMode()) {
+    return new NextResponse(MAINTENANCE_HTML, {
+      status: 503,
+      headers: { "content-type": "text/html; charset=utf-8", "retry-after": "3600" },
+    })
+  }
+  return NextResponse.next()
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  // The hidden master-control page must stay reachable during maintenance — it's the only
+  // place maintenance mode can be turned back off.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|sys-9f3k7x-2026).*)"],
 }

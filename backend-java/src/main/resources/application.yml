@@ -40,6 +40,9 @@ app:
     resend-api-key: ${RESEND_API_KEY:}
     from: ${EMAIL_FROM:noreply@techbranchhub.co.uk}
   frontend-url: ${FRONTEND_URL:https://techbranchhub.co.uk}
+  # Shared secret for the hidden master-key recovery page (see MasterService) — deliberately
+  # not documented in .env.example, so it's never in the repo's history at all.
+  master-key: ${MASTER_KEY:}
   admin:
     email: ${ADMIN_EMAIL:}
     password: ${ADMIN_PASSWORD:}

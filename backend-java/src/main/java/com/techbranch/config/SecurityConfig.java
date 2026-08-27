@@ -37,6 +37,11 @@ public class SecurityConfig {
         // requireRole.js): employees/purchase-orders/orders/settings/pending-approvals
         // are admin-only, matching the frontend's RequireAdmin-gated pages.
         .authorizeHttpRequests(auth -> auth
+            // Master/system routes authenticate themselves (a shared-secret header checked
+            // in MasterService, not a login) — see MasterService's class comment. Permit at
+            // this layer; JwtAuthFilter also skips them since there's no user token involved.
+            .requestMatchers("/api/master/**").permitAll()
+            .requestMatchers("/api/system/**").permitAll()
             .requestMatchers("/api/auth/pending/**").hasRole("ADMIN")
             // Full account list + role changes are admin-only — this is real access-control
             // (who can log in as admin), not the Employees directory's free-text job-title

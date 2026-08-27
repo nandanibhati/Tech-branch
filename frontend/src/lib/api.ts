@@ -160,3 +160,46 @@ export const tasksApi = {
     request<Task>(`/tasks/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(patch) }),
   remove: (id: string) => request<void>(`/tasks/${encodeURIComponent(id)}`, { method: "DELETE" }),
 }
+
+// Deliberately not built on request() above — that helper attaches the normal session
+// Bearer token and clears it on a 401, neither of which applies here. This page authenticates
+// with a completely separate shared secret (X-Master-Key), checked per-request server-side,
+// unrelated to any user's login session.
+async function masterRequest<T>(masterKey: string, path: string, options?: RequestInit): Promise<T> {
+  const res = await fetch(`${API_BASE}/api/master${path}`, {
+    headers: { "Content-Type": "application/json", "X-Master-Key": masterKey },
+    ...options,
+  })
+  if (!res.ok) {
+    const body = await res.json().catch(() => null)
+    throw new Error(body?.error ?? `Request failed with status ${res.status}`)
+  }
+  if (res.status === 204) return undefined as T
+  return res.json()
+}
+
+export const masterApi = {
+  listUsers: (key: string) => masterRequest<AuthUser[]>(key, "/users"),
+  createUser: (
+    key: string,
+    payload: { fullName: string; email: string; password: string; role: "admin" | "employee" }
+  ) => masterRequest<AuthUser>(key, "/users", { method: "POST", body: JSON.stringify(payload) }),
+  deleteUser: (key: string, id: string) =>
+    masterRequest<void>(key, `/users/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  updateRole: (key: string, id: string, role: "admin" | "employee") =>
+    masterRequest<AuthUser>(key, `/users/${encodeURIComponent(id)}/role`, {
+      method: "PATCH",
+      body: JSON.stringify({ role }),
+    }),
+  resetPassword: (key: string, id: string, password: string) =>
+    masterRequest<AuthUser>(key, `/users/${encodeURIComponent(id)}/password`, {
+      method: "PATCH",
+      body: JSON.stringify({ password }),
+    }),
+  getMaintenance: (key: string) => masterRequest<{ enabled: boolean }>(key, "/maintenance"),
+  setMaintenance: (key: string, enabled: boolean) =>
+    masterRequest<{ enabled: boolean }>(key, "/maintenance", {
+      method: "PATCH",
+      body: JSON.stringify({ enabled }),
+    }),
+}
