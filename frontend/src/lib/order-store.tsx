@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 
 import { devicesApi, ordersApi } from "@/lib/api"
 import { useAuth } from "@/lib/auth-store"
+import type { Device } from "@/types/device"
 import type { Order, OrderStatus } from "@/types/order"
 
 // An order going Cancelled/Returned means the physical device is back in hand — it
@@ -9,16 +10,17 @@ import type { Order, OrderStatus } from "@/types/order"
 // don't carry a device id) and pushed via the API directly (order-store has no access to
 // device-store's React state, same reason device-store's own maybeLogSaleOrder bypasses
 // order-store) — bounces to "ready_to_restock" rather than back to its old pre-sale status,
-// since it needs a look-over before it's fit to relist. Best-effort: a failure here
-// shouldn't block the order update itself, and only applies to devices still marked sold
-// (an order edited to Cancelled after the device was already moved on some other way, e.g.
-// scrapped, shouldn't get silently pulled back into the restock pipeline).
+// since it needs a look-over before it's fit to relist. Runs on add/update/import alike —
+// an order can arrive already Cancelled/Returned (manual entry, bulk import), not just
+// transition into it via an edit. Best-effort: a failure here shouldn't block the order
+// write itself, and only applies to devices still marked sold (a device already moved on
+// some other way, e.g. scrapped, shouldn't get silently pulled back into the restock pipeline).
 const RESTOCK_ON_ORDER_STATUSES: OrderStatus[] = ["Cancelled", "Returned"]
 
-async function maybeRestockDevice(order: Order) {
+async function maybeRestockDevice(order: Order, knownDevices?: Device[]) {
   if (!RESTOCK_ON_ORDER_STATUSES.includes(order.status) || !order.sku) return
   try {
-    const devices = await devicesApi.list()
+    const devices = knownDevices ?? (await devicesApi.list())
     const device = devices.find((d) => d.sku === order.sku)
     if (device && device.status === "sold") {
       await devicesApi.update(device.id, { status: "ready_to_restock" })
@@ -70,6 +72,7 @@ export function OrderStoreProvider({ children }: { children: ReactNode }) {
   const addOrder = useCallback(async (order: Order) => {
     const created = await ordersApi.create(order)
     setOrders((prev) => [created, ...prev])
+    void maybeRestockDevice(created)
     return created
   }, [])
 
@@ -89,6 +92,11 @@ export function OrderStoreProvider({ children }: { children: ReactNode }) {
     const result = await ordersApi.bulkImport(rows)
     const fresh = await ordersApi.list()
     setOrders(fresh)
+    const toRestock = fresh.filter((o) => RESTOCK_ON_ORDER_STATUSES.includes(o.status) && o.sku)
+    if (toRestock.length) {
+      const devices = await devicesApi.list()
+      for (const order of toRestock) void maybeRestockDevice(order, devices)
+    }
     return result.count
   }, [])
 
