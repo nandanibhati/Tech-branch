@@ -16,6 +16,15 @@ spring:
       hibernate:
         jdbc:
           time_zone: UTC
+        # Device (and other entities with multiple EAGER @ElementCollection fields, e.g.
+        # Settings' list fields) has 3: partsUsed, repairTimeline, qcChecklist. Without this,
+        # Hibernate issues one separate SELECT per collection per row when loading a list —
+        # GET /api/devices over 245 rows meant up to ~735 extra round-trips just for those
+        # three collections, which is what made the dashboard's initial "Loading your data"
+        # gate (blocked on this endpoint) feel slow. This batches those into a handful of
+        # `WHERE device_id IN (...)` queries instead — same data, same entity code, just far
+        # fewer round-trips.
+        default_batch_fetch_size: 25
   flyway:
     enabled: true
     locations: classpath:db/migration
