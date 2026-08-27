@@ -69,4 +69,9 @@ public class AuthController {
   public User updateRole(@PathVariable String id, @RequestBody Map<String, String> body, Principal principal) {
     return authService.updateRole(id, body.get("role"), principal.getName());
   }
+
+  @PatchMapping("/users/{id}/password")
+  public User resetPassword(@PathVariable String id, @RequestBody Map<String, String> body) {
+    return authService.resetPassword(id, body.get("password"));
+  }
 }

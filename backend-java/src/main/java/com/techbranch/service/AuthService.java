@@ -113,6 +113,19 @@ public class AuthService {
     return userRepository.findAll();
   }
 
+  // Passwords are one-way hashed (bcrypt) — there's no way to "look up" a forgotten one,
+  // for the account holder or an admin. Until there's a self-serve Forgot Password flow
+  // (blocked on email sending being set up), this is the only way an admin can get a
+  // locked-out user back in: set them a new one directly.
+  public User resetPassword(String id, String newPassword) {
+    if (newPassword == null || newPassword.length() < 8) {
+      throw new BadRequestException("Password must be at least 8 characters.");
+    }
+    User user = userRepository.findById(id).orElseThrow(() -> new NotFoundException("User not found"));
+    user.setPasswordHash(passwordEncoder.encode(newPassword));
+    return userRepository.save(user);
+  }
+
   public User updateRole(String id, String role, String actingUserId) {
     if (!"admin".equals(role) && !"employee".equals(role)) {
       throw new BadRequestException("Role must be 'admin' or 'employee'.");

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { ShieldCheck } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { authApi } from "@/lib/api"
@@ -45,6 +46,27 @@ export function TeamAccounts({ onNotify }: { onNotify: (message: string) => void
     }
   }
 
+  const resetPassword = async (target: AuthUser) => {
+    // Passwords are one-way hashed — there's no way to look one up, for the account
+    // holder or an admin. This is the only recovery path until there's a self-serve
+    // Forgot Password flow (blocked on email sending being set up).
+    const next = window.prompt(`New password for ${target.fullName} (min 8 characters):`)
+    if (!next) return
+    if (next.length < 8) {
+      onNotify("Password must be at least 8 characters.")
+      return
+    }
+    setBusyId(target.id)
+    try {
+      await authApi.resetPassword(target.id, next)
+      onNotify(`${target.fullName}'s password has been reset — let them know the new one.`)
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : "Failed to reset password.")
+    } finally {
+      setBusyId(null)
+    }
+  }
+
   if (loading || users.length === 0) return null
 
   return (
@@ -66,6 +88,7 @@ export function TeamAccounts({ onNotify }: { onNotify: (message: string) => void
               <TableHead>Access</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Joined</TableHead>
+              <TableHead className="text-right">Password</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -99,6 +122,16 @@ export function TeamAccounts({ onNotify }: { onNotify: (message: string) => void
                     <Badge variant={u.status === "active" ? "success" : "warning"}>{u.status}</Badge>
                   </TableCell>
                   <TableCell className="text-surface-500">{formatDate(u.createdAt)}</TableCell>
+                  <TableCell className="text-right">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busyId === u.id}
+                      onClick={() => resetPassword(u)}
+                    >
+                      Reset Password
+                    </Button>
+                  </TableCell>
                 </TableRow>
               )
             })}

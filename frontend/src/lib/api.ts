@@ -57,6 +57,11 @@ export const authApi = {
       method: "PATCH",
       body: JSON.stringify({ role }),
     }),
+  resetPassword: (id: string, password: string) =>
+    request<AuthUser>(`/auth/users/${encodeURIComponent(id)}/password`, {
+      method: "PATCH",
+      body: JSON.stringify({ password }),
+    }),
 }
 
 export const alertsApi = {
