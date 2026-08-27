@@ -39,6 +39,18 @@ public class AuthController {
     return authService.login(request);
   }
 
+  @PostMapping("/forgot-password")
+  public Map<String, String> forgotPassword(@RequestBody Map<String, String> body) {
+    authService.forgotPassword(body.get("email"));
+    return Map.of("message", "If that email is registered, a reset link has been sent.");
+  }
+
+  @PostMapping("/reset-password")
+  public Map<String, String> resetPasswordWithToken(@RequestBody Map<String, String> body) {
+    authService.resetPasswordWithToken(body.get("token"), body.get("password"));
+    return Map.of("message", "Password reset — you can now log in.");
+  }
+
   @GetMapping("/me")
   public Map<String, User> me(Principal principal) {
     return Map.of("user", authService.me(principal.getName()));

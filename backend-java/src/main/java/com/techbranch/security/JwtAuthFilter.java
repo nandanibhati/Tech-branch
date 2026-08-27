@@ -15,11 +15,12 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Gates every route except /health, /api/auth/signup, and /api/auth/login, mirroring
- * routes/auth.js's authRouter.get("/me", requireAuth, me) — signup/login are public but
- * /me itself still requires a token, same as everything outside /api/auth. Writes the
- * same {"error": "..."} bodies requireAuth.js does, rather than Spring Security's default
- * 401 shape, so the frontend's error handling (which reads body.error) needs no changes.
+ * Gates every route except /health, /api/auth/signup, /api/auth/login,
+ * /api/auth/forgot-password, and /api/auth/reset-password — those are usable by a signed-out
+ * visitor by design (forgot/reset especially: the whole point is recovering access without a
+ * valid session). Everything else, including /me, requires a token. Writes the same
+ * {"error": "..."} bodies the old Node backend did, rather than Spring Security's default 401
+ * shape, so the frontend's error handling (which reads body.error) needs no changes.
  */
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
@@ -35,6 +36,8 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     String path = request.getRequestURI();
     return path.equals("/api/auth/signup")
         || path.equals("/api/auth/login")
+        || path.equals("/api/auth/forgot-password")
+        || path.equals("/api/auth/reset-password")
         || path.equals("/health")
         || "OPTIONS".equalsIgnoreCase(request.getMethod());
   }

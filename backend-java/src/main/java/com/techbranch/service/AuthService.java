@@ -10,9 +10,11 @@ import com.techbranch.exception.NotFoundException;
 import com.techbranch.exception.UnauthorizedException;
 import com.techbranch.repository.UserRepository;
 import com.techbranch.security.JwtService;
+import io.jsonwebtoken.JwtException;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -30,11 +32,20 @@ public class AuthService {
   private final UserRepository userRepository;
   private final PasswordEncoder passwordEncoder;
   private final JwtService jwtService;
+  private final EmailService emailService;
+  private final String frontendUrl;
 
-  public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService) {
+  public AuthService(
+      UserRepository userRepository,
+      PasswordEncoder passwordEncoder,
+      JwtService jwtService,
+      EmailService emailService,
+      @Value("${app.frontend-url}") String frontendUrl) {
     this.userRepository = userRepository;
     this.passwordEncoder = passwordEncoder;
     this.jwtService = jwtService;
+    this.emailService = emailService;
+    this.frontendUrl = frontendUrl;
   }
 
   public Object signup(SignupRequest request) {
@@ -92,6 +103,35 @@ public class AuthService {
     }
 
     return new AuthResponse(jwtService.issue(user.getId(), user.getRole()), user);
+  }
+
+  // Always behaves identically whether or not the email is registered (same response,
+  // same rough timing either way) so this can't be used to enumerate accounts. Only
+  // active accounts get an email — a pending signup resetting their own password
+  // wouldn't help them (they still can't log in until approved), and doing nothing here
+  // avoids a confusing "reset link" landing before that.
+  public void forgotPassword(String email) {
+    String normalized = trimOrEmpty(email).toLowerCase();
+    User user = userRepository.findByEmail(normalized).orElse(null);
+    if (user != null && "active".equals(user.getStatus())) {
+      String token = jwtService.issueResetToken(user.getId());
+      emailService.sendPasswordReset(user.getEmail(), frontendUrl + "/reset-password?token=" + token);
+    }
+  }
+
+  public void resetPasswordWithToken(String token, String newPassword) {
+    String userId;
+    try {
+      userId = jwtService.verifyResetToken(token);
+    } catch (JwtException e) {
+      throw new BadRequestException("This reset link is invalid or has expired.");
+    }
+    if (newPassword == null || newPassword.length() < 8) {
+      throw new BadRequestException("Password must be at least 8 characters.");
+    }
+    User user = userRepository.findById(userId).orElseThrow(() -> new NotFoundException("User not found"));
+    user.setPasswordHash(passwordEncoder.encode(newPassword));
+    userRepository.save(user);
   }
 
   public User me(String userId) {

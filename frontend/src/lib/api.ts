@@ -46,6 +46,13 @@ export const authApi = {
     }),
   login: (payload: { email: string; password: string }) =>
     request<{ token: string; user: AuthUser }>("/auth/login", { method: "POST", body: JSON.stringify(payload) }),
+  forgotPassword: (email: string) =>
+    request<{ message: string }>("/auth/forgot-password", { method: "POST", body: JSON.stringify({ email }) }),
+  resetPasswordWithToken: (token: string, password: string) =>
+    request<{ message: string }>("/auth/reset-password", {
+      method: "POST",
+      body: JSON.stringify({ token, password }),
+    }),
   me: () => request<{ user: AuthUser }>("/auth/me"),
   listPending: () => request<AuthUser[]>("/auth/pending"),
   approvePending: (id: string) =>

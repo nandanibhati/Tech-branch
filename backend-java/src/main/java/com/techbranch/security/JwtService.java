@@ -56,4 +56,29 @@ public class JwtService {
   public Claims verify(String token) throws JwtException {
     return Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
   }
+
+  // Short-lived, single-purpose — same signing key as session tokens (no extra secret to
+  // manage) but a "purpose" claim so a leaked/expired reset link can never be replayed as a
+  // login session, and a real session token can't be used to reset a password either.
+  private static final Duration RESET_TTL = Duration.ofMinutes(30);
+
+  public String issueResetToken(String userId) {
+    Instant now = Instant.now();
+    return Jwts.builder()
+        .claim("sub", userId)
+        .claim("purpose", "reset")
+        .issuedAt(Date.from(now))
+        .expiration(Date.from(now.plus(RESET_TTL)))
+        .signWith(key)
+        .compact();
+  }
+
+  /** @throws JwtException if the token is missing, malformed, expired, has a bad signature, or isn't a reset token. */
+  public String verifyResetToken(String token) throws JwtException {
+    Claims claims = verify(token);
+    if (!"reset".equals(claims.get("purpose", String.class))) {
+      throw new JwtException("Not a password reset token");
+    }
+    return claims.get("sub", String.class);
+  }
 }

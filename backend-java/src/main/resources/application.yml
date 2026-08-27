@@ -36,6 +36,10 @@ app:
   jwt:
     secret: ${JWT_SECRET:replace-with-a-long-random-string}
     ttl-days: 7
+  email:
+    resend-api-key: ${RESEND_API_KEY:}
+    from: ${EMAIL_FROM:noreply@techbranchhub.co.uk}
+  frontend-url: ${FRONTEND_URL:https://techbranchhub.co.uk}
   admin:
     email: ${ADMIN_EMAIL:}
     password: ${ADMIN_PASSWORD:}
