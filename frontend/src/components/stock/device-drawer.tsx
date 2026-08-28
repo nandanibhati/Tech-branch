@@ -1220,18 +1220,22 @@ export function DeviceDrawer({
     const hasNewSaleDetails = (Number(form.salePrice) || 0) > 0 && !!form.soldTo
     // Same gap on the Repair tab: staff log "sent to repair" (technician/issue/date given,
     // no return date yet — dateItemGiven/repairIssue/dateReturned all start blank on every
-    // open, so this only fires when filled in *this* save) without also flipping Status to
-    // In Repair by hand, so the device never shows up on the Repair page even though it's
-    // sitting with a technician. Only steps in from pre-repair stages — a device already
-    // further along (or sold/scrapped) that's just getting a historical repair note added
-    // shouldn't get yanked backward in the pipeline.
+    // open, so this only fires when filled in *this* save) without also flipping Status by
+    // hand, so the device never shows up on the Repair page even though it's sitting with a
+    // technician. Only steps in from pre-repair stages — a device already further along (or
+    // sold/scrapped) that's just getting a historical repair note added shouldn't get
+    // yanked backward in the pipeline. Per the client: sent to a named repair guy is
+    // "Awaiting Repair" (they haven't picked it up/started yet, from the shop's point of
+    // view) — "Internal Repair" is reserved for when no technician is assigned at all.
     const PRE_REPAIR_STATUSES: DeviceStatus[] = ["intake", "testing", "awaiting_repair"]
     const isNewRepairSend = (form.dateItemGiven || form.repairIssue.trim()) && !form.dateReturned
     const resolvedStatus: DeviceStatus =
       hasNewSaleDetails && form.status !== "scrap"
         ? "sold"
         : isNewRepairSend && PRE_REPAIR_STATUSES.includes(form.status)
-          ? "in_repair"
+          ? form.assignedTechnician.trim()
+            ? "awaiting_repair"
+            : "in_repair"
           : form.status
 
     setSaving(true)

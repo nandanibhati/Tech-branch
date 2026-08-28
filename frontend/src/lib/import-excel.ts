@@ -16,11 +16,13 @@ function normalizeHeader(h: unknown) {
 /** Client's "Action" column is a workflow-stage label; derive our clean Status enum from it. */
 function statusFromAction(action: string): DeviceStatus {
   const a = action.toLowerCase()
-  // "Send to <technician>" means sent out for repair, but "Send to eBay"/"Send to customer"
-  // are sale/fulfillment actions, not repair ones — don't let the "send to" substring alone
-  // sweep those into in_repair.
-  if (a.includes("internal repair") || (a.includes("send to") && !a.includes("ebay") && !a.includes("customer")))
-    return "in_repair"
+  // "Internal Repair" (no named technician) stays in_repair. "Send to <technician>" — sent
+  // out to a named repair guy — is awaiting_repair instead, per the client: that's "waiting
+  // on them to actually pick it up/start", not literally in progress yet. "Send to
+  // eBay"/"Send to customer" are sale/fulfillment actions, not repair ones — don't let the
+  // "send to" substring alone sweep those in.
+  if (a.includes("internal repair")) return "in_repair"
+  if (a.includes("send to") && !a.includes("ebay") && !a.includes("customer")) return "awaiting_repair"
   if (a.includes("ready for data wipe") || a.includes("fixed ready")) return "ready_for_data_wipe"
   if (a.includes("ready to restock")) return "ready_to_restock"
   if (a.includes("ready to list")) return "ready_to_list"
@@ -173,7 +175,8 @@ function rowToDevice(
     : actionRaw
       ? statusFromAction(actionRaw)
       : "awaiting_repair"
-  const assignedTechnician = status === "in_repair" ? technicianFromAction(actionRaw) : undefined
+  const assignedTechnician =
+    status === "in_repair" || status === "awaiting_repair" ? technicianFromAction(actionRaw) : undefined
 
   const grade = parseGrade(cellAt(row, index, ["grade"]))
 
