@@ -36,9 +36,17 @@ async function maybeLogSaleOrder(prevDevice: Device | undefined, updated: Device
     // is: an order's orderId/sku can be free-typed (manual entry, Excel/eBay import) rather
     // than copied verbatim from the device record, so an exact-match comparison here could
     // miss the already-logged order on a stray space or case difference and duplicate it.
+    // Cancelled/Returned orders don't count as "already logged" — a device selling again
+    // (e.g. its parts sold off after an earlier sale on the same SKU fell through) needs its
+    // own fresh order, not to be silently skipped because a dead order for that SKU exists.
     const targetSku = updated.sku.trim().toLowerCase()
     const existing = await ordersApi.list()
-    if (existing.some((o) => o.orderId?.trim().toLowerCase() === targetSku || o.sku?.trim().toLowerCase() === targetSku))
+    const isLive = (o: (typeof existing)[number]) => o.status !== "Cancelled" && o.status !== "Returned"
+    if (
+      existing.some(
+        (o) => isLive(o) && (o.orderId?.trim().toLowerCase() === targetSku || o.sku?.trim().toLowerCase() === targetSku)
+      )
+    )
       return
     await ordersApi.create({
       id: crypto.randomUUID(),
