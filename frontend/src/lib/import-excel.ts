@@ -162,24 +162,15 @@ function rowToDevice(
     .filter(Boolean)
     .join(" — ")
 
-  // A sheet with no Action column at all, or one that has the column but leaves it blank
-  // *and* has no fault notes either, means genuinely fresh, untouched stock — defaults to
-  // "testing" (the first real workflow step, i.e. Awaiting Inspection) rather than "intake",
-  // matching manual entry's default. A blank Action cell that DOES have fault notes recorded
-  // is different — that device has already been triaged, just not assigned an action yet —
-  // default those to "awaiting_repair" rather than "in_repair" (which implies a repair is
-  // actually already in progress). Previously any blank Action cell defaulted straight to
-  // "awaiting_repair" regardless of fault notes, which sent brand-new stock (blank action,
-  // no faults, imported into a sheet that happens to have an Action column) to Awaiting
-  // Repair instead of Awaiting Inspection.
+  // A blank Action cell — whether the sheet has no Action column at all, or has one but
+  // leaves it empty for this row — always means "hasn't been triaged yet", i.e. Awaiting
+  // Inspection, matching manual entry's default. This holds even when fault notes are
+  // already filled in: those are carried over from the source sheet/intake, not proof our
+  // own staff have actually looked at the device — per the client, that still needs an
+  // inspection pass, it isn't "awaiting_repair" on the strength of an old note alone.
   const actionRaw = cellAt(row, index, ["action"])
   const action = actionRaw || "Awaiting Triage"
-  const hasFaultNotes = Boolean(faultMentioned || faultIdentified)
-  const status: DeviceStatus = actionRaw
-    ? statusFromAction(actionRaw)
-    : hasFaultNotes
-      ? "awaiting_repair"
-      : "testing"
+  const status: DeviceStatus = actionRaw ? statusFromAction(actionRaw) : "testing"
   const assignedTechnician =
     status === "in_repair" || status === "awaiting_repair" ? technicianFromAction(actionRaw) : undefined
 
