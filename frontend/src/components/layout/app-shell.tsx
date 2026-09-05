@@ -26,6 +26,7 @@ import {
   Settings,
   ShoppingBag,
   ShoppingCart,
+  Store,
   Sun,
   Timer,
   Users,
@@ -107,6 +108,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: "eBay Integration", icon: ShoppingBag },
       { label: "Sales & Orders", icon: Receipt, path: "/sales-orders", roles: ["admin"] },
+      { label: "Wholesale", icon: Store, path: "/wholesalers", roles: ["admin"] },
       { label: "Templates", icon: MessageSquareText, path: "/templates" },
     ],
   },

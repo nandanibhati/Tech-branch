@@ -42,7 +42,27 @@ public class SecurityConfig {
             // this layer; JwtAuthFilter also skips them since there's no user token involved.
             .requestMatchers("/api/master/**").permitAll()
             .requestMatchers("/api/system/**").permitAll()
+            // Wholesaler accounts see only this narrow, field-restricted view (see
+            // WholesaleController/WholesaleDeviceView) — explicitly locked out of every
+            // other resource endpoint below, since those would otherwise fall through to
+            // the final permitAll (any *authenticated* user, any role) and hand a
+            // wholesaler login full device/financial data.
+            .requestMatchers("/api/wholesale/**").hasRole("WHOLESALER")
+            .requestMatchers(
+                "/api/devices/**",
+                "/api/parts/**",
+                "/api/notes/**",
+                "/api/tasks/**",
+                "/api/employees/**",
+                "/api/settings/**",
+                "/api/templates/**",
+                "/api/alerts/**")
+                .hasAnyRole("ADMIN", "EMPLOYEE")
             .requestMatchers("/api/auth/pending/**").hasRole("ADMIN")
+            // Admin-provisioned accounts (wholesalers, or a staff account without the
+            // public signup+approval round-trip) — same shape as signup's own role
+            // bootstrap, just triggered by an admin instead of self-serve.
+            .requestMatchers("/api/auth/accounts").hasRole("ADMIN")
             // Full account list + role changes are admin-only — this is real access-control
             // (who can log in as admin), not the Employees directory's free-text job-title
             // "Role" field, which any authenticated user can already read.

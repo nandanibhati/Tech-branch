@@ -297,6 +297,7 @@ export function ManualEntryPage() {
       action: form.action.trim() || "Awaiting Triage",
       grade: { screen: form.gradeScreen, body: form.gradeBody },
       status: form.status,
+      wholesaleVisible: false,
       icloudStatus: form.icloudStatus,
       warranty: form.warranty,
       assignedTechnician: form.assignedTechnician.trim() || undefined,

@@ -87,6 +87,39 @@ public class AuthService {
     return new AuthResponse(jwtService.issue(user.getId(), user.getRole()), user);
   }
 
+  // Admin-provisioned accounts (ROLE_ADMIN gated at the controller) — for wholesalers
+  // specifically, since they have no self-serve signup path at all, but also usable for a
+  // staff account an admin wants active immediately without the public signup+approval
+  // round-trip. Unlike signup(), role comes from the request — the ADMIN-only gate is what
+  // makes that safe.
+  public User createAccount(String fullName, String email, String password, String role) {
+    String normalizedFullName = trimOrEmpty(fullName);
+    String normalizedEmail = trimOrEmpty(email).toLowerCase();
+    if (normalizedFullName.isEmpty() || normalizedEmail.isEmpty()) {
+      throw new BadRequestException("Full name and email are required.");
+    }
+    if (password == null || password.length() < 8) {
+      throw new BadRequestException("Password must be at least 8 characters.");
+    }
+    if (!"admin".equals(role) && !"employee".equals(role) && !"wholesaler".equals(role)) {
+      throw new BadRequestException("Role must be 'admin', 'employee', or 'wholesaler'.");
+    }
+    userRepository
+        .findByEmail(normalizedEmail)
+        .ifPresent(
+            u -> {
+              throw new BadRequestException("An account with that email already exists.");
+            });
+    User user = new User();
+    user.setId(UUID.randomUUID().toString());
+    user.setFullName(normalizedFullName);
+    user.setEmail(normalizedEmail);
+    user.setPasswordHash(passwordEncoder.encode(password));
+    user.setRole(role);
+    user.setStatus("active");
+    return userRepository.save(user);
+  }
+
   public AuthResponse login(LoginRequest request) {
     String email = trimOrEmpty(request.email()).toLowerCase();
     String password = request.password() == null ? "" : request.password();
@@ -167,8 +200,8 @@ public class AuthService {
   }
 
   public User updateRole(String id, String role, String actingUserId) {
-    if (!"admin".equals(role) && !"employee".equals(role)) {
-      throw new BadRequestException("Role must be 'admin' or 'employee'.");
+    if (!"admin".equals(role) && !"employee".equals(role) && !"wholesaler".equals(role)) {
+      throw new BadRequestException("Role must be 'admin', 'employee', or 'wholesaler'.");
     }
     if (id.equals(actingUserId)) {
       throw new BadRequestException("You can't change your own role.");

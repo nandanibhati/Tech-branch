@@ -25,10 +25,18 @@ function AuthGate({ children }: { children: ReactNode }) {
   const router = useRouter()
 
   useEffect(() => {
-    if (status === "ready" && !user) router.replace("/login")
+    if (status !== "ready") return
+    if (!user) router.replace("/login")
+    // Wholesaler accounts get their own standalone page (outside this whole provider
+    // tree) — never mount the normal device/order/etc. stores for them at all. Those now
+    // 403 on the backend for this role anyway (see SecurityConfig), which would otherwise
+    // just surface as a confusing error screen instead of routing them where they belong.
+    else if (user.role === "wholesaler") router.replace("/wholesale")
   }, [status, user, router])
 
-  if (status === "loading" || !user) return <LoadingScreen label="Checking your session…" />
+  if (status === "loading" || !user || user.role === "wholesaler") {
+    return <LoadingScreen label="Checking your session…" />
+  }
 
   return children
 }

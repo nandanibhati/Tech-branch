@@ -99,6 +99,13 @@ public class Device {
   @Column(nullable = false)
   private String status = "intake";
 
+  // Whether this device shows up on the wholesaler-facing view (a completely separate,
+  // restricted read — see WholesaleController/WholesaleDeviceView). Defaults false; the
+  // frontend flips it true automatically the moment a device becomes Ready to List/Listed,
+  // with a manual override so staff can still hide a specific one from wholesalers.
+  @Column(name = "wholesale_visible", nullable = false)
+  private boolean wholesaleVisible = false;
+
   @Column(name = "icloud_status")
   private String icloudStatus = "UNLOCKED";
 

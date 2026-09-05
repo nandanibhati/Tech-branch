@@ -162,19 +162,24 @@ function rowToDevice(
     .filter(Boolean)
     .join(" — ")
 
-  // A sheet with no Action column at all means genuinely fresh, untouched stock — defaults to
-  // "testing" (the first real workflow step) rather than "intake", matching manual entry's
-  // default. A sheet that has the column but leaves it blank for this row is different — these
-  // devices already have fault notes recorded, so they're mid-workflow, not brand new — default
-  // those to "awaiting_repair" (noted, not yet actively being worked on) rather than "in_repair"
-  // (which implies a repair is actually in progress).
+  // A sheet with no Action column at all, or one that has the column but leaves it blank
+  // *and* has no fault notes either, means genuinely fresh, untouched stock — defaults to
+  // "testing" (the first real workflow step, i.e. Awaiting Inspection) rather than "intake",
+  // matching manual entry's default. A blank Action cell that DOES have fault notes recorded
+  // is different — that device has already been triaged, just not assigned an action yet —
+  // default those to "awaiting_repair" rather than "in_repair" (which implies a repair is
+  // actually already in progress). Previously any blank Action cell defaulted straight to
+  // "awaiting_repair" regardless of fault notes, which sent brand-new stock (blank action,
+  // no faults, imported into a sheet that happens to have an Action column) to Awaiting
+  // Repair instead of Awaiting Inspection.
   const actionRaw = cellAt(row, index, ["action"])
   const action = actionRaw || "Awaiting Triage"
-  const status: DeviceStatus = !index.has("action")
-    ? "testing"
-    : actionRaw
-      ? statusFromAction(actionRaw)
-      : "awaiting_repair"
+  const hasFaultNotes = Boolean(faultMentioned || faultIdentified)
+  const status: DeviceStatus = actionRaw
+    ? statusFromAction(actionRaw)
+    : hasFaultNotes
+      ? "awaiting_repair"
+      : "testing"
   const assignedTechnician =
     status === "in_repair" || status === "awaiting_repair" ? technicianFromAction(actionRaw) : undefined
 
@@ -223,6 +228,7 @@ function rowToDevice(
     action,
     grade,
     status,
+    wholesaleVisible: false,
     icloudStatus,
     warranty,
     assignedTechnician,

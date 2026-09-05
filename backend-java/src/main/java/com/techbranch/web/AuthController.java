@@ -77,6 +77,12 @@ public class AuthController {
     return authService.listAll();
   }
 
+  @PostMapping("/accounts")
+  @ResponseStatus(HttpStatus.CREATED)
+  public User createAccount(@RequestBody Map<String, String> body) {
+    return authService.createAccount(body.get("fullName"), body.get("email"), body.get("password"), body.get("role"));
+  }
+
   @PatchMapping("/users/{id}/role")
   public User updateRole(@PathVariable String id, @RequestBody Map<String, String> body, Principal principal) {
     return authService.updateRole(id, body.get("role"), principal.getName());

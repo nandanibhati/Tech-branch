@@ -1,6 +1,6 @@
 import { clearAuthToken, getAuthToken } from "@/lib/auth-token"
 import type { CustomAlert } from "@/types/alert"
-import type { AuthUser } from "@/types/auth"
+import type { AuthUser, UserRole } from "@/types/auth"
 import type { Device } from "@/types/device"
 import type { Employee } from "@/types/employee"
 import type { Note } from "@/types/note"
@@ -59,7 +59,7 @@ export const authApi = {
     request<AuthUser>(`/auth/pending/${encodeURIComponent(id)}/approve`, { method: "POST" }),
   rejectPending: (id: string) => request<void>(`/auth/pending/${encodeURIComponent(id)}`, { method: "DELETE" }),
   listUsers: () => request<AuthUser[]>("/auth/users"),
-  updateUserRole: (id: string, role: "admin" | "employee") =>
+  updateUserRole: (id: string, role: UserRole) =>
     request<AuthUser>(`/auth/users/${encodeURIComponent(id)}/role`, {
       method: "PATCH",
       body: JSON.stringify({ role }),
@@ -69,6 +69,8 @@ export const authApi = {
       method: "PATCH",
       body: JSON.stringify({ password }),
     }),
+  createAccount: (payload: { fullName: string; email: string; password: string; role: UserRole }) =>
+    request<AuthUser>("/auth/accounts", { method: "POST", body: JSON.stringify(payload) }),
 }
 
 export const alertsApi = {
@@ -182,11 +184,11 @@ export const masterApi = {
   listUsers: (key: string) => masterRequest<AuthUser[]>(key, "/users"),
   createUser: (
     key: string,
-    payload: { fullName: string; email: string; password: string; role: "admin" | "employee" }
+    payload: { fullName: string; email: string; password: string; role: UserRole }
   ) => masterRequest<AuthUser>(key, "/users", { method: "POST", body: JSON.stringify(payload) }),
   deleteUser: (key: string, id: string) =>
     masterRequest<void>(key, `/users/${encodeURIComponent(id)}`, { method: "DELETE" }),
-  updateRole: (key: string, id: string, role: "admin" | "employee") =>
+  updateRole: (key: string, id: string, role: UserRole) =>
     masterRequest<AuthUser>(key, `/users/${encodeURIComponent(id)}/role`, {
       method: "PATCH",
       body: JSON.stringify({ role }),
@@ -206,4 +208,20 @@ export const masterApi = {
       method: "PATCH",
       body: JSON.stringify({ enabled }),
     }),
+}
+
+// The restricted, field-limited view a wholesaler account can see — a completely separate
+// projection from Device (see backend WholesaleDeviceView), not a filtered version of the
+// full type. Never add fields here without adding them server-side first.
+export interface WholesaleDevice {
+  sku: string
+  status: string
+  screenGrade: string | null
+  bodyGrade: string | null
+  colour: string
+  manufacturer: string
+}
+
+export const wholesaleApi = {
+  listDevices: () => request<WholesaleDevice[]>("/wholesale/devices"),
 }

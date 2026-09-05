@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 
 import { devicesApi, ordersApi } from "@/lib/api"
-import type { Device } from "@/types/device"
+import type { Device, DeviceStatus } from "@/types/device"
 
 // Fires from the *one* place every device update goes through (updateDevice/
 // bulkUpdateDevices), regardless of which screen triggered it — the quick status dropdown
@@ -18,9 +18,18 @@ import type { Device } from "@/types/device"
 // back into visible stock. Rewriting the patch itself (rather than a second follow-up
 // update) keeps this a single API call and applies to every entry point that can set
 // status, same as maybeLogSaleOrder below.
+// Per the client: a device becoming Ready to List or Listed should show up on the
+// wholesaler-facing view automatically — staff shouldn't need a second, separate step to
+// "publish" it there. Only forces it *on*: an explicit wholesaleVisible in the same patch
+// (the admin manually hiding one from wholesalers right as they set it Listed) still wins.
+const AUTO_WHOLESALE_STATUSES: DeviceStatus[] = ["ready_to_list", "listed"]
+
 function normalizeStatusPatch<T extends Partial<Device>>(patch: T): T {
-  if (patch.status !== "returned") return patch
-  return { ...patch, status: "ready_to_restock" }
+  let next: T = patch.status === "returned" ? { ...patch, status: "ready_to_restock" } : patch
+  if (next.status && AUTO_WHOLESALE_STATUSES.includes(next.status) && next.wholesaleVisible === undefined) {
+    next = { ...next, wholesaleVisible: true }
+  }
+  return next
 }
 
 async function maybeLogSaleOrder(prevDevice: Device | undefined, updated: Device) {

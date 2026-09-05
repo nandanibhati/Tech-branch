@@ -1,0 +1,1 @@
+ALTER TABLE devices ADD COLUMN wholesale_visible BOOLEAN NOT NULL DEFAULT FALSE;

@@ -91,7 +91,7 @@ public class MasterService {
     user.setFullName(fullName.trim());
     user.setEmail(normalizedEmail);
     user.setPasswordHash(passwordEncoder.encode(password));
-    user.setRole("admin".equals(role) ? "admin" : "employee");
+    user.setRole("admin".equals(role) || "wholesaler".equals(role) ? role : "employee");
     user.setStatus("pending".equals(status) ? "pending" : "active");
     return userRepository.save(user);
   }
@@ -104,8 +104,8 @@ public class MasterService {
   }
 
   public User updateRole(String id, String role) {
-    if (!"admin".equals(role) && !"employee".equals(role)) {
-      throw new BadRequestException("Role must be 'admin' or 'employee'.");
+    if (!"admin".equals(role) && !"employee".equals(role) && !"wholesaler".equals(role)) {
+      throw new BadRequestException("Role must be 'admin', 'employee', or 'wholesaler'.");
     }
     User user = userRepository.findById(id).orElseThrow(() -> new NotFoundException("User not found"));
     user.setRole(role);
