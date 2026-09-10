@@ -20,14 +20,18 @@ import type { Device, DeviceStatus } from "@/types/device"
 // status, same as maybeLogSaleOrder below.
 // Per the client: a device becoming Ready to List or Listed should show up on the
 // wholesaler-facing view automatically — staff shouldn't need a second, separate step to
-// "publish" it there. Only forces it *on*: an explicit wholesaleVisible in the same patch
-// (the admin manually hiding one from wholesalers right as they set it Listed) still wins.
+// "publish" it there. Symmetrically, a device leaving that pair (sold, back into repair,
+// failed QC, ...) needs the flag cleared again — otherwise it stays "visible" in the
+// database even though the wholesale read itself now also filters on current status
+// (WholesaleController), which just meant this flag silently went stale/inaccurate instead
+// of actually leaking anything. Either direction only touches it when the caller didn't
+// already set wholesaleVisible explicitly in the same patch — a manual override still wins.
 const AUTO_WHOLESALE_STATUSES: DeviceStatus[] = ["ready_to_list", "listed"]
 
 function normalizeStatusPatch<T extends Partial<Device>>(patch: T): T {
   let next: T = patch.status === "returned" ? { ...patch, status: "ready_to_restock" } : patch
-  if (next.status && AUTO_WHOLESALE_STATUSES.includes(next.status) && next.wholesaleVisible === undefined) {
-    next = { ...next, wholesaleVisible: true }
+  if (next.status && next.wholesaleVisible === undefined) {
+    next = { ...next, wholesaleVisible: AUTO_WHOLESALE_STATUSES.includes(next.status) }
   }
   return next
 }

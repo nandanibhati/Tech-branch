@@ -221,7 +221,6 @@ export const masterApi = {
 // full type. Never add fields here without adding them server-side first.
 export interface WholesaleDevice {
   sku: string
-  status: string
   screenGrade: string | null
   bodyGrade: string | null
   colour: string

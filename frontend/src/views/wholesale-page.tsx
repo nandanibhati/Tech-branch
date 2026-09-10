@@ -4,17 +4,11 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { LogOut, PackageSearch } from "lucide-react"
 
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useAuth } from "@/lib/auth-store"
 import { wholesaleApi, type WholesaleDevice } from "@/lib/api"
-
-const STATUS_LABEL: Record<string, string> = {
-  ready_to_list: "Ready to List",
-  listed: "Listed",
-}
 
 // Standalone — deliberately outside app-providers.tsx's whole tree (no device/order/settings
 // stores mounted here at all). A wholesaler login only ever talks to GET /api/wholesale/devices,
@@ -85,13 +79,12 @@ export function WholesalePage() {
                 <TableHead>Manufacturer</TableHead>
                 <TableHead>Colour</TableHead>
                 <TableHead>Grade</TableHead>
-                <TableHead>Status</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filtered.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="py-10 text-center text-muted-foreground">
+                  <TableCell colSpan={4} className="py-10 text-center text-muted-foreground">
                     {devices.length === 0 ? "No stock available right now." : "No devices match your search."}
                   </TableCell>
                 </TableRow>
@@ -103,9 +96,6 @@ export function WholesalePage() {
                     <TableCell>{d.colour}</TableCell>
                     <TableCell>
                       {d.screenGrade || "—"} / {d.bodyGrade || "—"}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="brand">{STATUS_LABEL[d.status] ?? d.status}</Badge>
                     </TableCell>
                   </TableRow>
                 ))
