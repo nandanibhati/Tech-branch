@@ -106,6 +106,12 @@ public class Device {
   @Column(name = "wholesale_visible", nullable = false)
   private boolean wholesaleVisible = false;
 
+  // A separate, staff-set selling price for the wholesale channel — not purchasePrice
+  // (internal cost, never shown to a wholesaler) and not salePrice (the actual retail sale
+  // once sold). Optional: unset until a staff member fills it in for a specific device.
+  @Column(name = "wholesale_price")
+  private BigDecimal wholesalePrice;
+
   @Column(name = "icloud_status")
   private String icloudStatus = "UNLOCKED";
 

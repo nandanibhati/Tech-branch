@@ -107,10 +107,13 @@ export function StockListPage() {
   const [density, setDensity] = useState<Density>("comfortable")
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
   const [importing, setImporting] = useState(false)
-  // wholesaleVisible is only useful on the admin Wholesale page (its own DataTable
-  // instance shows it) — hidden here by default so it doesn't crowd an already
+  // wholesaleVisible/wholesalePrice are only useful on the admin Wholesale page (its own
+  // DataTable instance shows them) — hidden here by default so they don't crowd an already
   // column-heavy table with something this page has no other use for.
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({ wholesaleVisible: false })
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({
+    wholesaleVisible: false,
+    wholesalePrice: false,
+  })
   const [toast, setToast] = useState<ToastState | null>(null)
   // Starts from the defaults (matching the server-rendered output), then syncs the
   // real saved config in an effect once we're running in the browser.

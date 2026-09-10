@@ -1,7 +1,9 @@
+import { useEffect, useState } from "react"
 import { createColumnHelper } from "@tanstack/react-table"
 
 import { cn } from "@/lib/utils"
 import { Checkbox } from "@/components/ui/checkbox"
+import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -32,6 +34,42 @@ function BatteryHealthCell({ value }: { value: number | undefined }) {
         <div className={`h-full ${tone}`} style={{ width: `${value}%` }} />
       </div>
       <span className="tabular-nums text-surface-700">{value}%</span>
+    </div>
+  )
+}
+
+function InlinePriceCell({ value, onSave }: { value: number | undefined; onSave: (v: number | undefined) => void }) {
+  const [draft, setDraft] = useState(value !== undefined ? String(value) : "")
+
+  // Row data can change out from under this cell (another edit round-tripping, a bulk
+  // update, another tab) — without this, the input would keep showing whatever was typed
+  // even after a save actually landed a different value.
+  useEffect(() => {
+    setDraft(value !== undefined ? String(value) : "")
+  }, [value])
+
+  const commit = () => {
+    const trimmed = draft.trim()
+    const parsed = trimmed === "" ? undefined : Number(trimmed)
+    onSave(Number.isNaN(parsed) ? undefined : parsed)
+  }
+
+  return (
+    <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-1">
+      <span className="text-surface-400">£</span>
+      <Input
+        type="number"
+        min={0}
+        step="0.01"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur()
+        }}
+        placeholder="Not set"
+        className="h-7 w-24 px-2 text-sm"
+      />
     </div>
   )
 }
@@ -334,7 +372,19 @@ export function buildColumns(
       cell: (info) => <span className="text-surface-500">{info.getValue() || "—"}</span>,
     }),
     // Hidden by default on the main Stock List (nothing there needs it) — shown on the
-    // admin Wholesale page instead, via that page's own columnVisibility preset.
+    // admin Wholesale page instead, via that page's own columnVisibility preset. A
+    // separate, staff-set selling price for the wholesale channel — never purchasePrice
+    // (internal cost), which the wholesale-facing read never even receives.
+    columnHelper.accessor("wholesalePrice", {
+      header: "Wholesale Price",
+      size: 140,
+      cell: (info) => (
+        <InlinePriceCell
+          value={info.getValue()}
+          onSave={(v) => onUpdateDevice(info.row.original.id, { wholesalePrice: v })}
+        />
+      ),
+    }),
     columnHelper.accessor("wholesaleVisible", {
       header: "Wholesale Visible",
       size: 130,

@@ -85,6 +85,7 @@ export interface Device {
   grade: GradeRating
   status: DeviceStatus
   wholesaleVisible: boolean
+  wholesalePrice?: number
 
   icloudStatus: ICloudStatus
   warranty: WarrantyStatus
