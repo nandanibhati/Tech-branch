@@ -77,7 +77,7 @@ export function PendingApprovals({ onNotify }: { onNotify: (message: string) => 
               </span>
             </div>
             <div className="flex items-center gap-2">
-              <Badge variant="default">employee</Badge>
+              <Badge variant={user.role === "wholesaler" ? "brand" : "default"}>{user.role}</Badge>
               <Button
                 size="sm"
                 variant="outline"

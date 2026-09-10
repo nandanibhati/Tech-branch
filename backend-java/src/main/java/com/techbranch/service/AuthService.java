@@ -61,12 +61,13 @@ public class AuthService {
       throw new BadRequestException("Password must be at least 8 characters.");
     }
 
-    // The first account ever created bootstraps as admin so there's a way into the
-    // app; every signup after that is an employee by default. Role is never taken
-    // from the request — a self-serve signup can't grant itself admin. New employee
-    // accounts also start "pending" — they can't log in until an admin approves them,
-    // so a public signup alone never grants staff access.
+    // The first account ever created bootstraps as admin so there's a way into the app;
+    // every signup after that picks between employee/wholesaler (defaulting to employee for
+    // anything else, including "admin" itself — a self-serve signup can never grant admin).
+    // Either way it starts "pending" — can't log in until an admin approves it, so public
+    // signup alone never grants real access, wholesaler included.
     boolean isFirstUser = userRepository.count() == 0;
+    String requestedRole = "wholesaler".equals(request.role()) ? "wholesaler" : "employee";
 
     User user = new User();
     user.setId(UUID.randomUUID().toString());
@@ -74,7 +75,7 @@ public class AuthService {
     user.setEmail(email);
     user.setPhone(phone.isEmpty() ? null : phone);
     user.setPasswordHash(passwordEncoder.encode(password));
-    user.setRole(isFirstUser ? "admin" : "employee");
+    user.setRole(isFirstUser ? "admin" : requestedRole);
     user.setStatus(isFirstUser ? "active" : "pending");
     user = userRepository.save(user);
 

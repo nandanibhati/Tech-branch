@@ -39,7 +39,13 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 }
 
 export const authApi = {
-  signup: (payload: { fullName: string; email: string; password: string; phone?: string }) =>
+  signup: (payload: {
+    fullName: string
+    email: string
+    password: string
+    phone?: string
+    role?: "employee" | "wholesaler"
+  }) =>
     request<{ token: string; user: AuthUser } | { pending: true; message: string }>("/auth/signup", {
       method: "POST",
       body: JSON.stringify(payload),

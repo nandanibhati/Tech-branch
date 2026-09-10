@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useAuth } from "@/lib/auth-store"
 
 const FEATURES: AuthFeature[] = [
@@ -36,6 +37,7 @@ export function SignupPage() {
   const [fullName, setFullName] = useState("")
   const [email, setEmail] = useState("")
   const [phone, setPhone] = useState("")
+  const [role, setRole] = useState<"employee" | "wholesaler">("employee")
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
@@ -64,7 +66,7 @@ export function SignupPage() {
 
     setSubmitting(true)
     try {
-      const result = await signup({ fullName, email, password, phone: phone.trim() || undefined })
+      const result = await signup({ fullName, email, password, phone: phone.trim() || undefined, role })
       if (result.pending) {
         setPendingMessage(result.message ?? "Your account is awaiting admin approval.")
         setSubmitting(false)
@@ -176,6 +178,17 @@ export function SignupPage() {
                     className="h-11 pl-9"
                   />
                 </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="signupRole">I am signing up as</Label>
+                <Select value={role} onValueChange={(v) => setRole(v as "employee" | "wholesaler")}>
+                  <SelectTrigger id="signupRole" className="h-11"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="employee">Team Member</SelectItem>
+                    <SelectItem value="wholesaler">Wholesaler</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="flex flex-col gap-1.5">
