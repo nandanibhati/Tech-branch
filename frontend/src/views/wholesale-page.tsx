@@ -154,7 +154,7 @@ export function WholesalePage() {
         </Button>
       </header>
 
-      <div className="mx-auto flex max-w-6xl flex-col gap-5 px-6 py-8">
+      <div className="flex flex-col gap-5 p-6">
         <div className="flex items-center justify-between gap-3">
           <Input
             value={search}
