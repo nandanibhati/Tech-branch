@@ -1,14 +1,12 @@
 "use client"
 
-import { type FormEvent, useMemo, useState } from "react"
+import { type FormEvent, useCallback, useMemo, useState } from "react"
+import type { RowSelectionState, VisibilityState } from "@tanstack/react-table"
 import { Plus, Store } from "lucide-react"
 
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Switch } from "@/components/ui/switch"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Toast, type ToastState } from "@/components/ui/toast"
 import {
   Sheet,
@@ -18,7 +16,8 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
-import { DeviceImage } from "@/components/stock/device-image"
+import { DataTable, type Density } from "@/components/stock/data-table"
+import { DeviceDrawer } from "@/components/stock/device-drawer"
 import { useDeviceStore } from "@/lib/device-store"
 import { authApi } from "@/lib/api"
 import type { Device, DeviceStatus } from "@/types/device"
@@ -26,6 +25,19 @@ import type { Device, DeviceStatus } from "@/types/device"
 // Only these two statuses are ever candidates for the wholesaler view — anything earlier in
 // the pipeline isn't fit to sell yet, and Sold/Returned/etc. are already gone from stock.
 const WHOLESALE_ELIGIBLE_STATUSES: DeviceStatus[] = ["ready_to_list", "listed"]
+
+// Same table as All Devices (same columns, same inline-editable cells, same drawer/delete)
+// minus the fields that have no business being shown to (or edited for) a wholesaler
+// audience — data wipe status, warranty, fault notes, internal cost, and sale date. The
+// Wholesale Visible toggle (hidden by default on the main Stock List) is what's added here.
+const HIDDEN_COLUMNS: VisibilityState = {
+  dataWipeStatus: false,
+  warranty: false,
+  faultMentioned: false,
+  faultIdentified: false,
+  additionalCost: false,
+  dateSold: false,
+}
 
 interface CreateForm {
   fullName: string
@@ -36,9 +48,13 @@ interface CreateForm {
 const EMPTY_FORM: CreateForm = { fullName: "", email: "", password: "" }
 
 export function WholesaleManagePage() {
-  const { devices, updateDevice } = useDeviceStore()
-  const [search, setSearch] = useState("")
-  const [busyId, setBusyId] = useState<string | null>(null)
+  const { devices, updateDevice, removeDevices } = useDeviceStore()
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(HIDDEN_COLUMNS)
+  const [density, setDensity] = useState<Density>("comfortable")
+  const [drawerDeviceId, setDrawerDeviceId] = useState<string | null>(null)
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const [drawerTab, setDrawerTab] = useState("device")
   const [sheetOpen, setSheetOpen] = useState(false)
   const [form, setForm] = useState<CreateForm>(EMPTY_FORM)
   const [submitting, setSubmitting] = useState(false)
@@ -47,27 +63,48 @@ export function WholesaleManagePage() {
   const notify = (message: string, variant: ToastState["variant"] = "success") =>
     setToast({ id: Date.now(), message, variant })
 
-  const eligible = useMemo(() => {
-    const list = devices.filter((d) => WHOLESALE_ELIGIBLE_STATUSES.includes(d.status))
-    const q = search.trim().toLowerCase()
-    if (!q) return list
-    return list.filter((d) =>
-      [d.manufacturer, d.model, d.sku, d.colour].filter(Boolean).join(" ").toLowerCase().includes(q)
-    )
-  }, [devices, search])
-
+  const eligible = useMemo(
+    () => devices.filter((d) => WHOLESALE_ELIGIBLE_STATUSES.includes(d.status)),
+    [devices]
+  )
   const visibleCount = devices.filter((d) => d.wholesaleVisible).length
 
-  const toggleVisible = async (device: Device) => {
-    setBusyId(device.id)
-    try {
-      await updateDevice(device.id, { wholesaleVisible: !device.wholesaleVisible })
-    } catch (err) {
-      notify(err instanceof Error ? err.message : "Failed to update visibility.", "info")
-    } finally {
-      setBusyId(null)
-    }
-  }
+  const drawerDevice = useMemo(
+    () => devices.find((d) => d.id === drawerDeviceId) ?? null,
+    [devices, drawerDeviceId]
+  )
+
+  const openDevice = useCallback((device: Device, tab = "device") => {
+    setDrawerDeviceId(device.id)
+    setDrawerTab(tab)
+    setDrawerOpen(true)
+  }, [])
+
+  const handleUpdateDevice = useCallback(
+    async (id: string, patch: Partial<Device>) => {
+      try {
+        await updateDevice(id, patch)
+        return true
+      } catch (err) {
+        notify(err instanceof Error ? err.message : "Failed to save device.", "info")
+        return false
+      }
+    },
+    [updateDevice]
+  )
+
+  const handleDeleteDevice = useCallback(
+    async (device: Device) => {
+      if (!window.confirm(`Delete device ${device.sku}? This can't be undone.`)) return
+      try {
+        const { failed } = await removeDevices([device.id])
+        notify(failed > 0 ? `Failed to delete ${device.sku}.` : `${device.sku} deleted.`, failed > 0 ? "info" : "success")
+      } catch (err) {
+        notify(err instanceof Error ? err.message : "Failed to delete device.", "info")
+      }
+    },
+    [removeDevices]
+  )
 
   const handleCreate = async (e: FormEvent) => {
     e.preventDefault()
@@ -87,7 +124,7 @@ export function WholesaleManagePage() {
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
-      <div className="flex flex-col gap-5 p-6">
+      <div className="flex flex-col gap-4 p-6">
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-surface-900">Wholesale</h1>
@@ -100,61 +137,44 @@ export function WholesaleManagePage() {
           </Button>
         </div>
 
-        <Input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search by SKU, model, or colour…"
-          className="h-9 max-w-sm"
-        />
-
-        <div className="overflow-hidden rounded-xl border border-surface-200 bg-card shadow-soft">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Device</TableHead>
-                <TableHead>SKU</TableHead>
-                <TableHead>Grade</TableHead>
-                <TableHead>Colour</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Visible to Wholesalers</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {eligible.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
-                    No Ready to List or Listed devices right now.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                eligible.map((d) => (
-                  <TableRow key={d.id}>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <DeviceImage manufacturer={d.manufacturer} className="size-7 shrink-0" />
-                        <span className="font-medium text-surface-900">{d.manufacturer} {d.model}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell>{d.sku}</TableCell>
-                    <TableCell>{d.grade.screen}/{d.grade.body}</TableCell>
-                    <TableCell>{d.colour}</TableCell>
-                    <TableCell>
-                      <Badge variant="brand">{d.status === "listed" ? "Listed" : "Ready to List"}</Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Switch
-                        checked={d.wholesaleVisible}
-                        onCheckedChange={() => toggleVisible(d)}
-                        disabled={busyId === d.id}
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+        <div className="flex items-center justify-end">
+          <div className="flex items-center gap-1 rounded-lg bg-surface-100 p-1 text-xs font-medium">
+            {(["comfortable", "compact"] as const).map((d) => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => setDensity(d)}
+                className={
+                  "rounded-md px-2.5 py-1 capitalize transition-colors " +
+                  (density === d ? "bg-card text-surface-800 shadow-sm" : "text-surface-500 hover:text-surface-700")
+                }
+              >
+                {d}
+              </button>
+            ))}
+          </div>
         </div>
+
+        <DataTable
+          data={eligible}
+          onOpenDevice={openDevice}
+          onUpdateDevice={handleUpdateDevice}
+          onDeleteDevice={handleDeleteDevice}
+          rowSelection={rowSelection}
+          onRowSelectionChange={setRowSelection}
+          columnVisibility={columnVisibility}
+          onColumnVisibilityChange={setColumnVisibility}
+          density={density}
+        />
       </div>
+
+      <DeviceDrawer
+        device={drawerDevice}
+        open={drawerOpen}
+        onOpenChange={setDrawerOpen}
+        initialTab={drawerTab}
+        onUpdateDevice={handleUpdateDevice}
+      />
 
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
         <SheetContent>

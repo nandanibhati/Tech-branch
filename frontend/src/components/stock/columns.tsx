@@ -333,6 +333,20 @@ export function buildColumns(
       size: 220,
       cell: (info) => <span className="text-surface-500">{info.getValue() || "—"}</span>,
     }),
+    // Hidden by default on the main Stock List (nothing there needs it) — shown on the
+    // admin Wholesale page instead, via that page's own columnVisibility preset.
+    columnHelper.accessor("wholesaleVisible", {
+      header: "Wholesale Visible",
+      size: 130,
+      cell: (info) => (
+        <div onClick={(e) => e.stopPropagation()}>
+          <Checkbox
+            checked={info.getValue()}
+            onCheckedChange={(v) => onUpdateDevice(info.row.original.id, { wholesaleVisible: v === true })}
+          />
+        </div>
+      ),
+    }),
     columnHelper.display({
       id: "actions",
       size: 56,
