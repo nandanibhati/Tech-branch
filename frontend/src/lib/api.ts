@@ -231,6 +231,7 @@ export interface WholesaleDevice {
   screenGrade: string | null
   bodyGrade: string | null
   wholesalePrice: number | null
+  furtherNotes: string | null
 }
 
 export const wholesaleApi = {

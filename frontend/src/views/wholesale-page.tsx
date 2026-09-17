@@ -21,7 +21,19 @@ import { formatGBP } from "@/lib/format"
 import { useAuth } from "@/lib/auth-store"
 import { wholesaleApi, type WholesaleDevice } from "@/lib/api"
 
-const CSV_HEADERS = ["SKU", "IMEI", "Manufacturer", "Model", "Capacity", "Colour", "Battery Health", "Quantity", "Grade", "Price"]
+const CSV_HEADERS = [
+  "SKU",
+  "IMEI",
+  "Manufacturer",
+  "Model",
+  "Capacity",
+  "Colour",
+  "Battery Health",
+  "Quantity",
+  "Grade",
+  "Price",
+  "Further Notes",
+]
 
 function toCsvRow(d: WholesaleDevice): (string | number)[] {
   return [
@@ -35,6 +47,7 @@ function toCsvRow(d: WholesaleDevice): (string | number)[] {
     d.quantity,
     `${d.screenGrade || "—"}/${d.bodyGrade || "—"}`,
     d.wholesalePrice !== null ? d.wholesalePrice.toFixed(2) : "",
+    d.furtherNotes || "",
   ]
 }
 
@@ -77,6 +90,12 @@ const COLUMNS = [
     header: "Price",
     size: 110,
     cell: (info) => (info.getValue() !== null ? formatGBP(info.getValue()!) : "—"),
+  }),
+  columnHelper.accessor("furtherNotes", {
+    header: "Further Notes",
+    size: 240,
+    // Wraps like Model — notes are free text from staff and can run long.
+    cell: (info) => <span className="whitespace-normal text-surface-600">{info.getValue() || "—"}</span>,
   }),
 ]
 
@@ -217,7 +236,11 @@ export function WholesalePage() {
                       {row.getVisibleCells().map((cell) => (
                         <TableCell
                           key={cell.id}
-                          className={cn("py-2.5", cell.column.id === "model" && "overflow-visible text-clip whitespace-normal")}
+                          className={cn(
+                            "py-2.5",
+                            (cell.column.id === "model" || cell.column.id === "furtherNotes") &&
+                              "overflow-visible text-clip whitespace-normal"
+                          )}
                           style={{ width: cell.column.getSize() }}
                         >
                           {flexRender(cell.column.columnDef.cell, cell.getContext())}
