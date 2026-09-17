@@ -21,6 +21,7 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Toast, type ToastState } from "@/components/ui/toast"
 import { StatTile, type StatTileData } from "@/components/stock/stat-tiles"
+import { useDeviceStore } from "@/lib/device-store"
 import { useLiveSearch } from "@/lib/nav-state"
 import { useOrderStore } from "@/lib/order-store"
 import { cn } from "@/lib/utils"
@@ -97,6 +98,7 @@ function formFromOrder(o: Order): FormState {
 
 export function SalesOrdersPage() {
   const { orders, addOrder, updateOrder, removeOrder, importOrders } = useOrderStore()
+  const { devices } = useDeviceStore()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [toast, setToast] = useState<ToastState | null>(null)
   const notify = (message: string, variant: ToastState["variant"] = "success") =>
@@ -116,6 +118,19 @@ export function SalesOrdersPage() {
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }))
+  }
+
+  // A SKU with no matching Product typed in stayed blank forever — the row's device-details
+  // line only renders when product is non-empty, so an order entered by SKU alone silently
+  // showed no device info at all. Auto-fills Product from the matching device the moment a
+  // real SKU is typed, but only when the field is still blank/untouched — never overwrites
+  // something the user already typed themselves.
+  const handleSkuChange = (value: string) => {
+    setForm((prev) => {
+      if (prev.product.trim()) return { ...prev, sku: value }
+      const match = devices.find((d) => d.sku.trim().toLowerCase() === value.trim().toLowerCase())
+      return { ...prev, sku: value, product: match ? `${match.manufacturer} ${match.model}` : prev.product }
+    })
   }
 
   const siteOptions = useMemo(() => [...new Set(orders.map((o) => o.site))].sort(), [orders])
@@ -521,7 +536,7 @@ export function SalesOrdersPage() {
                   </div>
                   <div className="flex flex-col gap-1.5">
                     <Label htmlFor="orderSku">SKU</Label>
-                    <Input id="orderSku" value={form.sku} onChange={(e) => set("sku", e.target.value)} />
+                    <Input id="orderSku" value={form.sku} onChange={(e) => handleSkuChange(e.target.value)} />
                   </div>
                   <div className="flex flex-col gap-1.5">
                     <Label htmlFor="orderProduct">Product</Label>

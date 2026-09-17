@@ -30,6 +30,24 @@ const AUTO_WHOLESALE_STATUSES: DeviceStatus[] = ["ready_to_list", "listed"]
 
 function normalizeStatusPatch<T extends Partial<Device>>(patch: T): T {
   let next: T = patch.status === "returned" ? { ...patch, status: "ready_to_restock" } : patch
+  if (patch.status === "returned") {
+    // Per the client: a returned device's old sale details are stale the moment it's back
+    // in hand — leaving them in place made a device that's now sitting in Ready to Restock
+    // still show its previous buyer/sale price/tracking number, as if that sale were still
+    // current. returnDetails itself is left alone (that's the record of *this* return, not
+    // the sale it's undoing). Literal empty values, not `undefined` — see device-drawer.tsx's
+    // handleSave (and its commit history) for why: JSON.stringify drops undefined keys
+    // entirely, so the field would be *absent* from the request rather than cleared, and the
+    // backend's partial-merge PATCH would leave the old sale details in place untouched.
+    next = {
+      ...next,
+      dateSold: "",
+      salePrice: 0,
+      soldTo: "",
+      customerName: "",
+      trackingNumber: "",
+    }
+  }
   if (next.status && next.wholesaleVisible === undefined) {
     next = { ...next, wholesaleVisible: AUTO_WHOLESALE_STATUSES.includes(next.status) }
   }

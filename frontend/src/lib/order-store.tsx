@@ -30,10 +30,44 @@ async function maybeRestockDevice(order: Order, knownDevices?: Device[]) {
     const devices = knownDevices ?? (await devicesApi.list())
     const device = devices.find((d) => d.sku.trim().toLowerCase() === target)
     if (device && device.status === "sold") {
-      await devicesApi.update(device.id, { status: "ready_to_restock" })
+      // Same reset device-store.tsx's normalizeStatusPatch does for a device returned by
+      // hand — this path (an order going Cancelled/Returned) sets status directly via the
+      // API rather than through updateDevice, so it needs its own copy of the same fix.
+      // Literal empty values, not undefined — JSON.stringify would otherwise drop them and
+      // the old sale details would silently survive the "clear".
+      await devicesApi.update(device.id, {
+        status: "ready_to_restock",
+        dateSold: "",
+        salePrice: 0,
+        soldTo: "",
+        customerName: "",
+        trackingNumber: "",
+      })
     }
   } catch (err) {
     console.error("Failed to restock device for cancelled/returned order:", err)
+  }
+}
+
+// Per the client: once a parts_only device's parts have actually been sold (an order
+// exists for its SKU that isn't itself Cancelled/Returned), it should disappear from Parts
+// Inventory's "Devices Being Parted Out" list entirely, not sit there indefinitely after
+// the sale. "Scrap" is the terminal status for this — there's no shell/carcass left worth
+// tracking once its parts are gone. Runs alongside maybeRestockDevice on the same
+// add/update/import paths; the two never fire on the same device (one only touches "sold",
+// this one only touches "parts_only").
+async function maybeScrapPartedOutDevice(order: Order, knownDevices?: Device[]) {
+  if (RESTOCK_ON_ORDER_STATUSES.includes(order.status) || !order.sku) return
+  try {
+    const target = order.sku.trim().toLowerCase()
+    if (!target) return
+    const devices = knownDevices ?? (await devicesApi.list())
+    const device = devices.find((d) => d.sku.trim().toLowerCase() === target)
+    if (device && device.status === "parts_only") {
+      await devicesApi.update(device.id, { status: "scrap" })
+    }
+  } catch (err) {
+    console.error("Failed to scrap parted-out device for its sale order:", err)
   }
 }
 
@@ -80,6 +114,7 @@ export function OrderStoreProvider({ children }: { children: ReactNode }) {
     const created = await ordersApi.create(order)
     setOrders((prev) => [created, ...prev])
     void maybeRestockDevice(created)
+    void maybeScrapPartedOutDevice(created)
     return created
   }, [])
 
@@ -87,6 +122,7 @@ export function OrderStoreProvider({ children }: { children: ReactNode }) {
     const updated = await ordersApi.update(id, patch)
     setOrders((prev) => prev.map((o) => (o.id === id ? updated : o)))
     void maybeRestockDevice(updated)
+    void maybeScrapPartedOutDevice(updated)
     return updated
   }, [])
 
@@ -100,9 +136,11 @@ export function OrderStoreProvider({ children }: { children: ReactNode }) {
     const fresh = await ordersApi.list()
     setOrders(fresh)
     const toRestock = fresh.filter((o) => RESTOCK_ON_ORDER_STATUSES.includes(o.status) && o.sku)
-    if (toRestock.length) {
+    const toScrap = fresh.filter((o) => !RESTOCK_ON_ORDER_STATUSES.includes(o.status) && o.sku)
+    if (toRestock.length || toScrap.length) {
       const devices = await devicesApi.list()
       for (const order of toRestock) void maybeRestockDevice(order, devices)
+      for (const order of toScrap) void maybeScrapPartedOutDevice(order, devices)
     }
     return result.count
   }, [])
