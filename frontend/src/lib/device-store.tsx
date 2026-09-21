@@ -70,25 +70,12 @@ async function maybeLogSaleOrder(prevDevice: Device | undefined, updated: Device
     // Cancelled/Returned orders don't count as "already logged" — a device selling again
     // (e.g. its parts sold off after an earlier sale on the same SKU fell through) needs its
     // own fresh order, not to be silently skipped because a dead order for that SKU exists.
-    const targetSku = updated.sku.trim().toLowerCase()
-    // Reading the ledger is admin-only (see SecurityConfig) since it exposes revenue/profit
-    // figures — an EMPLOYEE session 403s here. That's fine for the dedupe check specifically:
-    // worst case a non-admin's sale occasionally logs a duplicate order, which is far better
-    // than silently dropping the order entirely (which throwing out of this whole function
-    // would do, since create() below would never run).
-    let existing: Awaited<ReturnType<typeof ordersApi.list>> = []
-    try {
-      existing = await ordersApi.list()
-    } catch (err) {
-      console.error("Could not check existing orders before auto-logging sale (continuing without dedupe):", err)
-    }
-    const isLive = (o: (typeof existing)[number]) => o.status !== "Cancelled" && o.status !== "Returned"
-    if (
-      existing.some(
-        (o) => isLive(o) && (o.orderId?.trim().toLowerCase() === targetSku || o.sku?.trim().toLowerCase() === targetSku)
-      )
-    )
-      return
+    // ordersApi.list() (reading the full ledger) is admin-only since it carries revenue/profit
+    // figures — an EMPLOYEE session would 403 there. exists() is a boolean-only endpoint any
+    // authenticated staff member can call precisely so this dedupe check works regardless of
+    // who's marking the device Sold, without needing ledger read access.
+    const { exists } = await ordersApi.exists(updated.sku)
+    if (exists) return
     await ordersApi.create({
       id: crypto.randomUUID(),
       site: updated.soldTo || "Manual Sale",

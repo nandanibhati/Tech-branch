@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -29,6 +30,17 @@ public class OrderController {
   @GetMapping
   public List<Order> list() {
     return service.list();
+  }
+
+  // Reading the full ledger (list() above) is admin-only — it carries revenue/profit figures.
+  // But the sale-logging flow (device-store.tsx's maybeLogSaleOrder) needs to know if a live
+  // order already exists for a SKU before creating one, regardless of who's marking the device
+  // Sold. This exposes only that boolean, so a non-admin session can dedupe its own sale
+  // without ever touching the ledger itself. See SecurityConfig for the matching ADMIN+EMPLOYEE
+  // rule carved out ahead of the general /api/orders/** admin-only one.
+  @GetMapping("/exists")
+  public Map<String, Boolean> exists(@RequestParam String value) {
+    return Map.of("exists", service.hasLiveOrder(value));
   }
 
   @PostMapping("/bulk")

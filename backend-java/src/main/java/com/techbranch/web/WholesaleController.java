@@ -7,8 +7,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-// ROLE_WHOLESALER only (see SecurityConfig) — this is the entire surface a wholesaler
-// account can reach. Every other resource endpoint explicitly excludes that role. Returns
+// ROLE_WHOLESALER or ROLE_ADMIN (see SecurityConfig) — this is the entire surface a
+// wholesaler account can reach; every other resource endpoint explicitly excludes that role.
+// Admins can hit it too, purely to preview the same restricted view. Returns
 // WholesaleDeviceView projections, never the full Device entity, so fault notes, cost/
 // purchase price, supplier, customer details, and status can't leak here regardless of what
 // the frontend does with the response.

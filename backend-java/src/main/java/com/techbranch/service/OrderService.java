@@ -37,6 +37,17 @@ public class OrderService {
     return repository.findById(id).orElseThrow(() -> new NotFoundException("Order not found"));
   }
 
+  private static final Set<String> DEAD_STATUSES = Set.of("Cancelled", "Returned");
+
+  // Mirrors the frontend's own "already logged" check (device-store.tsx's maybeLogSaleOrder)
+  // but only returns a boolean — lets a non-admin session dedupe its own sale without needing
+  // read access to the ledger itself (see OrderController#exists / SecurityConfig).
+  public boolean hasLiveOrder(String value) {
+    if (value == null || value.isBlank()) return false;
+    return repository.findBySkuIgnoreCaseOrOrderIdIgnoreCase(value, value).stream()
+        .anyMatch(order -> !DEAD_STATUSES.contains(order.getStatus()));
+  }
+
   public Order create(Order order) {
     if (order.getId() == null || order.getId().isBlank()) {
       order.setId(UUID.randomUUID().toString());

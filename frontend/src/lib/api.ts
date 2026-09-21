@@ -123,6 +123,10 @@ export const partsApi = {
 
 export const ordersApi = {
   list: () => request<Order[]>("/orders"),
+  // Boolean-only, unlike list() — any authenticated staff member can call this even though
+  // GET /orders itself is admin-only, since it never exposes ledger contents (see
+  // OrderController#exists / SecurityConfig).
+  exists: (value: string) => request<{ exists: boolean }>(`/orders/exists?value=${encodeURIComponent(value)}`),
   create: (order: Order) => request<Order>("/orders", { method: "POST", body: JSON.stringify(order) }),
   update: (id: string, patch: Partial<Order>) =>
     request<Order>(`/orders/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(patch) }),

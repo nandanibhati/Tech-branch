@@ -62,8 +62,13 @@ public class SecurityConfig {
             .requestMatchers("/api/purchase-orders/**").hasRole("ADMIN")
             // Any authenticated staff member can log a sale (auto-created when a device's
             // sale details are saved) — but only admins can read/edit/delete the Sales &
-            // Orders ledger itself, since it exposes revenue/profit figures.
+            // Orders ledger itself, since it exposes revenue/profit figures. The dedupe check
+            // that sale-logging needs (has this SKU already been logged?) is carved out to its
+            // own boolean-only endpoint so it doesn't require ledger read access — must be
+            // declared before the general /api/orders/** admin-only rule below, same reasoning
+            // as the settings/employees method-specific rules above.
             .requestMatchers(HttpMethod.POST, "/api/orders").permitAll()
+            .requestMatchers(HttpMethod.GET, "/api/orders/exists").hasAnyRole("ADMIN", "EMPLOYEE")
             .requestMatchers("/api/orders/**").hasRole("ADMIN")
             // Reading settings/employees is needed broadly (repair grouping, manual entry
             // defaults, dashboard, task assignment) so every authenticated staff member can
