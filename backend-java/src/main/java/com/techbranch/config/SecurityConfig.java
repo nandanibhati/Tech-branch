@@ -46,18 +46,10 @@ public class SecurityConfig {
             // WholesaleController/WholesaleDeviceView) — explicitly locked out of every
             // other resource endpoint below, since those would otherwise fall through to
             // the final permitAll (any *authenticated* user, any role) and hand a
-            // wholesaler login full device/financial data.
-            .requestMatchers("/api/wholesale/**").hasRole("WHOLESALER")
-            .requestMatchers(
-                "/api/devices/**",
-                "/api/parts/**",
-                "/api/notes/**",
-                "/api/tasks/**",
-                "/api/employees/**",
-                "/api/settings/**",
-                "/api/templates/**",
-                "/api/alerts/**")
-                .hasAnyRole("ADMIN", "EMPLOYEE")
+            // wholesaler login full device/financial data. Admins can additionally hit it to
+            // preview exactly what the wholesaler-facing view looks like — same restricted
+            // projection, no extra data exposed, since WholesaleDeviceView doesn't vary by role.
+            .requestMatchers("/api/wholesale/**").hasAnyRole("WHOLESALER", "ADMIN")
             .requestMatchers("/api/auth/pending/**").hasRole("ADMIN")
             // Admin-provisioned accounts (wholesalers, or a staff account without the
             // public signup+approval round-trip) — same shape as signup's own role
@@ -75,11 +67,24 @@ public class SecurityConfig {
             .requestMatchers("/api/orders/**").hasRole("ADMIN")
             // Reading settings/employees is needed broadly (repair grouping, manual entry
             // defaults, dashboard, task assignment) so every authenticated staff member can
-            // GET; only admins can change them.
+            // GET; only admins can change them. These method-specific rules must be declared
+            // before the general /api/employees|settings/** matcher below — Spring Security
+            // takes the FIRST matching rule, so the broader EMPLOYEE-allowed rule would
+            // otherwise shadow these admin-only checks for PUT/POST/DELETE.
             .requestMatchers(HttpMethod.PUT, "/api/settings/**").hasRole("ADMIN")
             .requestMatchers(HttpMethod.POST, "/api/employees/**").hasRole("ADMIN")
             .requestMatchers(HttpMethod.PUT, "/api/employees/**").hasRole("ADMIN")
             .requestMatchers(HttpMethod.DELETE, "/api/employees/**").hasRole("ADMIN")
+            .requestMatchers(
+                "/api/devices/**",
+                "/api/parts/**",
+                "/api/notes/**",
+                "/api/tasks/**",
+                "/api/employees/**",
+                "/api/settings/**",
+                "/api/templates/**",
+                "/api/alerts/**")
+                .hasAnyRole("ADMIN", "EMPLOYEE")
             .anyRequest().permitAll())
         .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 

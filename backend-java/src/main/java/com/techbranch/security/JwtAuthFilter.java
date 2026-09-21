@@ -1,5 +1,7 @@
 package com.techbranch.security;
 
+import com.techbranch.entity.User;
+import com.techbranch.repository.UserRepository;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
@@ -26,9 +28,11 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class JwtAuthFilter extends OncePerRequestFilter {
 
   private final JwtService jwtService;
+  private final UserRepository userRepository;
 
-  public JwtAuthFilter(JwtService jwtService) {
+  public JwtAuthFilter(JwtService jwtService, UserRepository userRepository) {
     this.jwtService = jwtService;
+    this.userRepository = userRepository;
   }
 
   @Override
@@ -58,7 +62,19 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     try {
       Claims claims = jwtService.verify(token);
       String userId = claims.get("sub", String.class);
-      String role = claims.get("role", String.class);
+      // The token's own "role" claim is a snapshot from login time — an admin revoking or
+      // demoting a user (AuthService#updateRole) or deactivating their account only ever
+      // touches the users table, so trusting the claim let a role change or termination sit
+      // unenforced for up to app.jwt.ttl-days (7 days) until the old token happened to expire.
+      // Re-reading the live user on every request costs a lookup but closes that window
+      // immediately: a deleted/not-found user or one whose status isn't "active" is rejected
+      // outright, and authorities are built from the CURRENT role, not the token's.
+      User user = userRepository.findById(userId).orElse(null);
+      if (user == null || !"active".equals(user.getStatus())) {
+        writeUnauthorized(response, "Invalid or expired session");
+        return;
+      }
+      String role = user.getRole();
       List<SimpleGrantedAuthority> authorities = role != null
           ? List.of(new SimpleGrantedAuthority("ROLE_" + role.toUpperCase()))
           : List.of();
