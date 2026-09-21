@@ -9,6 +9,7 @@ import com.techbranch.repository.DeviceRepository;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -31,6 +32,13 @@ public class DeviceService {
   }
 
   public Device create(Device device) {
+    // Device.id is a plain @Id with no @GeneratedValue — the frontend always sends its own
+    // crypto.randomUUID(), so this was never hit there, but any other direct API insert
+    // (scripts, future integrations, Postman) that omits id fails the NOT NULL constraint
+    // on save instead of getting one assigned.
+    if (device.getId() == null || device.getId().isBlank()) {
+      device.setId(UUID.randomUUID().toString());
+    }
     return repository.save(device);
   }
 

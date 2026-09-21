@@ -96,6 +96,17 @@ public class Device {
   @Embedded
   private Grade grade;
 
+  // Hibernate's default for @Embedded is to leave the field itself null (not an instance with
+  // null members) when every mapped column is null — e.g. a device inserted without ever
+  // setting a grade. That surfaces as `grade: null` in the API response, and the frontend
+  // treats grade as always present (see Device.grade in device.ts), so `d.grade.screen`
+  // crashes the dashboard. Overriding the Lombok-generated getter keeps every caller's
+  // "grade always has an object" assumption true without touching the entity's persisted
+  // state or every read site individually.
+  public Grade getGrade() {
+    return grade != null ? grade : new Grade();
+  }
+
   @Column(nullable = false)
   private String status = "intake";
 

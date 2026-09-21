@@ -26,6 +26,7 @@ public class GlobalExceptionHandler {
 
   private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
   private static final Pattern DUPLICATE_KEY_DETAIL = Pattern.compile("Key \\(([^)]+)\\)=");
+  private static final Pattern NOT_NULL_COLUMN = Pattern.compile("column \"([^\"]+)\"");
 
   @ExceptionHandler(NotFoundException.class)
   public ResponseEntity<Map<String, String>> handleNotFound(NotFoundException e) {
@@ -57,8 +58,25 @@ public class GlobalExceptionHandler {
   }
 
   @ExceptionHandler(DataIntegrityViolationException.class)
-  public ResponseEntity<Map<String, String>> handleDuplicateKey(DataIntegrityViolationException e) {
+  public ResponseEntity<Map<String, String>> handleDataIntegrityViolation(DataIntegrityViolationException e) {
     String detail = e.getMostSpecificCause().getMessage();
+    String lower = detail == null ? "" : detail.toLowerCase();
+    // Every constraint violation (unique, NOT NULL, FK) surfaces as the same
+    // DataIntegrityViolationException — only the root cause's message tells them apart. This
+    // used to assume "duplicate key" unconditionally, so a NOT NULL or FK violation (e.g. a
+    // required field left blank, or a device referencing a purchase order that doesn't exist)
+    // came back as "A record with that value already exists", which sent whoever's debugging
+    // it looking for a duplicate that was never the actual problem.
+    if (lower.contains("violates not-null constraint")) {
+      Matcher matcher = NOT_NULL_COLUMN.matcher(detail);
+      String field = matcher.find() ? matcher.group(1) : "A required field";
+      return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+          .body(Map.of("error", field + " is required."));
+    }
+    if (lower.contains("violates foreign key constraint")) {
+      return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+          .body(Map.of("error", "This references a record that no longer exists."));
+    }
     Matcher matcher = DUPLICATE_KEY_DETAIL.matcher(detail == null ? "" : detail);
     String field = matcher.find() ? matcher.group(1) : "value";
     return ResponseEntity.status(HttpStatus.BAD_REQUEST)
