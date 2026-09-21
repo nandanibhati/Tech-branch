@@ -71,7 +71,7 @@ function slugify(name: string) {
 }
 
 export function PartsPage() {
-  const { parts, addPart, updatePart, removePart, usePart } = usePartsStore()
+  const { parts, addPart, updatePart, removePart, consumePart } = usePartsStore()
   const { devices, updateDevice } = useDeviceStore()
   const [toast, setToast] = useState<ToastState | null>(null)
   const notify = (message: string, variant: ToastState["variant"] = "success") =>
@@ -185,7 +185,7 @@ export function PartsPage() {
     setAdjusting(true)
     try {
       if (adjustMode === "use") {
-        await usePart(adjustPart.id, {
+        await consumePart(adjustPart.id, {
           quantity: qty,
           deviceRef: adjustDeviceRef.trim() || undefined,
           note: adjustNote.trim() || undefined,

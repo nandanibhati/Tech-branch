@@ -67,7 +67,13 @@ export function WholesaleManagePage() {
     () => devices.filter((d) => WHOLESALE_ELIGIBLE_STATUSES.includes(d.status)),
     [devices]
   )
-  const visibleCount = devices.filter((d) => d.wholesaleVisible).length
+  // Mirrors the backend's own re-check (DeviceRepository#findAllByWholesaleVisibleTrueAndStatusIn):
+  // wholesaleVisible can go stale (nothing clears it if a device moves on to Sold/back into
+  // repair/etc. without another status change resetting it), so counting the flag alone
+  // overstates how many devices wholesalers can actually see.
+  const visibleCount = devices.filter(
+    (d) => d.wholesaleVisible && WHOLESALE_ELIGIBLE_STATUSES.includes(d.status)
+  ).length
 
   const drawerDevice = useMemo(
     () => devices.find((d) => d.id === drawerDeviceId) ?? null,

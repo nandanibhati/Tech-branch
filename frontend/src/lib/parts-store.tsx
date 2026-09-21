@@ -10,7 +10,7 @@ interface PartsStoreValue {
   addPart: (part: Part) => Promise<Part>
   updatePart: (id: string, patch: Partial<Part>) => Promise<Part>
   removePart: (id: string) => Promise<void>
-  usePart: (id: string, payload: { quantity: number; deviceRef?: string; note?: string }) => Promise<Part>
+  consumePart: (id: string, payload: { quantity: number; deviceRef?: string; note?: string }) => Promise<Part>
 }
 
 const PartsStoreContext = createContext<PartsStoreValue | null>(null)
@@ -50,15 +50,15 @@ export function PartsStoreProvider({ children }: { children: ReactNode }) {
     setParts((prev) => prev.filter((p) => p.id !== id))
   }, [])
 
-  const usePartFn = useCallback(async (id: string, payload: { quantity: number; deviceRef?: string; note?: string }) => {
+  const consumePart = useCallback(async (id: string, payload: { quantity: number; deviceRef?: string; note?: string }) => {
     const updated = await partsApi.use(id, payload)
     setParts((prev) => prev.map((p) => (p.id === id ? updated : p)))
     return updated
   }, [])
 
   const value = useMemo(
-    () => ({ parts, status, error, addPart, updatePart, removePart, usePart: usePartFn }),
-    [parts, status, error, addPart, updatePart, removePart, usePartFn]
+    () => ({ parts, status, error, addPart, updatePart, removePart, consumePart }),
+    [parts, status, error, addPart, updatePart, removePart, consumePart]
   )
 
   return <PartsStoreContext.Provider value={value}>{children}</PartsStoreContext.Provider>

@@ -17,6 +17,7 @@ import type { Device } from "@/types/device"
 
 function DeadlineNote({ deadline }: { deadline: string }) {
   const days = daysUntilDeadline(deadline)
+  if (!Number.isFinite(days)) return null
   if (days < 0) return <span className="text-danger-600">Overdue by {Math.abs(days)} day{Math.abs(days) === 1 ? "" : "s"}</span>
   if (days === 0) return <span className="text-warning-600">Due today</span>
   return <span className="text-muted-foreground">Due in {days} day{days === 1 ? "" : "s"}</span>
