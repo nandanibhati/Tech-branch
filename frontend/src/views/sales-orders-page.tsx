@@ -21,11 +21,13 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Toast, type ToastState } from "@/components/ui/toast"
 import { StatTile, type StatTileData } from "@/components/stock/stat-tiles"
+import { DeviceDrawer } from "@/components/stock/device-drawer"
 import { useDeviceStore } from "@/lib/device-store"
 import { useLiveSearch } from "@/lib/nav-state"
 import { useOrderStore } from "@/lib/order-store"
 import { cn } from "@/lib/utils"
 import { formatDate, formatGBP } from "@/lib/format"
+import type { Device } from "@/types/device"
 import { ORDER_STATUSES, ORDER_STATUS_TONE, REVENUE_EXCLUDED_STATUSES, type Order, type OrderStatus } from "@/types/order"
 
 const TONE_VARIANT = {
@@ -98,11 +100,42 @@ function formFromOrder(o: Order): FormState {
 
 export function SalesOrdersPage() {
   const { orders, addOrder, updateOrder, removeOrder, importOrders } = useOrderStore()
-  const { devices } = useDeviceStore()
+  const { devices, updateDevice } = useDeviceStore()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [toast, setToast] = useState<ToastState | null>(null)
   const notify = (message: string, variant: ToastState["variant"] = "success") =>
     setToast({ id: Date.now(), message, variant })
+
+  const [drawerDeviceId, setDrawerDeviceId] = useState<string | null>(null)
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const drawerDevice = useMemo(
+    () => devices.find((d) => d.id === drawerDeviceId) ?? null,
+    [devices, drawerDeviceId]
+  )
+
+  // Orders don't store a device id — the SKU typed (or auto-filled) on the order is the
+  // only link back to stock, so that's what we match on to show the real device record
+  // instead of just the sale-side fields already visible in the table.
+  const openOrderDevice = (order: Order) => {
+    const sku = order.sku?.trim().toLowerCase()
+    const device = sku ? devices.find((d) => d.sku.trim().toLowerCase() === sku) : undefined
+    if (!device) {
+      notify(`No matching device found for SKU "${order.sku || "—"}".`, "info")
+      return
+    }
+    setDrawerDeviceId(device.id)
+    setDrawerOpen(true)
+  }
+
+  const handleUpdateDevice = async (id: string, patch: Partial<Device>) => {
+    try {
+      await updateDevice(id, patch)
+      return true
+    } catch (err) {
+      console.error("Failed to update device:", err)
+      return false
+    }
+  }
 
   const [search, setSearch] = useLiveSearch()
   const [siteFilter, setSiteFilter] = useState("all")
@@ -434,7 +467,11 @@ export function SalesOrdersPage() {
             </TableHeader>
             <TableBody>
               {filtered.map((o) => (
-                <TableRow key={o.id} className={o.status === "Cancelled" ? "opacity-50" : undefined}>
+                <TableRow
+                  key={o.id}
+                  onClick={() => openOrderDevice(o)}
+                  className={cn("cursor-pointer", o.status === "Cancelled" && "opacity-50")}
+                >
                   <TableCell className="font-medium text-surface-900">{o.site}</TableCell>
                   <TableCell>{o.date ? formatDate(o.date) : "—"}</TableCell>
                   <TableCell className="font-mono text-xs">{o.orderId}</TableCell>
@@ -452,7 +489,7 @@ export function SalesOrdersPage() {
                     {formatGBP(o.profit)}
                   </TableCell>
                   <TableCell className="font-mono text-xs text-surface-500">{o.trackingNo || "—"}</TableCell>
-                  <TableCell>
+                  <TableCell onClick={(e) => e.stopPropagation()}>
                     <details>
                       <summary className="cursor-pointer text-xs font-medium text-brand-700">
                         {o.notes ? "View Note" : "Add Note"}
@@ -462,7 +499,7 @@ export function SalesOrdersPage() {
                       </div>
                     </details>
                   </TableCell>
-                  <TableCell>
+                  <TableCell onClick={(e) => e.stopPropagation()}>
                     <Select value={o.status} onValueChange={(v) => updateOrder(o.id, { status: v as OrderStatus })}>
                       <SelectTrigger size="sm" className="w-[130px]">
                         <Badge variant={TONE_VARIANT[ORDER_STATUS_TONE[o.status]]} className="rounded-full px-2">
@@ -476,7 +513,7 @@ export function SalesOrdersPage() {
                       </SelectContent>
                     </Select>
                   </TableCell>
-                  <TableCell>
+                  <TableCell onClick={(e) => e.stopPropagation()}>
                     <Select
                       value={o.courierScanned}
                       onValueChange={(v) => updateOrder(o.id, { courierScanned: v as "Yes" | "No" })}
@@ -491,7 +528,7 @@ export function SalesOrdersPage() {
                   <TableCell>
                     <Badge variant="brand">{o.employeeName || "—"}</Badge>
                   </TableCell>
-                  <TableCell>
+                  <TableCell onClick={(e) => e.stopPropagation()}>
                     <div className="flex items-center justify-end gap-1">
                       <Button variant="ghost" size="icon" title="Edit" onClick={() => openEdit(o)}>
                         <Pencil className="size-4" />
@@ -630,6 +667,14 @@ export function SalesOrdersPage() {
           </form>
         </SheetContent>
       </Sheet>
+
+      <DeviceDrawer
+        device={drawerDevice}
+        open={drawerOpen}
+        onOpenChange={setDrawerOpen}
+        initialTab="device"
+        onUpdateDevice={handleUpdateDevice}
+      />
 
       {toast && <Toast toast={toast} onDismiss={() => setToast(null)} />}
     </div>

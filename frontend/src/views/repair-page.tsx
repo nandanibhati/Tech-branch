@@ -111,9 +111,17 @@ export function RepairPage() {
 
   const groups = useMemo(() => {
     const byTechnician = new Map<string, Device[]>()
+    const awaiting: Device[] = []
     const internal: Device[] = []
     for (const d of inRepair) {
-      if (d.assignedTechnician) {
+      // "awaiting_repair" is its own stage — identified as needing repair but not yet
+      // picked up — so it gets a dedicated section regardless of technician assignment.
+      // Only devices actively "in_repair" split into a technician's queue or, lacking
+      // one, "Internal Repairs". A status change alone should never silently move a
+      // device between these two sections.
+      if (d.status === "awaiting_repair") {
+        awaiting.push(d)
+      } else if (d.assignedTechnician) {
         const list = byTechnician.get(d.assignedTechnician) ?? []
         list.push(d)
         byTechnician.set(d.assignedTechnician, list)
@@ -122,6 +130,7 @@ export function RepairPage() {
       }
     }
     const sortByDate = (a: Device, b: Device) => (dateSent(b) ?? "").localeCompare(dateSent(a) ?? "")
+    awaiting.sort(sortByDate)
     internal.sort(sortByDate)
     for (const list of byTechnician.values()) list.sort(sortByDate)
 
@@ -132,6 +141,7 @@ export function RepairPage() {
     for (const name of byTechnician.keys()) technicianNames.add(name)
 
     return {
+      awaiting,
       internal,
       technicians: [...technicianNames].map((name) => ({ name, devices: byTechnician.get(name) ?? [] })),
     }
@@ -179,6 +189,8 @@ export function RepairPage() {
             className="h-9 pl-9"
           />
         </div>
+
+        <RepairGroupTable title="Awaiting Repair" devices={groups.awaiting} onOpenDevice={openDevice} />
 
         <RepairGroupTable title="Internal Repairs" devices={groups.internal} onOpenDevice={openDevice} />
 
