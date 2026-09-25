@@ -114,17 +114,17 @@ export function RepairPage() {
     const awaiting: Device[] = []
     const internal: Device[] = []
     for (const d of inRepair) {
-      // "awaiting_repair" is its own stage — identified as needing repair but not yet
-      // picked up — so it gets a dedicated section regardless of technician assignment.
-      // Only devices actively "in_repair" split into a technician's queue or, lacking
-      // one, "Internal Repairs". A status change alone should never silently move a
-      // device between these two sections.
-      if (d.status === "awaiting_repair") {
-        awaiting.push(d)
-      } else if (d.assignedTechnician) {
+      // A technician assignment always wins, regardless of status — a device that's
+      // "awaiting_repair" but already handed to someone belongs in their queue, not the
+      // generic buckets. Only once nobody's assigned does status decide: "awaiting_repair"
+      // (not yet picked up) goes to its own section, "in_repair" falls back to Internal.
+      // A status change alone should never silently move a device between sections.
+      if (d.assignedTechnician) {
         const list = byTechnician.get(d.assignedTechnician) ?? []
         list.push(d)
         byTechnician.set(d.assignedTechnician, list)
+      } else if (d.status === "awaiting_repair") {
+        awaiting.push(d)
       } else {
         internal.push(d)
       }
