@@ -10,19 +10,42 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Toast, type ToastState } from "@/components/ui/toast"
 import { PurchaseOrderStatusChip } from "@/components/purchase/purchase-order-badges"
 import { GradeBadge, StatusChip } from "@/components/stock/device-badges"
+import { DeviceDrawer } from "@/components/stock/device-drawer"
 import { useDeviceStore } from "@/lib/device-store"
 import { NAV_STATE_KEYS, pushNavState } from "@/lib/nav-state"
 import { usePurchaseOrderStore } from "@/lib/purchase-order-store"
 import { formatDate, formatGBP } from "@/lib/format"
 import { PURCHASE_ORDER_STATUS_META, type PurchaseOrderStatus } from "@/types/purchase-order"
+import type { Device } from "@/types/device"
 
 export function PurchaseDetailPage() {
   const params = useParams<{ id: string }>()
   const id = params?.id ?? ""
   const router = useRouter()
   const { purchaseOrders, updatePurchaseOrder } = usePurchaseOrderStore()
-  const { devices } = useDeviceStore()
+  const { devices, updateDevice } = useDeviceStore()
   const [toast, setToast] = useState<ToastState | null>(null)
+  const [drawerDeviceId, setDrawerDeviceId] = useState<string | null>(null)
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const drawerDevice = useMemo(
+    () => devices.find((d) => d.id === drawerDeviceId) ?? null,
+    [devices, drawerDeviceId]
+  )
+
+  const openDevice = (device: Device) => {
+    setDrawerDeviceId(device.id)
+    setDrawerOpen(true)
+  }
+
+  const handleUpdateDevice = async (deviceId: string, patch: Partial<Device>) => {
+    try {
+      await updateDevice(deviceId, patch)
+      return true
+    } catch (err) {
+      console.error("Failed to update device:", err)
+      return false
+    }
+  }
 
   const po = useMemo(() => purchaseOrders.find((p) => p.id === id), [purchaseOrders, id])
   const received = useMemo(() => devices.filter((d) => d.purchaseOrderId === id), [devices, id])
@@ -147,7 +170,7 @@ export function PurchaseDetailPage() {
             </TableHeader>
             <TableBody>
               {received.map((d) => (
-                <TableRow key={d.id}>
+                <TableRow key={d.id} className="cursor-pointer" onClick={() => openDevice(d)}>
                   <TableCell>{d.sku}</TableCell>
                   <TableCell className="font-mono">{d.imei}</TableCell>
                   <TableCell>{d.manufacturer} {d.model}</TableCell>
@@ -167,6 +190,14 @@ export function PurchaseDetailPage() {
           </Table>
         </div>
       </div>
+
+      <DeviceDrawer
+        device={drawerDevice}
+        open={drawerOpen}
+        onOpenChange={setDrawerOpen}
+        initialTab="device"
+        onUpdateDevice={handleUpdateDevice}
+      />
 
       {toast && <Toast toast={toast} onDismiss={() => setToast(null)} />}
     </div>
