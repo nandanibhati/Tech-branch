@@ -19,7 +19,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { StatTileRow, type StatTileData } from "@/components/stock/stat-tiles"
 import { DateRangePopover } from "@/components/stock/filter-popover"
+import { DeviceDrawer } from "@/components/stock/device-drawer"
 import { useDeviceStore } from "@/lib/device-store"
+import type { Device } from "@/types/device"
 import { exportRowsToCsv } from "@/lib/csv"
 import { formatDate, formatGBP } from "@/lib/format"
 import { NAV_STATE_KEYS, pushNavState } from "@/lib/nav-state"
@@ -52,7 +54,15 @@ function scrollToSection(ref: React.RefObject<HTMLElement | null>) {
   ref.current?.scrollIntoView({ behavior: "smooth", block: "start" })
 }
 
-function SalesTab({ devices, range }: { devices: ReturnType<typeof useDeviceStore>["devices"]; range: DateRange }) {
+function SalesTab({
+  devices,
+  range,
+  onOpenDevice,
+}: {
+  devices: ReturnType<typeof useDeviceStore>["devices"]
+  range: DateRange
+  onOpenDevice: (id: string) => void
+}) {
   const report = useMemo(() => computeSalesReport(devices, range), [devices, range])
   const channelSectionRef = useRef<HTMLDivElement>(null)
 
@@ -121,7 +131,7 @@ function SalesTab({ devices, range }: { devices: ReturnType<typeof useDeviceStor
           </TableHeader>
           <TableBody>
             {report.rows.map((r) => (
-              <TableRow key={r.sku}>
+              <TableRow key={r.id} className="cursor-pointer" onClick={() => onOpenDevice(r.id)}>
                 <TableCell>{formatDate(r.date)}</TableCell>
                 <TableCell>{r.sku}</TableCell>
                 <TableCell>{r.model}</TableCell>
@@ -143,7 +153,13 @@ function SalesTab({ devices, range }: { devices: ReturnType<typeof useDeviceStor
   )
 }
 
-function InventoryTab({ devices }: { devices: ReturnType<typeof useDeviceStore>["devices"] }) {
+function InventoryTab({
+  devices,
+  onOpenDevice,
+}: {
+  devices: ReturnType<typeof useDeviceStore>["devices"]
+  onOpenDevice: (id: string) => void
+}) {
   const router = useRouter()
   const report = useMemo(() => computeInventorySummary(devices), [devices])
   const breakdownSectionRef = useRef<HTMLDivElement>(null)
@@ -240,7 +256,7 @@ function InventoryTab({ devices }: { devices: ReturnType<typeof useDeviceStore>[
           </TableHeader>
           <TableBody>
             {report.agingRows.map((r) => (
-              <TableRow key={r.sku}>
+              <TableRow key={r.id} className="cursor-pointer" onClick={() => onOpenDevice(r.id)}>
                 <TableCell>{r.sku}</TableCell>
                 <TableCell>{r.model}</TableCell>
                 <TableCell>{formatDate(r.purchaseDate)}</TableCell>
@@ -262,7 +278,15 @@ function InventoryTab({ devices }: { devices: ReturnType<typeof useDeviceStore>[
   )
 }
 
-function ProfitLossTab({ devices, range }: { devices: ReturnType<typeof useDeviceStore>["devices"]; range: DateRange }) {
+function ProfitLossTab({
+  devices,
+  range,
+  onOpenDevice,
+}: {
+  devices: ReturnType<typeof useDeviceStore>["devices"]
+  range: DateRange
+  onOpenDevice: (id: string) => void
+}) {
   const report = useMemo(() => computeProfitLoss(devices, range), [devices, range])
   const detailSectionRef = useRef<HTMLDivElement>(null)
 
@@ -311,7 +335,7 @@ function ProfitLossTab({ devices, range }: { devices: ReturnType<typeof useDevic
           </TableHeader>
           <TableBody>
             {report.rows.map((r) => (
-              <TableRow key={r.sku}>
+              <TableRow key={r.id} className="cursor-pointer" onClick={() => onOpenDevice(r.id)}>
                 <TableCell>{r.sku}</TableCell>
                 <TableCell>{r.model}</TableCell>
                 <TableCell>{formatDate(r.dateSold)}</TableCell>
@@ -413,12 +437,32 @@ function RepairPerformanceTab({ devices }: { devices: ReturnType<typeof useDevic
 }
 
 export function ReportsPage() {
-  const { devices } = useDeviceStore()
+  const { devices, updateDevice } = useDeviceStore()
   const [tab, setTab] = useState("sales")
   const [dateFrom, setDateFrom] = useState<string | undefined>(undefined)
   const [dateTo, setDateTo] = useState<string | undefined>(undefined)
   const range: DateRange = useMemo(() => ({ from: dateFrom, to: dateTo }), [dateFrom, dateTo])
   const dateFilterApplies = tab === "sales" || tab === "profit-loss"
+
+  const [drawerDeviceId, setDrawerDeviceId] = useState<string | null>(null)
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const drawerDevice = useMemo(
+    () => devices.find((d) => d.id === drawerDeviceId) ?? null,
+    [devices, drawerDeviceId]
+  )
+  const openDevice = (id: string) => {
+    setDrawerDeviceId(id)
+    setDrawerOpen(true)
+  }
+  const handleUpdateDevice = async (id: string, patch: Partial<Device>) => {
+    try {
+      await updateDevice(id, patch)
+      return true
+    } catch (err) {
+      console.error("Failed to update device:", err)
+      return false
+    }
+  }
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
@@ -444,19 +488,27 @@ export function ReportsPage() {
           </TabsList>
 
           <TabsContent value="sales" className="mt-4">
-            <SalesTab devices={devices} range={range} />
+            <SalesTab devices={devices} range={range} onOpenDevice={openDevice} />
           </TabsContent>
           <TabsContent value="inventory" className="mt-4">
-            <InventoryTab devices={devices} />
+            <InventoryTab devices={devices} onOpenDevice={openDevice} />
           </TabsContent>
           <TabsContent value="profit-loss" className="mt-4">
-            <ProfitLossTab devices={devices} range={range} />
+            <ProfitLossTab devices={devices} range={range} onOpenDevice={openDevice} />
           </TabsContent>
           <TabsContent value="repair" className="mt-4">
             <RepairPerformanceTab devices={devices} />
           </TabsContent>
         </Tabs>
       </div>
+
+      <DeviceDrawer
+        device={drawerDevice}
+        open={drawerOpen}
+        onOpenChange={setDrawerOpen}
+        initialTab="device"
+        onUpdateDevice={handleUpdateDevice}
+      />
     </div>
   )
 }

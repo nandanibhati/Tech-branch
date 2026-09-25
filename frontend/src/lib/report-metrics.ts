@@ -32,7 +32,7 @@ export interface SalesReport {
   unitsSold: number
   avgSalePrice: number
   byChannel: ChannelBreakdown[]
-  rows: { date: string; sku: string; model: string; channel: string; price: number }[]
+  rows: { id: string; date: string; sku: string; model: string; channel: string; price: number }[]
 }
 
 export function computeSalesReport(devices: Device[], range: DateRange): SalesReport {
@@ -58,6 +58,7 @@ export function computeSalesReport(devices: Device[], range: DateRange): SalesRe
       .slice()
       .sort((a, b) => (b.dateSold ?? "").localeCompare(a.dateSold ?? ""))
       .map((d) => ({
+        id: d.id,
         date: d.dateSold ?? "",
         sku: d.sku,
         model: `${d.manufacturer} ${d.model}`,
@@ -81,7 +82,7 @@ export interface InventorySummary {
   byStatus: CountBreakdown[]
   byManufacturer: CountBreakdown[]
   byGrade: CountBreakdown[]
-  agingRows: { sku: string; model: string; purchaseDate: string; daysInStock: number; status: string }[]
+  agingRows: { id: string; sku: string; model: string; purchaseDate: string; daysInStock: number; status: string }[]
 }
 
 function daysBetween(from: string, to: Date): number {
@@ -126,6 +127,7 @@ export function computeInventorySummary(devices: Device[], today = new Date()): 
       .sort((a, b) => a.purchaseDate.localeCompare(b.purchaseDate))
       .slice(0, 10)
       .map((d) => ({
+        id: d.id,
         sku: d.sku,
         model: `${d.manufacturer} ${d.model}`,
         purchaseDate: d.purchaseDate,
@@ -142,7 +144,7 @@ export interface ProfitLossReport {
   totalCost: number
   totalProfit: number
   marginPct: number
-  rows: { sku: string; model: string; dateSold: string; revenue: number; cost: number; profit: number }[]
+  rows: { id: string; sku: string; model: string; dateSold: string; revenue: number; cost: number; profit: number }[]
 }
 
 export function computeProfitLoss(devices: Device[], range: DateRange): ProfitLossReport {
@@ -156,6 +158,7 @@ export function computeProfitLoss(devices: Device[], range: DateRange): ProfitLo
       const cost = d.purchasePrice + d.additionalCost
       const revenue = d.salePrice ?? 0
       return {
+        id: d.id,
         sku: d.sku,
         model: `${d.manufacturer} ${d.model}`,
         dateSold: d.dateSold ?? "",
