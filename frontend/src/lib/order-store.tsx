@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 
 import { devicesApi, ordersApi } from "@/lib/api"
 import { useAuth } from "@/lib/auth-store"
+import { reportSystemAlert } from "@/lib/system-alerts"
 import type { Device } from "@/types/device"
 import type { Order, OrderStatus } from "@/types/order"
 
@@ -46,6 +47,10 @@ async function maybeRestockDevice(order: Order, knownDevices?: Device[]) {
     }
   } catch (err) {
     console.error("Failed to restock device for cancelled/returned order:", err)
+    reportSystemAlert(
+      `Order ${order.orderId} went ${order.status}, but its device (SKU ${order.sku}) couldn't be moved back ` +
+        `to Ready to Restock. Open it in Stock and fix its status by hand.`
+    )
   }
 }
 
@@ -68,6 +73,10 @@ async function maybeScrapPartedOutDevice(order: Order, knownDevices?: Device[]) 
     }
   } catch (err) {
     console.error("Failed to scrap parted-out device for its sale order:", err)
+    reportSystemAlert(
+      `Order ${order.orderId} sold off the parts for SKU ${order.sku}, but the device couldn't be moved to ` +
+        `Scrap. Open it in Parts Inventory and fix its status by hand.`
+    )
   }
 }
 
