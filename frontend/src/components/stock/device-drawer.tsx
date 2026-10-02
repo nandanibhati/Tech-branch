@@ -31,9 +31,7 @@ import {
   StatusChip,
   WarrantyBadge,
 } from "@/components/stock/device-badges"
-import { useAuth } from "@/lib/auth-store"
 import { addDaysFromToday, dwfState } from "@/lib/dwf"
-import { useOrderStore } from "@/lib/order-store"
 import { useSettingsStore } from "@/lib/settings-store"
 import {
   statusLabel,
@@ -1111,8 +1109,6 @@ export function DeviceDrawer({
   onUpdateDevice: (id: string, patch: Partial<Device>) => Promise<boolean>
 }) {
   const { settings } = useSettingsStore()
-  const { orders, addOrder } = useOrderStore()
-  const { user } = useAuth()
   const [tab, setTab] = useState(initialTab)
   const [editMode, setEditMode] = useState(false)
   const [form, setForm] = useState<EditableFields | null>(null)
@@ -1293,48 +1289,11 @@ export function DeviceDrawer({
       returnDetails: form.returnDetails.trim(),
     })
 
-    // The obvious case (this save is what just flipped status to Sold) is now handled
-    // centrally in device-store.tsx's updateDevice, covering every path that can change a
-    // device's status, not just this drawer. What's left here is the narrower backfill
-    // case only this drawer can check: a device that was already Sold (e.g. flipped via
-    // the quick status dropdown) but never got its order logged because the sale details
-    // were only filled in on a later, separate save. Admin-only, since only admins can
-    // see the orders list to check for one.
-    const missingOrderForSoldDevice =
-      user?.role === "admin" &&
-      resolvedStatus === "sold" &&
-      device.status === "sold" &&
-      !orders.some((o) => o.orderId === device.sku)
-    if (ok && missingOrderForSoldDevice) {
-      const sellingPrice = Number(form.salePrice) || 0
-      const costPrice = Number(form.purchasePrice) || 0
-      try {
-        await addOrder({
-          id: crypto.randomUUID(),
-          site: form.soldTo || "Manual Sale",
-          orderId: device.sku,
-          sku: device.sku,
-          product: `${form.manufacturer.trim() || device.manufacturer} ${form.model.trim() || device.model}`,
-          date: form.dateSold || new Date().toISOString().slice(0, 10),
-          employeeName: form.enteredBy.trim() || undefined,
-          status: "Delivered",
-          quantity: 1,
-          sellingPrice,
-          costPrice,
-          ebayFee: 0,
-          adFee: 0,
-          deliveryCost: 0,
-          revenue: sellingPrice,
-          profit: sellingPrice - costPrice,
-          margin: sellingPrice > 0 ? Number((((sellingPrice - costPrice) / sellingPrice) * 100).toFixed(2)) : 0,
-          trackingNo: form.trackingNumber.trim() || undefined,
-          courierScanned: "No",
-          notes: form.customerName.trim() ? `Customer: ${form.customerName.trim()}` : undefined,
-        })
-      } catch (err) {
-        console.error("Failed to auto-log order for sold device:", err)
-      }
-    }
+    // Order logging for Sold devices (including the backfill case — a device already
+    // marked Sold that never got its order logged, e.g. imported directly as Sold) is
+    // handled centrally in device-store.tsx's updateDevice, covering every path that can
+    // change a device's status/sale details, not just this drawer, and without needing
+    // admin-only ledger read access.
 
     setSaving(false)
     if (ok) {

@@ -54,15 +54,19 @@ function normalizeStatusPatch<T extends Partial<Device>>(patch: T): T {
   return next
 }
 
-async function maybeLogSaleOrder(prevDevice: Device | undefined, updated: Device) {
-  if (updated.status !== "sold" || prevDevice?.status === "sold") return
+async function maybeLogSaleOrder(updated: Device) {
+  if (updated.status !== "sold") return
   const sellingPrice = updated.salePrice ?? 0
   const costPrice = updated.purchasePrice ?? 0
   try {
-    // A device flipping to Sold doesn't always mean a brand-new sale — e.g. correcting a
-    // status that drifted away from Sold back to Sold, or re-saving after some other edit.
-    // Without this check, that re-triggers a fresh order every time, duplicating whatever
-    // order (eBay import, an earlier manual sale) already logged the real sale for this SKU.
+    // Deliberately doesn't skip just because prevDevice was already "sold" — a device
+    // imported (or bulk-marked) as Sold directly never goes through a Sold *transition*,
+    // so gating on that left it permanently un-logged even once someone filled in its real
+    // sale price/date afterward. The exists() check below is what actually prevents
+    // duplicates, so it's safe to check on every save of a Sold device, not just the first
+    // one that flips it there. Also covers the ordinary case: correcting a status that
+    // drifted away from Sold back to Sold, or re-saving after some other edit — that
+    // shouldn't re-trigger a fresh order either, and exists() already handles it.
     // Case/whitespace-insensitive for the same reason order-store's restock-on-cancel match
     // is: an order's orderId/sku can be free-typed (manual entry, Excel/eBay import) rather
     // than copied verbatim from the device record, so an exact-match comparison here could
@@ -147,19 +151,17 @@ export function DeviceStoreProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const updateDevice = useCallback(async (id: string, patch: Partial<Device>) => {
-    const prevDevice = devicesRef.current.find((d) => d.id === id)
     const updated = await devicesApi.update(id, normalizeStatusPatch(patch))
     setDevices((prev) => prev.map((d) => (d.id === id ? updated : d)))
-    void maybeLogSaleOrder(prevDevice, updated)
+    void maybeLogSaleOrder(updated)
     return updated
   }, [])
 
   const bulkUpdateDevices = useCallback(async (ids: string[], patch: Partial<Device>) => {
-    const prevById = new Map(devicesRef.current.map((d) => [d.id, d]))
     const { devices: updated } = await devicesApi.bulkUpdate(ids, normalizeStatusPatch(patch))
     const byId = new Map(updated.map((d) => [d.id, d]))
     setDevices((prev) => prev.map((d) => byId.get(d.id) ?? d))
-    for (const d of updated) void maybeLogSaleOrder(prevById.get(d.id), d)
+    for (const d of updated) void maybeLogSaleOrder(d)
     return updated.length
   }, [])
 
