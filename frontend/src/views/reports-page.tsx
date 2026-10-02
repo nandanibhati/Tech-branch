@@ -21,6 +21,7 @@ import { StatTileRow, type StatTileData } from "@/components/stock/stat-tiles"
 import { DateRangePopover } from "@/components/stock/filter-popover"
 import { DeviceDrawer } from "@/components/stock/device-drawer"
 import { useDeviceStore } from "@/lib/device-store"
+import { useOrderStore } from "@/lib/order-store"
 import type { Device } from "@/types/device"
 import { exportRowsToCsv } from "@/lib/csv"
 import { formatDate, formatGBP } from "@/lib/format"
@@ -55,15 +56,15 @@ function scrollToSection(ref: React.RefObject<HTMLElement | null>) {
 }
 
 function SalesTab({
-  devices,
+  orders,
   range,
   onOpenDevice,
 }: {
-  devices: ReturnType<typeof useDeviceStore>["devices"]
+  orders: ReturnType<typeof useOrderStore>["orders"]
   range: DateRange
-  onOpenDevice: (id: string) => void
+  onOpenDevice: (sku: string) => void
 }) {
-  const report = useMemo(() => computeSalesReport(devices, range), [devices, range])
+  const report = useMemo(() => computeSalesReport(orders, range), [orders, range])
   const channelSectionRef = useRef<HTMLDivElement>(null)
 
   const tiles: StatTileData[] = [
@@ -130,8 +131,8 @@ function SalesTab({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {report.rows.map((r) => (
-              <TableRow key={r.id} className="cursor-pointer" onClick={() => onOpenDevice(r.id)}>
+            {report.rows.map((r, i) => (
+              <TableRow key={`${r.sku}-${r.date}-${i}`} className="cursor-pointer" onClick={() => onOpenDevice(r.sku)}>
                 <TableCell>{formatDate(r.date)}</TableCell>
                 <TableCell>{r.sku}</TableCell>
                 <TableCell>{r.model}</TableCell>
@@ -279,15 +280,15 @@ function InventoryTab({
 }
 
 function ProfitLossTab({
-  devices,
+  orders,
   range,
   onOpenDevice,
 }: {
-  devices: ReturnType<typeof useDeviceStore>["devices"]
+  orders: ReturnType<typeof useOrderStore>["orders"]
   range: DateRange
-  onOpenDevice: (id: string) => void
+  onOpenDevice: (sku: string) => void
 }) {
-  const report = useMemo(() => computeProfitLoss(devices, range), [devices, range])
+  const report = useMemo(() => computeProfitLoss(orders, range), [orders, range])
   const detailSectionRef = useRef<HTMLDivElement>(null)
 
   const tiles: StatTileData[] = [
@@ -334,8 +335,8 @@ function ProfitLossTab({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {report.rows.map((r) => (
-              <TableRow key={r.id} className="cursor-pointer" onClick={() => onOpenDevice(r.id)}>
+            {report.rows.map((r, i) => (
+              <TableRow key={`${r.sku}-${r.dateSold}-${i}`} className="cursor-pointer" onClick={() => onOpenDevice(r.sku)}>
                 <TableCell>{r.sku}</TableCell>
                 <TableCell>{r.model}</TableCell>
                 <TableCell>{formatDate(r.dateSold)}</TableCell>
@@ -438,6 +439,7 @@ function RepairPerformanceTab({ devices }: { devices: ReturnType<typeof useDevic
 
 export function ReportsPage() {
   const { devices, updateDevice } = useDeviceStore()
+  const { orders } = useOrderStore()
   const [tab, setTab] = useState("sales")
   const [dateFrom, setDateFrom] = useState<string | undefined>(undefined)
   const [dateTo, setDateTo] = useState<string | undefined>(undefined)
@@ -453,6 +455,12 @@ export function ReportsPage() {
   const openDevice = (id: string) => {
     setDrawerDeviceId(id)
     setDrawerOpen(true)
+  }
+  // Sales/Profit & Loss rows come from Orders now, which don't carry a device id — same
+  // SKU lookup sales-orders-page.tsx uses to open the right device from an order row.
+  const openDeviceBySku = (sku: string) => {
+    const device = devices.find((d) => d.sku.trim().toLowerCase() === sku.trim().toLowerCase())
+    if (device) openDevice(device.id)
   }
   const handleUpdateDevice = async (id: string, patch: Partial<Device>) => {
     try {
@@ -488,13 +496,13 @@ export function ReportsPage() {
           </TabsList>
 
           <TabsContent value="sales" className="mt-4">
-            <SalesTab devices={devices} range={range} onOpenDevice={openDevice} />
+            <SalesTab orders={orders} range={range} onOpenDevice={openDeviceBySku} />
           </TabsContent>
           <TabsContent value="inventory" className="mt-4">
             <InventoryTab devices={devices} onOpenDevice={openDevice} />
           </TabsContent>
           <TabsContent value="profit-loss" className="mt-4">
-            <ProfitLossTab devices={devices} range={range} onOpenDevice={openDevice} />
+            <ProfitLossTab orders={orders} range={range} onOpenDevice={openDeviceBySku} />
           </TabsContent>
           <TabsContent value="repair" className="mt-4">
             <RepairPerformanceTab devices={devices} />

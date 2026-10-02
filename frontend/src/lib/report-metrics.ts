@@ -1,4 +1,5 @@
 import type { Device } from "@/types/device"
+import { REVENUE_EXCLUDED_STATUSES, type Order } from "@/types/order"
 
 export interface DateRange {
   from?: string
@@ -32,38 +33,46 @@ export interface SalesReport {
   unitsSold: number
   avgSalePrice: number
   byChannel: ChannelBreakdown[]
-  rows: { id: string; date: string; sku: string; model: string; channel: string; price: number }[]
+  rows: { sku: string; date: string; model: string; channel: string; price: number }[]
 }
 
-export function computeSalesReport(devices: Device[], range: DateRange): SalesReport {
-  const sold = devices.filter((d) => d.status === "sold" && d.salePrice !== undefined && inRange(d.dateSold, range))
+// Sourced from the Orders ledger, not `devices` — the same fix dashboard-metrics.ts's
+// computeWeeklySalesOrders already made (see its comment) for the same reason: a device can
+// be marked Sold without dateSold ever being filled in (quick status dropdown, bulk edit),
+// which silently dropped it from a device-based report, and an order not tied 1:1 to a
+// device's current status/salePrice (a correction, a parts/trade-in sale) was invisible here
+// while still counting on the Sales & Orders page itself — so the two "revenue" totals could
+// legitimately disagree for the same underlying data. Orders are the one ledger every other
+// revenue number in the app already reads from; this makes Reports agree with it.
+export function computeSalesReport(orders: Order[], range: DateRange): SalesReport {
+  const counted = orders.filter((o) => !REVENUE_EXCLUDED_STATUSES.includes(o.status) && inRange(o.date, range))
 
   const channelTotals = new Map<string, ChannelBreakdown>()
-  for (const d of sold) {
-    const channel = d.soldTo ?? "Unspecified"
+  for (const o of counted) {
+    const channel = o.site || "Unspecified"
     const entry = channelTotals.get(channel) ?? { channel, units: 0, revenue: 0 }
-    entry.units += 1
-    entry.revenue += d.salePrice ?? 0
+    entry.units += o.quantity || 1
+    entry.revenue += o.revenue
     channelTotals.set(channel, entry)
   }
 
-  const totalRevenue = sold.reduce((sum, d) => sum + (d.salePrice ?? 0), 0)
+  const totalRevenue = counted.reduce((sum, o) => sum + o.revenue, 0)
+  const unitsSold = counted.reduce((sum, o) => sum + (o.quantity || 1), 0)
 
   return {
     totalRevenue,
-    unitsSold: sold.length,
-    avgSalePrice: sold.length ? totalRevenue / sold.length : 0,
+    unitsSold,
+    avgSalePrice: unitsSold ? totalRevenue / unitsSold : 0,
     byChannel: [...channelTotals.values()].sort((a, b) => b.revenue - a.revenue),
-    rows: sold
+    rows: counted
       .slice()
-      .sort((a, b) => (b.dateSold ?? "").localeCompare(a.dateSold ?? ""))
-      .map((d) => ({
-        id: d.id,
-        date: d.dateSold ?? "",
-        sku: d.sku,
-        model: `${d.manufacturer} ${d.model}`,
-        channel: d.soldTo ?? "Unspecified",
-        price: d.salePrice ?? 0,
+      .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""))
+      .map((o) => ({
+        sku: o.sku ?? "",
+        date: o.date ?? "",
+        model: o.product ?? "",
+        channel: o.site || "Unspecified",
+        price: o.sellingPrice,
       })),
   }
 }
@@ -144,29 +153,25 @@ export interface ProfitLossReport {
   totalCost: number
   totalProfit: number
   marginPct: number
-  rows: { id: string; sku: string; model: string; dateSold: string; revenue: number; cost: number; profit: number }[]
+  rows: { sku: string; model: string; dateSold: string; revenue: number; cost: number; profit: number }[]
 }
 
-export function computeProfitLoss(devices: Device[], range: DateRange): ProfitLossReport {
-  const sold = devices.filter((d) => d.status === "sold" && d.salePrice !== undefined && inRange(d.dateSold, range))
+// Sourced from the Orders ledger for the same reason as computeSalesReport above — revenue,
+// cost and profit here are the exact figures already shown and saved on the Sales & Orders
+// page itself (revenue/profit/margin are computed and stored there on every add/edit), so
+// this can't drift from what that page's own totals show for the same orders.
+export function computeProfitLoss(orders: Order[], range: DateRange): ProfitLossReport {
+  const counted = orders.filter((o) => !REVENUE_EXCLUDED_STATUSES.includes(o.status) && inRange(o.date, range))
 
-  const rows = sold
-    .map((d) => {
-      // additionalCost already folds in repair cost (device-drawer.tsx keeps it in sync on
-      // every repair save) — adding repairPartsCost/repairLabourCost again here would
-      // double-count it.
-      const cost = d.purchasePrice + d.additionalCost
-      const revenue = d.salePrice ?? 0
-      return {
-        id: d.id,
-        sku: d.sku,
-        model: `${d.manufacturer} ${d.model}`,
-        dateSold: d.dateSold ?? "",
-        revenue,
-        cost,
-        profit: revenue - cost,
-      }
-    })
+  const rows = counted
+    .map((o) => ({
+      sku: o.sku ?? "",
+      model: o.product ?? "",
+      dateSold: o.date ?? "",
+      revenue: o.revenue,
+      cost: o.revenue - o.profit,
+      profit: o.profit,
+    }))
     .sort((a, b) => b.profit - a.profit)
 
   const totalRevenue = rows.reduce((s, r) => s + r.revenue, 0)
