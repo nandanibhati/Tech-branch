@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 
 import { devicesApi, ordersApi } from "@/lib/api"
+import { withRetry } from "@/lib/retry"
 import { reportSystemAlert } from "@/lib/system-alerts"
 import type { Device, DeviceStatus } from "@/types/device"
 
@@ -79,29 +80,35 @@ async function maybeLogSaleOrder(updated: Device) {
     // figures — an EMPLOYEE session would 403 there. exists() is a boolean-only endpoint any
     // authenticated staff member can call precisely so this dedupe check works regardless of
     // who's marking the device Sold, without needing ledger read access.
-    const { exists } = await ordersApi.exists(updated.sku)
-    if (exists) return
-    await ordersApi.create({
-      id: crypto.randomUUID(),
-      site: updated.soldTo || "Manual Sale",
-      orderId: updated.sku,
-      sku: updated.sku,
-      product: `${updated.manufacturer} ${updated.model}`,
-      date: updated.dateSold || new Date().toISOString().slice(0, 10),
-      employeeName: updated.enteredBy || undefined,
-      status: "Delivered",
-      quantity: 1,
-      sellingPrice,
-      costPrice,
-      ebayFee: 0,
-      adFee: 0,
-      deliveryCost: 0,
-      revenue: sellingPrice,
-      profit: sellingPrice - costPrice,
-      margin: sellingPrice > 0 ? Number((((sellingPrice - costPrice) / sellingPrice) * 100).toFixed(2)) : 0,
-      trackingNo: updated.trackingNumber || undefined,
-      courierScanned: "No",
-      notes: updated.customerName ? `Customer: ${updated.customerName}` : undefined,
+    // Retried as one unit (not just the create call) — a transient failure (dropped
+    // connection, a momentary 401 while a session token refreshes) on the exists() check
+    // itself previously surfaced as "couldn't log the order" even when one had already been
+    // logged just fine; retrying from exists() again is also what keeps this duplicate-safe.
+    await withRetry(async () => {
+      const { exists } = await ordersApi.exists(updated.sku)
+      if (exists) return
+      await ordersApi.create({
+        id: crypto.randomUUID(),
+        site: updated.soldTo || "Manual Sale",
+        orderId: updated.sku,
+        sku: updated.sku,
+        product: `${updated.manufacturer} ${updated.model}`,
+        date: updated.dateSold || new Date().toISOString().slice(0, 10),
+        employeeName: updated.enteredBy || undefined,
+        status: "Delivered",
+        quantity: 1,
+        sellingPrice,
+        costPrice,
+        ebayFee: 0,
+        adFee: 0,
+        deliveryCost: 0,
+        revenue: sellingPrice,
+        profit: sellingPrice - costPrice,
+        margin: sellingPrice > 0 ? Number((((sellingPrice - costPrice) / sellingPrice) * 100).toFixed(2)) : 0,
+        trackingNo: updated.trackingNumber || undefined,
+        courierScanned: "No",
+        notes: updated.customerName ? `Customer: ${updated.customerName}` : undefined,
+      })
     })
   } catch (err) {
     console.error("Failed to auto-log order for sold device:", err)

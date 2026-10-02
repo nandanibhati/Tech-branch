@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 
 import { devicesApi, ordersApi } from "@/lib/api"
 import { useAuth } from "@/lib/auth-store"
+import { withRetry } from "@/lib/retry"
 import { reportSystemAlert } from "@/lib/system-alerts"
 import type { Device } from "@/types/device"
 import type { Order, OrderStatus } from "@/types/order"
@@ -28,23 +29,28 @@ async function maybeRestockDevice(order: Order, knownDevices?: Device[]) {
     // matching on an empty string instead of finding nothing.
     const target = order.sku.trim().toLowerCase()
     if (!target) return
-    const devices = knownDevices ?? (await devicesApi.list())
-    const device = devices.find((d) => d.sku.trim().toLowerCase() === target)
-    if (device && device.status === "sold") {
-      // Same reset device-store.tsx's normalizeStatusPatch does for a device returned by
-      // hand — this path (an order going Cancelled/Returned) sets status directly via the
-      // API rather than through updateDevice, so it needs its own copy of the same fix.
-      // Literal empty values, not undefined — JSON.stringify would otherwise drop them and
-      // the old sale details would silently survive the "clear".
-      await devicesApi.update(device.id, {
-        status: "ready_to_restock",
-        dateSold: "",
-        salePrice: 0,
-        soldTo: "",
-        customerName: "",
-        trackingNumber: "",
-      })
-    }
+    // The whole lookup-and-update is retried as one unit, not just the final write — a
+    // transient failure fetching `devices` (when knownDevices isn't passed) shouldn't
+    // surface as "couldn't restock" when a second attempt moments later would've worked fine.
+    await withRetry(async () => {
+      const devices = knownDevices ?? (await devicesApi.list())
+      const device = devices.find((d) => d.sku.trim().toLowerCase() === target)
+      if (device && device.status === "sold") {
+        // Same reset device-store.tsx's normalizeStatusPatch does for a device returned by
+        // hand — this path (an order going Cancelled/Returned) sets status directly via the
+        // API rather than through updateDevice, so it needs its own copy of the same fix.
+        // Literal empty values, not undefined — JSON.stringify would otherwise drop them and
+        // the old sale details would silently survive the "clear".
+        await devicesApi.update(device.id, {
+          status: "ready_to_restock",
+          dateSold: "",
+          salePrice: 0,
+          soldTo: "",
+          customerName: "",
+          trackingNumber: "",
+        })
+      }
+    })
   } catch (err) {
     console.error("Failed to restock device for cancelled/returned order:", err)
     reportSystemAlert(
@@ -66,11 +72,13 @@ async function maybeScrapPartedOutDevice(order: Order, knownDevices?: Device[]) 
   try {
     const target = order.sku.trim().toLowerCase()
     if (!target) return
-    const devices = knownDevices ?? (await devicesApi.list())
-    const device = devices.find((d) => d.sku.trim().toLowerCase() === target)
-    if (device && device.status === "parts_only") {
-      await devicesApi.update(device.id, { status: "scrap" })
-    }
+    await withRetry(async () => {
+      const devices = knownDevices ?? (await devicesApi.list())
+      const device = devices.find((d) => d.sku.trim().toLowerCase() === target)
+      if (device && device.status === "parts_only") {
+        await devicesApi.update(device.id, { status: "scrap" })
+      }
+    })
   } catch (err) {
     console.error("Failed to scrap parted-out device for its sale order:", err)
     reportSystemAlert(
