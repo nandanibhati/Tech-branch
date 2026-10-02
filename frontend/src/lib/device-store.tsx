@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 
 import { devicesApi, ordersApi } from "@/lib/api"
+import { reportSystemAlert } from "@/lib/system-alerts"
 import type { Device, DeviceStatus } from "@/types/device"
 
 // Fires from the *one* place every device update goes through (updateDevice/
@@ -104,6 +105,15 @@ async function maybeLogSaleOrder(updated: Device) {
     })
   } catch (err) {
     console.error("Failed to auto-log order for sold device:", err)
+    // This used to be console-only — a device could sell and quietly never show up in
+    // Sales & Orders with nothing telling anyone it happened. A visible, stays-up-until-
+    // dismissed banner (not the usual auto-dismissing Toast) means someone actually sees
+    // it and can re-save the device to retry, instead of it only surfacing days later when
+    // a report doesn't add up.
+    reportSystemAlert(
+      `Couldn't log the sale order for ${updated.sku} (${updated.manufacturer} ${updated.model}). ` +
+        `Reopen it and save the Sales tab again to retry.`
+    )
   }
 }
 

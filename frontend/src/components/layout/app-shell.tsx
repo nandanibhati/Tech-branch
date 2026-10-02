@@ -34,6 +34,7 @@ import {
 } from "lucide-react"
 
 import logo from "@/assets/tech-branch-logo.jpeg"
+import { SystemAlertBanner } from "@/components/layout/system-alert-banner"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/lib/auth-store"
 import type { UserRole } from "@/types/auth"
@@ -558,6 +559,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-background">
+      <SystemAlertBanner />
       <div className="hidden h-full lg:flex">
         <Sidebar collapsed={collapsed} />
       </div>
