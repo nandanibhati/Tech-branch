@@ -114,6 +114,7 @@ export function TeamAccounts({ onNotify }: { onNotify: (message: string) => void
                         <SelectContent>
                           <SelectItem value="admin">admin</SelectItem>
                           <SelectItem value="employee">employee</SelectItem>
+                          <SelectItem value="wholesaler">wholesaler</SelectItem>
                         </SelectContent>
                       </Select>
                     )}
