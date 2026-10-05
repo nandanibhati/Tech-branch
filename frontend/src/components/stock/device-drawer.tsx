@@ -1225,14 +1225,26 @@ export function DeviceDrawer({
     // view) — "Internal Repair" is reserved for when no technician is assigned at all.
     const PRE_REPAIR_STATUSES: DeviceStatus[] = ["intake", "testing", "awaiting_repair"]
     const isNewRepairSend = (form.dateItemGiven || form.repairIssue.trim()) && !form.dateReturned
+    // Per the client: once a repair comes back from a technician (Date Returned filled in
+    // this save), the old assignment is done — it shouldn't keep sitting under that
+    // technician's name on the Repair page forever. The technician dropdown wasn't reliably
+    // getting cleared by hand on completion, which is exactly what kept repaired devices
+    // stuck showing as still "with" whoever last worked on them. Moves it back to Awaiting
+    // Repair (not Internal) and clears assignedTechnician in the same save — only applies
+    // when it was actually in a repair stage to begin with, not a historical note added to
+    // a device that's since moved on (sold, scrapped, etc.).
+    const REPAIR_ACTIVE_STATUSES: DeviceStatus[] = ["awaiting_repair", "in_repair"]
+    const isRepairCompletion = !!form.dateReturned && REPAIR_ACTIVE_STATUSES.includes(form.status)
     const resolvedStatus: DeviceStatus =
       hasNewSaleDetails && form.status !== "scrap"
         ? "sold"
-        : isNewRepairSend && PRE_REPAIR_STATUSES.includes(form.status)
-          ? form.assignedTechnician.trim()
-            ? "awaiting_repair"
-            : "in_repair"
-          : form.status
+        : isRepairCompletion
+          ? "awaiting_repair"
+          : isNewRepairSend && PRE_REPAIR_STATUSES.includes(form.status)
+            ? form.assignedTechnician.trim()
+              ? "awaiting_repair"
+              : "in_repair"
+            : form.status
 
     setSaving(true)
     setSaveError(null)
@@ -1269,7 +1281,10 @@ export function DeviceDrawer({
       // An empty string is a real JSON value (survives stringify) and reads back as falsy
       // everywhere assignedTechnician is checked (Repair page grouping, etc.), so it's a
       // safe stand-in for "cleared" without widening the field's type to allow null.
-      assignedTechnician: form.assignedTechnician.trim(),
+      // Force-cleared on repair completion (see isRepairCompletion above) regardless of
+      // whatever the dropdown still shows — the point is it resets automatically rather
+      // than depending on staff remembering to pick "Internal Repair" by hand.
+      assignedTechnician: isRepairCompletion ? "" : form.assignedTechnician.trim(),
       repairPartsCost,
       repairLabourCost,
       partsUsed: form.partsUsed
