@@ -496,13 +496,27 @@ function RepairTab({
             <EditField label="Repair Guy / Technician" htmlFor="edit-technician">
               {/* "Internal Repair" is a real, explicit option here (not just placeholder text
                   for an empty selection) so recording an internal repair doesn't depend on a
-                  user guessing that leaving this blank means something specific. */}
+                  user guessing that leaving this blank means something specific.
+                  "Technician Unassigned" is a distinct action, not just another way to clear
+                  the field — per the client, a device with 2-3 issues where one technician
+                  only fixed one needs to go straight back to the Awaiting Repair queue for the
+                  next person, not sit as if it's finished. It clears the technician *and*
+                  forces Status to Awaiting Repair in the same pick, so staff don't also have
+                  to remember to flip Status by hand on the Overview tab. */}
               <Select
                 value={form.assignedTechnician || "internal"}
-                onValueChange={(v) => onFormChange("assignedTechnician", v === "internal" ? "" : v)}
+                onValueChange={(v) => {
+                  if (v === "unassigned") {
+                    onFormChange("assignedTechnician", "")
+                    onFormChange("status", "awaiting_repair")
+                  } else {
+                    onFormChange("assignedTechnician", v === "internal" ? "" : v)
+                  }
+                }}
               >
                 <SelectTrigger id="edit-technician" className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="unassigned">Technician Unassigned</SelectItem>
                   <SelectItem value="internal">Internal Repair</SelectItem>
                   {/* A device already assigned to a technician who's since been removed from
                       Settings still needs its own name in the list — otherwise the Select
